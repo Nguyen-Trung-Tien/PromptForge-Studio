@@ -181,11 +181,9 @@ PromptForge Studio/
 - **Công cụ:** `.NET 10 SDK` + Windows App SDK `1.8`
 
 ```powershell
-# 1. Build toàn bộ Solution và chạy trực tiếp ứng dụng (không cần thêm cờ Platform)
+# 1. Build và chạy trực tiếp ứng dụng ngay tại thư mục gốc repo (chỉ cần 2 lệnh)
 dotnet build
-dotnet run --project src/PromptForge.App
-
-# (Hoặc đứng trong thư mục app: cd src\PromptForge.App; dotnet build; dotnet run)
+dotnet run
 
 # 2. Kiểm tra môi trường / chạy launcher Dev
 .\scripts\preflight.ps1

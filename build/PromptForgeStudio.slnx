@@ -1,0 +1,17 @@
+<Solution>
+  <Configurations>
+    <Platform Name="x64" />
+  </Configurations>
+  <Folder Name="/src/">
+    <Project Path="../src/PromptForge.Domain/PromptForge.Domain.csproj" />
+    <Project Path="../src/PromptForge.Application/PromptForge.Application.csproj" />
+    <Project Path="../src/PromptForge.Infrastructure/PromptForge.Infrastructure.csproj" />
+    <Project Path="../src/PromptForge.App/PromptForge.App.csproj">
+      <Platform Project="x64" />
+    </Project>
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="../tests/PromptForge.Domain.Tests/PromptForge.Domain.Tests.csproj" />
+    <Project Path="../tests/PromptForge.Infrastructure.Tests/PromptForge.Infrastructure.Tests.csproj" />
+  </Folder>
+</Solution>

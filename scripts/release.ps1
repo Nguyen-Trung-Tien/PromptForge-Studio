@@ -124,7 +124,7 @@ if (Test-Path $releaseDir) {
 New-Item -ItemType Directory -Force -Path $publishDir | Out-Null
 New-Item -ItemType Directory -Force -Path $releaseDir | Out-Null
 
-& dotnet clean (Join-Path $repoRoot "PromptForgeStudio.slnx") --configuration Release /p:Platform=x64
+& dotnet clean (Join-Path $repoRoot "build\PromptForgeStudio.slnx") --configuration Release /p:Platform=x64
 if ($LASTEXITCODE -ne 0) { throw "dotnet clean failed." }
 Write-Host "[OK]   Clean completed." -ForegroundColor Green
 

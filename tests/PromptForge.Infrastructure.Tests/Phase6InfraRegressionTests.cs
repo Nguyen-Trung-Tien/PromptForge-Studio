@@ -342,7 +342,7 @@ public sealed class Phase6InfraRegressionTests
     public void WebView2Assets_StaticSecurityAudit_ShouldEnforceCspAndXssEscaping()
     {
         var dir = new DirectoryInfo(AppContext.BaseDirectory);
-        while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "PromptForgeStudio.slnx")))
+        while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "Directory.Build.props")))
         {
             dir = dir.Parent;
         }

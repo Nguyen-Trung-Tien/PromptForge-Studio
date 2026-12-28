@@ -2,7 +2,7 @@
 # Runs: 1) Release Build -> 2) NuGet Audit -> 3) i18n Parity -> 4) XAML Tokens -> 5) Tests
 $ErrorActionPreference = "Stop"
 $repoRoot = Split-Path -Parent $PSScriptRoot
-$solution = Join-Path $repoRoot "PromptForgeStudio.slnx"
+$solution = Join-Path $repoRoot "build\PromptForgeStudio.slnx"
 
 Write-Host "============================================================" -ForegroundColor Cyan
 Write-Host " PromptForge Studio - Quality Gate (verify.ps1)" -ForegroundColor Cyan
