@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<UserControl
+    x:Class="PromptForge.App.Controls.Ui.AppLogoMark"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <Viewbox x:Name="LogoViewbox" Width="24" Height="24" Stretch="Uniform">
+        <Canvas Width="64" Height="64">
+            <!-- Rounded Elevation Backing -->
+            <Border
+                Canvas.Left="2"
+                Canvas.Top="2"
+                Width="60"
+                Height="60"
+                CornerRadius="14"
+                Background="{ThemeResource AppSurface1Brush}"
+                BorderBrush="{ThemeResource AppBorderBrush}"
+                BorderThickness="2" />
+
+            <!-- Geometric Hexagonal Prompt Forge Frame -->
+            <Path
+                Data="M 32,9 L 52,20.5 L 52,43.5 L 32,55 L 12,43.5 L 12,20.5 Z"
+                Stroke="{ThemeResource AppBrandAccentBrush}"
+                StrokeThickness="4"
+                StrokeLineJoin="Round" />
+
+            <!-- Command Prompt Chevron > -->
+            <Path
+                Data="M 22,25 L 31,32 L 22,39"
+                Stroke="{ThemeResource AppTextPrimaryBrush}"
+                StrokeThickness="4.5"
+                StrokeStartLineCap="Round"
+                StrokeEndLineCap="Round"
+                StrokeLineJoin="Round" />
+
+            <!-- Prompt Underscore _ -->
+            <Path
+                Data="M 34,39 L 43,39"
+                Stroke="{ThemeResource AppBrandAccentHoverBrush}"
+                StrokeThickness="4.5"
+                StrokeStartLineCap="Round"
+                StrokeEndLineCap="Round" />
+        </Canvas>
+    </Viewbox>
+</UserControl>

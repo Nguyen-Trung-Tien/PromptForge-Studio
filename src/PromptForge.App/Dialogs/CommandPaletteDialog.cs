@@ -1,6 +1,7 @@
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
+using PromptForge.App.Controls.Ui;
 using PromptForge.App.Services;
 using PromptForge.Application.Ports;
 using Windows.System;
@@ -144,10 +145,18 @@ public sealed class CommandPaletteDialog
         root.Children.Add(emptyLabel);
         root.Children.Add(list);
 
+        var headerPanel = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10, VerticalAlignment = VerticalAlignment.Center };
+        headerPanel.Children.Add(new AppLogoMark { LogoSize = 22 });
+        headerPanel.Children.Add(new TextBlock
+        {
+            Text = _loc.GetString("CmdPalette_Title"),
+            VerticalAlignment = VerticalAlignment.Center
+        });
+
         var dialog = new ContentDialog
         {
             XamlRoot = xamlRoot,
-            Title = _loc.GetString("CmdPalette_Title"),
+            Title = headerPanel,
             Content = root,
             CloseButtonText = _loc.GetString("Action_Close"),
             DefaultButton = ContentDialogButton.None

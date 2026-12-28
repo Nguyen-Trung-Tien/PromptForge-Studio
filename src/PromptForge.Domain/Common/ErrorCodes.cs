@@ -58,6 +58,14 @@ public static class ErrorCodes
     public const string InternalUnexpected = "INTERNAL_UNEXPECTED";
     public const string InternalCancelled = "INTERNAL_CANCELLED";
 
+    // App Auto-Update
+    public const string UpdateManifestInvalid = "UPDATE_MANIFEST_INVALID";
+    public const string UpdateDownloadFailed = "UPDATE_DOWNLOAD_FAILED";
+    public const string UpdateHashMismatch = "UPDATE_HASH_MISMATCH";
+    public const string UpdateSizeMismatch = "UPDATE_SIZE_MISMATCH";
+    public const string UpdateDiskSpaceLow = "UPDATE_DISK_SPACE_LOW";
+    public const string UpdateInstallerLaunchFailed = "UPDATE_INSTALLER_LAUNCH_FAILED";
+
     public static IReadOnlyList<string> All { get; } =
     [
         ConfigUpcastFailed,
@@ -91,6 +99,12 @@ public static class ErrorCodes
         ValidationSchemaFailed,
         InternalError,
         InternalUnexpected,
-        InternalCancelled
+        InternalCancelled,
+        UpdateManifestInvalid,
+        UpdateDownloadFailed,
+        UpdateHashMismatch,
+        UpdateSizeMismatch,
+        UpdateDiskSpaceLow,
+        UpdateInstallerLaunchFailed
     ];
 }

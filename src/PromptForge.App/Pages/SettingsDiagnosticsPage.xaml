@@ -4,6 +4,7 @@
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:controls="using:PromptForge.App.Controls"
+    xmlns:ui="using:PromptForge.App.Controls.Ui"
     NavigationCacheMode="Required"
     Background="{ThemeResource AppCanvasBrush}">
 
@@ -20,6 +21,49 @@
             </StackPanel>
 
             <StackPanel x:Name="PopulatedPanel" Spacing="16">
+                <!-- Section 0: About & App Auto-Updates -->
+                <Border Background="{ThemeResource AppSurface1Brush}" BorderBrush="{ThemeResource AppBorderBrush}" BorderThickness="1" CornerRadius="8" Padding="16">
+                    <StackPanel Spacing="12">
+                        <Grid ColumnSpacing="12">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <ui:AppLogoMark Grid.Column="0" LogoSize="40" VerticalAlignment="Center" />
+                            <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
+                                <TextBlock x:Name="AboutAppNameText" FontSize="15" FontWeight="SemiBold" Foreground="{ThemeResource AppTextPrimaryBrush}" />
+                                <TextBlock
+                                    x:Name="AboutVersionText"
+                                    FontFamily="{StaticResource AppMonoFont}"
+                                    Typography.NumeralAlignment="Tabular"
+                                    FontSize="12"
+                                    Foreground="{ThemeResource AppTextMutedBrush}" />
+                            </StackPanel>
+                            <controls:StatusBadge x:Name="UpdateVersionBadge" Grid.Column="2" Tone="Info" />
+                        </Grid>
+
+                        <TextBlock x:Name="UpdatesSectionTitle" FontSize="14" FontWeight="SemiBold" Foreground="{ThemeResource AppTextPrimaryBrush}" />
+                        <TextBox x:Name="UpdateManifestUrlBox" />
+
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <ComboBox x:Name="UpdateModeCombo" MinWidth="210" SelectionChanged="OnUpdateModeChanged" />
+                            <controls:AppButton x:Name="CheckUpdateBtn" Click="OnCheckUpdatesClicked" />
+                            <controls:AppButton x:Name="DownloadApplyUpdateBtn" Style="{StaticResource AccentButtonStyle}" Visibility="Collapsed" Click="OnDownloadApplyUpdateClicked" />
+                        </StackPanel>
+
+                        <controls:ProgressBanner x:Name="UpdateProgressBanner" />
+                        <TextBlock
+                            x:Name="UpdateStatusText"
+                            FontFamily="{StaticResource AppMonoFont}"
+                            Typography.NumeralAlignment="Tabular"
+                            FontSize="12"
+                            Foreground="{ThemeResource AppInfoBrush}"
+                            TextWrapping="Wrap" />
+                        <StackPanel x:Name="UpdateChangelogHost" Spacing="4" />
+                    </StackPanel>
+                </Border>
+
                 <!-- Section 1: OS Secret Vault (Windows DPAPI) -->
                 <Border Background="{ThemeResource AppSurface1Brush}" BorderBrush="{ThemeResource AppBorderBrush}" BorderThickness="1" CornerRadius="8" Padding="16">
                     <StackPanel Spacing="12">

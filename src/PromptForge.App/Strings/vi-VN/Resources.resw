@@ -223,6 +223,19 @@
   <data name="Settings_EmptyLogs" xml:space="preserve"><value>Chưa có dòng nhật ký nào được ghi nhận.</value></data>
   <data name="Settings_ExportBundle" xml:space="preserve"><value>Xuất gói chẩn đoán (.zip)</value></data>
   <data name="Settings_BundleExportedToast" xml:space="preserve"><value>Đã xuất gói chẩn đoán đã làm sạch toàn bộ dữ liệu nhạy cảm.</value></data>
+  <data name="Settings_UpdatesSection" xml:space="preserve"><value>Cập nhật Ứng dụng (Auto-Update)</value></data>
+  <data name="Update_ManifestUrlPlaceholder" xml:space="preserve"><value>URL tệp latest.json (HTTPS hoặc localhost)...</value></data>
+  <data name="Update_CheckNow" xml:space="preserve"><value>Kiểm tra ngay</value></data>
+  <data name="Update_DownloadAndInstall" xml:space="preserve"><value>Tải &amp; Cài đặt ngay</value></data>
+  <data name="Update_RestartToInstall" xml:space="preserve"><value>Khởi động lại để cài đặt</value></data>
+  <data name="Update_UpToDate" xml:space="preserve"><value>Bạn đang sử dụng phiên bản mới nhất.</value></data>
+  <data name="Update_ReadyToInstall" xml:space="preserve"><value>Đã sẵn sàng cài đặt</value></data>
+  <data name="Update_TitleBarPill" xml:space="preserve"><value>Sẵn sàng lên v{0} — Khởi động lại để cập nhật</value></data>
+  <data name="Update_AvailableToast" xml:space="preserve"><value>Có phiên bản mới v{0}. Mở Cài đặt để tải và cập nhật.</value></data>
+  <data name="Update_PostCleanupSuccessToast" xml:space="preserve"><value>Đã cập nhật thành công lên v{0} và dọn sạch tệp cài đặt cũ.</value></data>
+  <data name="Update_ModeAutoDownload" xml:space="preserve"><value>Tự động tải &amp; thông báo</value></data>
+  <data name="Update_ModeAutoCheck" xml:space="preserve"><value>Chỉ tự động kiểm tra</value></data>
+  <data name="Update_ModeManual" xml:space="preserve"><value>Chỉ kiểm tra thủ công</value></data>
 
   <!-- Error Dictionary (28 ErrorCodes — 1-to-1 parity) -->
   <data name="Error_CONFIG_UPCAST_FAILED" xml:space="preserve"><value>Không thể nâng cấp cấu hình dự án từ phiên bản cũ lên phiên bản hiện tại.</value></data>
@@ -257,4 +270,10 @@
   <data name="Error_VAULT_ENCRYPT_FAILED" xml:space="preserve"><value>Không thể mã hóa và lưu trữ khóa bí mật vào Windows Secret Vault (DPAPI).</value></data>
   <data name="Error_VALIDATION_FAILED" xml:space="preserve"><value>Dữ liệu đầu vào không hợp lệ. Vui lòng kiểm tra lại các trường thông tin.</value></data>
   <data name="Error_INTERNAL_ERROR" xml:space="preserve"><value>Đã xảy ra lỗi hệ thống nội bộ. Vui lòng sao chép mã đối chiếu và kiểm tra nhật ký.</value></data>
+  <data name="Error_UPDATE_MANIFEST_INVALID" xml:space="preserve"><value>Tệp mô tả bản cập nhật (latest.json) không hợp lệ hoặc sai định dạng.</value></data>
+  <data name="Error_UPDATE_DOWNLOAD_FAILED" xml:space="preserve"><value>Không thể tải bản cập nhật ứng dụng sau nhiều lần thử. Vui lòng kiểm tra mạng.</value></data>
+  <data name="Error_UPDATE_HASH_MISMATCH" xml:space="preserve"><value>Mã kiểm tra SHA-256 của tệp cài đặt không khớp. Tệp tải về đã bị xóa để đảm bảo an toàn.</value></data>
+  <data name="Error_UPDATE_SIZE_MISMATCH" xml:space="preserve"><value>Dung lượng tệp cài đặt không khớp manifest. Tệp tải về đã bị xóa.</value></data>
+  <data name="Error_UPDATE_DISK_SPACE_LOW" xml:space="preserve"><value>Ổ đĩa không đủ dung lượng trống (cần tối thiểu gấp 3 lần kích thước bộ cài) để tải bản cập nhật.</value></data>
+  <data name="Error_UPDATE_INSTALLER_LAUNCH_FAILED" xml:space="preserve"><value>Không thể khởi chạy trình cài đặt cập nhật. Vui lòng thử lại.</value></data>
 </root>

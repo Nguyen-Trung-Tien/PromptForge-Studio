@@ -56,9 +56,9 @@
   - Storage: **SQLite WAL & FTS5** (`Microsoft.Data.Sqlite` + `SQLitePCLRaw.bundle_e_sqlite3` mới nhất).
   - Tokenizer: **`Microsoft.ML.Tokenizers`** (`o200k_base` / `cl100k_base` offline 100%).
   - Diff & Markdown Highlight: Duy nhất **1 instance `WebView2` (Pooled & Sandboxed)** chạy Local Virtual Host `https://appassets.local` với bundle nhẹ (**CodeMirror 6 / diff engine + Prism/Highlight.js**).
-  - Distribution: **Velopack (Unpackaged Self-Contained)** kèm Delta Auto-Update qua GitHub Releases (chi tiết trong [ADR-001](adr/ADR-001-desktop-topology-dotnet10-lts-and-supply-chain-security.md)).
+  - Distribution: **Modern Inno Setup (`PrivilegesRequired=lowest`, Unpackaged Self-Contained `win-x64`)** kèm **Production Auto-Update Engine (`IAppUpdateService` + `IUpdateCleanupService`)** qua GitHub Releases (`latest.json` + Streaming SHA-256 + Silent `/AUTOUPDATE`, chi tiết trong [ADR-001](adr/ADR-001-desktop-topology-dotnet10-lts-and-supply-chain-security.md)).
 
-### 4.1. Cấu trúc 5-Project Clean/Hexagonal Solution (`PromptForge.sln`)
+### 4.1. Cấu trúc 5-Project Clean/Hexagonal Solution (`PromptForgeStudio.slnx`)
 
 ```mermaid
 flowchart TD

@@ -8,6 +8,8 @@ public sealed class AppPaths
     public string BackupsDirectory { get; }
     public string LogsDirectory { get; }
     public string VaultDirectory { get; }
+    public string UpdatesDirectory { get; }
+    public string PendingCleanupPath { get; }
     public string ConfigPath { get; }
 
     public AppPaths(string? baseDirectory = null)
@@ -23,6 +25,8 @@ public sealed class AppPaths
         BackupsDirectory = Path.Combine(BaseDirectory, "backups");
         LogsDirectory = Path.Combine(BaseDirectory, "logs");
         VaultDirectory = Path.Combine(BaseDirectory, "vault");
+        UpdatesDirectory = Path.Combine(BaseDirectory, "updates");
+        PendingCleanupPath = Path.Combine(UpdatesDirectory, "pending_cleanup.json");
         ConfigPath = Path.Combine(BaseDirectory, "config.json");
     }
 
@@ -33,5 +37,6 @@ public sealed class AppPaths
         Directory.CreateDirectory(BackupsDirectory);
         Directory.CreateDirectory(LogsDirectory);
         Directory.CreateDirectory(VaultDirectory);
+        Directory.CreateDirectory(UpdatesDirectory);
     }
 }

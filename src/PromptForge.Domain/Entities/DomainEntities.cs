@@ -84,6 +84,9 @@ public sealed record AppConfig
     public string LlmEndpoint { get; init; } = "http://localhost:11434/v1";
     public string LlmModel { get; init; } = "qwen2.5-coder:7b";
     public int TechRadarIntervalHours { get; init; } = 24;
+    public string UpdateMode { get; init; } = "AutoDownloadAndNotify";
+    public string UpdateManifestUrl { get; init; } = "https://github.com/Nguyen-Trung-Tien/PromptForge-Studio/releases/latest/download/latest.json";
+    public string? UpdateManifestEtag { get; init; }
 
     public static AppConfig CreateDefault() => new();
 }

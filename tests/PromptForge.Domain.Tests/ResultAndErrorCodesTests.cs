@@ -7,16 +7,22 @@ namespace PromptForge.Domain.Tests;
 public sealed class ResultAndErrorCodesTests
 {
     [Fact]
-    public void ErrorCodes_ShouldContainAll32UniqueCodes()
+    public void ErrorCodes_ShouldContainAll38UniqueCodes()
     {
-        ErrorCodes.All.Should().HaveCount(32);
+        ErrorCodes.All.Should().HaveCount(38);
         ErrorCodes.All.Should().OnlyHaveUniqueItems();
         ErrorCodes.All.Should().NotContain(code => string.IsNullOrWhiteSpace(code));
         ErrorCodes.All.Should().Contain([
             ErrorCodes.IoSymlinkBlocked,
             ErrorCodes.VaultEncryptFailed,
             ErrorCodes.ValidationFailed,
-            ErrorCodes.InternalError
+            ErrorCodes.InternalError,
+            ErrorCodes.UpdateManifestInvalid,
+            ErrorCodes.UpdateDownloadFailed,
+            ErrorCodes.UpdateHashMismatch,
+            ErrorCodes.UpdateSizeMismatch,
+            ErrorCodes.UpdateDiskSpaceLow,
+            ErrorCodes.UpdateInstallerLaunchFailed
         ]);
     }
 

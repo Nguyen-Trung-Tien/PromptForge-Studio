@@ -31,6 +31,8 @@ public sealed partial class MainWindow : Window
     private readonly WebView2HostService _webViewHost;
     private readonly IDiagnosticBundleService _diagnosticBundle;
     private readonly IBackgroundTaskRunner _taskRunner;
+    private readonly IAppUpdateService _updateService;
+    private readonly IUpdateCleanupService _updateCleanupService;
     private readonly System.Diagnostics.Stopwatch _coldStartStopwatch = System.Diagnostics.Stopwatch.StartNew();
 
     private string _currentTag = "studio";
@@ -51,7 +53,9 @@ public sealed partial class MainWindow : Window
         IKnowledgeRepository repo,
         WebView2HostService webViewHost,
         IDiagnosticBundleService diagnosticBundle,
-        IBackgroundTaskRunner taskRunner)
+        IBackgroundTaskRunner taskRunner,
+        IAppUpdateService updateService,
+        IUpdateCleanupService updateCleanupService)
     {
         ViewModel = viewModel;
         _loc = loc;
@@ -65,8 +69,17 @@ public sealed partial class MainWindow : Window
         _webViewHost = webViewHost;
         _diagnosticBundle = diagnosticBundle;
         _taskRunner = taskRunner;
+        _updateService = updateService;
+        _updateCleanupService = updateCleanupService;
 
         InitializeComponent();
+
+        // Set crisp multi-frame app.ico on Taskbar, Alt+Tab, and system titlebar
+        var icoPath = Path.Combine(AppContext.BaseDirectory, "app.ico");
+        if (File.Exists(icoPath))
+        {
+            AppWindow.SetIcon(icoPath);
+        }
 
         // Register Ctrl+, (Open Settings) programmatically since OEM_COMMA = 188
         var settingsAccel = new KeyboardAccelerator
@@ -88,6 +101,8 @@ public sealed partial class MainWindow : Window
         _appState.ActiveProjectChanged += OnActiveProjectChanged;
         _appState.PendingStagingCountChanged += OnPendingStagingCountChanged;
         _appState.NavigationRequested += OnNavigationRequested;
+        _appState.ReadyUpdateChanged += OnReadyUpdateChanged;
+        _appState.ApplyUpdateRequested += ApplyUpdateAndRestartAsync;
         _taskRunner.ActiveTasksChanged += OnActiveTasksChanged;
 
         RootShellGrid.Loaded += OnRootLoaded;
@@ -100,16 +115,156 @@ public sealed partial class MainWindow : Window
     {
         await ViewModel.InitializeAsync(CancellationToken.None);
         var cfgRes = await _configService.LoadAsync();
+        AppConfig? loadedCfg = null;
         if (cfgRes.IsSuccess && cfgRes.Value is not null)
         {
-            var cfg = cfgRes.Value.Config;
-            _loc.SetLanguage(cfg.Language);
-            _themeService.ApplyTheme(cfg.ThemeMode);
-            RestoreWindowBoundsSafely(cfg.WindowBounds);
+            loadedCfg = cfgRes.Value.Config;
+            _loc.SetLanguage(loadedCfg.Language);
+            _themeService.ApplyTheme(loadedCfg.ThemeMode);
+            RestoreWindowBoundsSafely(loadedCfg.WindowBounds);
         }
 
         await RefreshPendingStagingBadgeAsync();
         await NavigateToTagAsync("studio", bypassGuard: true);
+
+        var args = Environment.GetCommandLineArgs();
+        var isSoak = args.Any(a => a.Equals("--qa-soak", StringComparison.OrdinalIgnoreCase));
+        if (!isSoak)
+        {
+            var isPostUpdate = args.Any(a => a.Equals("--post-update-cleanup", StringComparison.OrdinalIgnoreCase));
+            _ = RunPostUpdateCleanupBackgroundAsync(isPostUpdate);
+            if (loadedCfg is not null)
+            {
+                _ = ScheduleBackgroundUpdateCheckAsync(loadedCfg);
+            }
+        }
+    }
+
+    private async Task RunPostUpdateCleanupBackgroundAsync(bool isPostUpdate)
+    {
+        try
+        {
+            var res = await _updateCleanupService.RunPostUpdateCleanupAsync(isPostUpdate);
+            if (res.IsSuccess && res.Value is { WasPostUpdate: true } summary)
+            {
+                var ver = summary.InstalledVersion ?? KnowledgeHubViewModel.CurrentAppVersion;
+                DispatcherQueue.TryEnqueue(() =>
+                    _toastService.Show(
+                        _loc.GetString("Settings_UpdatesSection"),
+                        string.Format(_loc.GetString("Update_PostCleanupSuccessToast"), ver),
+                        ToastSeverity.Success));
+            }
+        }
+        catch
+        {
+            // Non-fatal background cleanup
+        }
+    }
+
+    private async Task ScheduleBackgroundUpdateCheckAsync(AppConfig cfg)
+    {
+        if (string.Equals(cfg.UpdateMode, "ManualOnly", StringComparison.OrdinalIgnoreCase) ||
+            string.IsNullOrWhiteSpace(cfg.UpdateManifestUrl))
+        {
+            return;
+        }
+
+        try
+        {
+            await Task.Delay(TimeSpan.FromSeconds(5));
+            var checkRes = await _updateService.CheckForUpdateAsync(
+                cfg.UpdateManifestUrl,
+                KnowledgeHubViewModel.CurrentAppVersion,
+                cfg.UpdateManifestEtag);
+
+            if (!checkRes.IsSuccess || checkRes.Value is null)
+            {
+                return;
+            }
+
+            if (!string.Equals(checkRes.Value.Etag, cfg.UpdateManifestEtag, StringComparison.Ordinal))
+            {
+                var updatedCfg = cfg with { UpdateManifestEtag = checkRes.Value.Etag };
+                await _configService.SaveAsync(updatedCfg);
+            }
+
+            if (!checkRes.Value.IsUpdateAvailable || checkRes.Value.Manifest is null)
+            {
+                return;
+            }
+
+            var manifest = checkRes.Value.Manifest;
+            if (string.Equals(cfg.UpdateMode, "AutoDownloadAndNotify", StringComparison.OrdinalIgnoreCase))
+            {
+                var dlRes = await _updateService.DownloadAndVerifyAsync(manifest);
+                if (dlRes.IsSuccess && dlRes.Value is not null)
+                {
+                    _appState.SetReadyUpdate(dlRes.Value);
+                }
+            }
+            else
+            {
+                DispatcherQueue.TryEnqueue(() =>
+                    _toastService.Show(
+                        _loc.GetString("Settings_UpdatesSection"),
+                        string.Format(_loc.GetString("Update_AvailableToast"), manifest.Version),
+                        ToastSeverity.Info,
+                        _loc.GetString("Action_OpenSettings"),
+                        () => _appState.RequestNavigate("settings")));
+            }
+        }
+        catch
+        {
+            // Non-fatal background update check
+        }
+    }
+
+    private void OnReadyUpdateChanged(object? sender, PromptForge.Domain.Models.UpdateDownloadResult? update) =>
+        DispatcherQueue.TryEnqueue(() =>
+        {
+            if (update is null)
+            {
+                UpdateReadyButton.Visibility = Visibility.Collapsed;
+            }
+            else
+            {
+                UpdateReadyButton.Content = string.Format(_loc.GetString("Update_TitleBarPill"), update.TargetVersion);
+                UpdateReadyButton.Visibility = Visibility.Visible;
+            }
+
+            UpdateTitleBarPassthroughRegions();
+        });
+
+    private async void OnUpdateReadyClicked(object sender, RoutedEventArgs e)
+    {
+        if (_appState.ReadyUpdate is not null)
+        {
+            await ApplyUpdateAndRestartAsync(_appState.ReadyUpdate);
+        }
+    }
+
+    private async Task ApplyUpdateAndRestartAsync(PromptForge.Domain.Models.UpdateDownloadResult ready)
+    {
+        if (ContentFrame.Content is Page currentPage && GetPageGuard(currentPage) is { HasUnsavedChanges: true } guard)
+        {
+            var canLeave = await guard.CanLeaveAsync();
+            if (!canLeave)
+            {
+                return;
+            }
+        }
+
+        await SaveWindowBoundsAsync();
+        var res = await _updateService.PrepareAndLaunchInstallerAsync(ready);
+        if (!res.IsSuccess && res.Error is not null)
+        {
+            _toastService.Show(res.Error.Code, _loc.GetErrorMessage(res.Error), ToastSeverity.Error);
+            return;
+        }
+
+        _allowCloseWithoutGuard = true;
+        Serilog.Log.CloseAndFlush();
+        Environment.Exit(0);
     }
 
     public async Task RefreshPendingStagingBadgeAsync()
@@ -312,6 +467,10 @@ public sealed partial class MainWindow : Window
 
             AddInteractiveRect(CommandPaletteTrigger);
             AddInteractiveRect(SyncStatusButton);
+            if (UpdateReadyButton.Visibility == Visibility.Visible)
+            {
+                AddInteractiveRect(UpdateReadyButton);
+            }
 
             if (rects.Count > 0)
             {
@@ -437,6 +596,10 @@ public sealed partial class MainWindow : Window
             ? _loc.GetString("TitleBar_NoActiveProject")
             : _appState.ActiveProjectName;
         UpdateSyncStatusBadge(_taskRunner.ActiveTasks);
+        if (_appState.ReadyUpdate is not null)
+        {
+            UpdateReadyButton.Content = string.Format(_loc.GetString("Update_TitleBarPill"), _appState.ReadyUpdate.TargetVersion);
+        }
     }
 
     private void OnLanguageChanged(object? sender, string lang) =>

@@ -13,18 +13,18 @@ PromptForge Studio hướng tới nhóm kỹ sư sử dụng Windows 11 cần m�
    - Bắt buộc Central Package Management (`Directory.Packages.props`).
    - Khóa cứng trong `Directory.Build.props`: `Nullable=enable`, `TreatWarningsAsErrors=true`, `NuGetAudit=true`, `NuGetAuditMode=all`, `NuGetAuditLevel=moderate`, fail build trên `NU1902;NU1903;NU1904`.
    - Cổng `verify` bắt buộc chạy `dotnet list package --vulnerable --include-transitive`.
-4. **Chiến lược phân phối & Auto-Update:** Chọn **Velopack (Unpackaged Self-Contained)** làm phương án chính (đóng gói kèm runtime `.NET 10` + Windows App SDK, cập nhật delta qua GitHub Releases).
+4. **Chiến lược phân phối & Auto-Update:** Chọn **Modern Inno Setup (`PrivilegesRequired=lowest`, Unpackaged Self-Contained `win-x64`)** kết hợp **Production Auto-Update Engine (`IAppUpdateService` + `IUpdateCleanupService`)** phát hành qua GitHub Releases (`latest.json`, Streaming SHA-256, Silent `/AUTOUPDATE`, Auto-Cleanup).
 
-## 3. Phân tích Trade-off: Velopack (Unpackaged) vs MSIX + App Installer (Packaged)
+## 3. Phân tích Trade-off: Modern Inno Setup (Unpackaged) vs MSIX + App Installer (Packaged)
 
-| Tiêu chí | **Velopack (Unpackaged Self-Contained) — ĐÃ CHỌN** | MSIX + App Installer (Packaged) |
+| Tiêu chí | **Modern Inno Setup (Unpackaged Self-Contained) — ĐÃ CHỌN** | MSIX + App Installer (Packaged) |
 | :--- | :--- | :--- |
 | **Yêu cầu Code-Signing** | Không chặn cài đặt sideload; có thể ký EV sau khi thương mại hóa. | Bắt buộc chứng chỉ ký số tin cậy (EV hoặc cài Root Cert thủ công) để sideload ngoài Microsoft Store. |
-| **Quyền người dùng** | Cài đặt 100% per-user dưới `STANDARD_USER`, không cần UAC. | Hỗ trợ per-user nhưng có rào cản cài đặt chứng chỉ cần Admin khi chưa lên Store. |
-| **Cơ chế Auto-Update** | Hỗ trợ Delta Updates siêu nhẹ (~2–5MB) trực tiếp từ GitHub Releases, cài nền êm ái. | Hỗ trợ App Installer `.appinstaller` nhưng phụ thuộc Windows App Installer service và hạ tầng hosting chuẩn MIME. |
+| **Quyền người dùng** | Cài đặt 100% per-user (`PrivilegesRequired=lowest`) dưới `STANDARD_USER`, không bật UAC khi Auto-Update. | Hỗ trợ per-user nhưng có rào cản cài đặt chứng chỉ cần Admin khi chưa lên Store. |
+| **Cơ chế Auto-Update** | `IAppUpdateService` kiểm tra `latest.json` (ETag + SemVer), tải Atomic `.part` + Retry + Streaming SHA-256/Size, chạy Inno Setup `/AUTOUPDATE` và tự xóa bộ cài cũ (`IUpdateCleanupService`). | Hỗ trợ App Installer `.appinstaller` nhưng phụ thuộc Windows App Installer service và hạ tầng hosting chuẩn MIME. |
 | **Truy cập Repo Local** | Truy cập trực tiếp mượt mà (kiểm soát chặt bằng `FileSystemGuard`), không vướng ảo hóa đường dẫn AppContainer. | VFS / AppContainer đôi khi gây ma sát khi đọc/ghi thư mục `.agents/` của repo ngoài. |
 | **Kích thước bộ cài** | Lớn hơn ở lần tải đầu (~75–95MB self-contained), nhưng hoàn toàn độc lập với runtime trên máy khách. | Tương đương khi self-contained; lợi thế gỡ cài đặt sạch cấp OS và phân phối qua Microsoft Store. |
 
 ## 4. Hệ quả (Consequences)
 - **Tích cực:** Phát hành nhanh qua GitHub Releases, không phụ thuộc cài sẵn `.NET 10` trên máy người dùng, giữ ổn định `%LOCALAPPDATA%\PromptForgeStudio\` xuyên suốt mọi lần auto-update.
-- **Cần quản trị:** Phải tự triển khai Single-Instance Named Mutex và Safe Uninstaller cleanup (Velopack hỗ trợ hook `OnBeforeUninstallFastCallback`).
+- **Cần quản trị:** Tự triển khai Single-Instance Named Mutex và Safe Uninstaller cleanup (Inno Setup `[Code] CurUninstallStepChanged` hỏi giữ/xóa dữ liệu, mặc định Giữ lại).

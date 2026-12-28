@@ -2,9 +2,16 @@
 
 Tất cả các thay đổi đáng chú ý của **PromptForge Studio** được ghi nhận theo chuẩn [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) và [Semantic Versioning](https://semver.org/).
 
-## [1.0.1] — 2026-12-28 (Phase 6 Stabilization — Pre-v2.0 Gate)
+## [1.0.1] — 2026-12-28 (Phase 6 Stabilization & Phase 7 Brand/Auto-Update/Inno Setup Release)
 
-### Consolidated & Cleaned
+### Added (Phase 7 — Brand Logo, Production Auto-Update & 1-Click Release Pipeline)
+- **Vector-First Brand Logo System (`assets/branding/` & `AppLogoMark.xaml`):** Tạo `logo-master.svg`, `logo-mono.svg`, `scripts/generate-brand-assets.ps1` sinh `app.ico` (7 khung hình `16→256px`), `logo-256/512.png`, 6 ảnh Inno Setup BMP (`100%/150%/200%`), gắn đồng bộ trên Taskbar/Alt+Tab (`AppWindow.SetIcon`), TitleBar, CommandPalette, Settings/About, Inno Setup Wizard và `README.md`.
+- **Production Auto-Update Engine (`IAppUpdateService` & `IUpdateCleanupService`):** `System.Text.Json` Source Generator (`UpdateJsonContext`), so sánh chặt `SemVer`, kiểm tra dung lượng đĩa `>= 3×`, tải Atomic `.part` + Retry 3 lần (`1s→2s→4s`) + Streaming `SHA-256`/Size verification, ETag `304 NotModified` caching, Graceful Hand-off (Dirty Guard → `BackgroundTaskRunner.CancelAll()` → SQLite `wal_checkpoint(TRUNCATE)` + `ClearAllPools` → Flush Serilog → Silent Inno Setup `/AUTOUPDATE`), và tự động xóa sạch installer cũ sau khi khởi động lại (`--post-update-cleanup`).
+- **Modern Inno Setup (`installer/PromptForge.iss` & `Vietnamese.isl`):** `WizardStyle=modern dynamic`, `PrivilegesRequired=lowest` (0 UAC khi Auto-Update), song ngữ Việt/Anh (`0 warnings` khi biên dịch), khóa cứng `AppId` GUID, giữ nguyên dữ liệu người dùng khi nâng cấp và mặc định Giữ khi gỡ cài đặt.
+- **1-Click Release Pipeline (`release.bat` & `scripts/release.ps1`):** Quy trình 9 bước Fail-Fast đồng bộ Version SSoT tại `Directory.Build.props`, chạy `verify.ps1`, publish Self-Contained `win-x64` (`ReadyToRun=true`), biên dịch Inno Setup, sinh `latest.json` (UTF-8 no-BOM LF), `SHA256SUMS.txt`, CycloneDX `bom.cdx.json` và tự kiểm chứng ngược SHA-256/Size.
+- Gỡ bỏ hoàn toàn tàn dư Velopack khỏi `scripts/package.ps1`.
+
+### Consolidated & Cleaned (Phase 6)
 - **Unified Background Task Runner (`IBackgroundTaskRunner`):** Hợp nhất toàn bộ `Pack Sync`, `Tech Radar`, `AI Ingestion` và `Rollback` vào cùng một nguồn trạng thái toàn cục (`ActiveTasksChanged`), gắn trực tiếp lên `TitleBar.SyncStatusBadge` và hỗ trợ hủy độc lập từng tác vụ.
 - **Unified Diff Protocol (`PooledWebViewHost`):** Chuyển `ThreeWayMergeDialog` sang dùng chung `PooledWebViewHost` (`RENDER_THREE_WAY`) thay vì 3 `TextBox` riêng lẻ; nâng cấp `Assets/WebView/viewer.js` sang thuật toán **LCS Diff** chuẩn; truyền nội dung file thật cho `ExportDiffConfirmDialog` (bao gồm `AGENTS.md`, `CLAUDE.md`).
 - **Dead Code & i18n Cleanup:** Loại bỏ 13 thuộc tính không dùng trong `MainViewModel`, xóa control chết `StudioProgressBanner`, xóa 6 khóa `.resw` thừa và i18n hóa toàn bộ chuỗi cứng còn sót lại (`vi-VN` $\leftrightarrow$ `en-US` khớp 100%).

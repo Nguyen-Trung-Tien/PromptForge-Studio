@@ -3,7 +3,8 @@
     x:Class="PromptForge.App.MainWindow"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-    xmlns:controls="using:PromptForge.App.Controls">
+    xmlns:controls="using:PromptForge.App.Controls"
+    xmlns:ui="using:PromptForge.App.Controls.Ui">
 
     <Window.SystemBackdrop>
         <MicaBackdrop Kind="BaseAlt" />
@@ -39,7 +40,7 @@
             </Grid.ColumnDefinitions>
 
             <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
-                <FontIcon Glyph="&#xE943;" FontSize="15" Foreground="{ThemeResource AppBrandAccentBrush}" />
+                <ui:AppLogoMark LogoSize="20" VerticalAlignment="Center" />
                 <TextBlock
                     x:Name="TitleBarAppName"
                     FontFamily="{StaticResource AppUiFont}"
@@ -62,6 +63,13 @@
                 Click="OnCommandPaletteButtonClicked" />
 
             <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                <Button
+                    x:Name="UpdateReadyButton"
+                    Visibility="Collapsed"
+                    Height="26"
+                    Padding="10,2"
+                    Style="{StaticResource AccentButtonStyle}"
+                    Click="OnUpdateReadyClicked" />
                 <Button
                     x:Name="SyncStatusButton"
                     Padding="0"

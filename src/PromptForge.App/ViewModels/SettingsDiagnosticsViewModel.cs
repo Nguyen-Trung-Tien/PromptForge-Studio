@@ -5,6 +5,7 @@ using PromptForge.App.Services;
 using PromptForge.Application.Ports;
 using PromptForge.Domain.Common;
 using PromptForge.Domain.Entities;
+using PromptForge.Domain.Models;
 using PromptForge.Infrastructure.Storage;
 
 namespace PromptForge.App.ViewModels;
@@ -18,13 +19,16 @@ public sealed partial class SettingsDiagnosticsViewModel : ObservableObject, IAc
     private readonly IBackupRetentionManager _backupManager;
     private readonly IDiagnosticBundleService _diagnosticBundle;
     private readonly IEnumerable<ILlmProviderPort> _llmProviders;
+    private readonly IAppUpdateService _updateService;
     private readonly AppPaths _paths;
     private readonly ILocalizationService _loc;
     private readonly ThemeService _themeService;
     private readonly DialogService _dialogs;
     private readonly ToastService _toast;
+    private readonly AppStateService _appState;
 
     private CancellationTokenSource? _pageCts;
+    private CancellationTokenSource? _updateDownloadCts;
     private List<LogLineEntry> _allLogs = [];
     private AppConfig _currentConfig = AppConfig.CreateDefault();
 
@@ -46,6 +50,17 @@ public sealed partial class SettingsDiagnosticsViewModel : ObservableObject, IAc
     [ObservableProperty] public partial bool IsLogsFilteredEmpty { get; set; }
     [ObservableProperty] public partial bool IsBackupsEmpty { get; set; }
 
+    // App Auto-Update State
+    [ObservableProperty] public partial string UpdateMode { get; set; } = "AutoDownloadAndNotify";
+    [ObservableProperty] public partial string UpdateManifestUrl { get; set; } = string.Empty;
+    [ObservableProperty] public partial bool IsCheckingUpdate { get; set; }
+    [ObservableProperty] public partial bool IsDownloadingUpdate { get; set; }
+    [ObservableProperty] public partial int? UpdateDownloadPercent { get; set; }
+    [ObservableProperty] public partial string UpdateDownloadStatusText { get; set; } = string.Empty;
+    [ObservableProperty] public partial string UpdateStatusMessage { get; set; } = string.Empty;
+    [ObservableProperty] public partial UpdateManifest? AvailableUpdateManifest { get; set; }
+    [ObservableProperty] public partial UpdateDownloadResult? ReadyUpdateDownload { get; set; }
+
     public ObservableCollection<BackupRecord> Backups { get; } = [];
     public ObservableCollection<LogLineEntry> FilteredLogs { get; } = [];
 
@@ -55,22 +70,26 @@ public sealed partial class SettingsDiagnosticsViewModel : ObservableObject, IAc
         IBackupRetentionManager backupManager,
         IDiagnosticBundleService diagnosticBundle,
         IEnumerable<ILlmProviderPort> llmProviders,
+        IAppUpdateService updateService,
         AppPaths paths,
         ILocalizationService loc,
         ThemeService themeService,
         DialogService dialogs,
-        ToastService toast)
+        ToastService toast,
+        AppStateService appState)
     {
         _secretStore = secretStore;
         _configService = configService;
         _backupManager = backupManager;
         _diagnosticBundle = diagnosticBundle;
         _llmProviders = llmProviders;
+        _updateService = updateService;
         _paths = paths;
         _loc = loc;
         _themeService = themeService;
         _dialogs = dialogs;
         _toast = toast;
+        _appState = appState;
     }
 
     public async Task ActivateAsync(CancellationToken ct = default)
@@ -82,9 +101,117 @@ public sealed partial class SettingsDiagnosticsViewModel : ObservableObject, IAc
 
     public void Deactivate()
     {
+        CancelUpdateDownload();
         _pageCts?.Cancel();
         _pageCts?.Dispose();
         _pageCts = null;
+    }
+
+    public void CancelUpdateDownload()
+    {
+        _updateDownloadCts?.Cancel();
+        _updateDownloadCts?.Dispose();
+        _updateDownloadCts = null;
+    }
+
+    public async Task CheckForUpdatesAsync()
+    {
+        if (IsCheckingUpdate) return;
+        IsCheckingUpdate = true;
+        FatalError = null;
+        try
+        {
+            var url = UpdateManifestUrl.Trim();
+            if (!string.Equals(_currentConfig.UpdateManifestUrl, url, StringComparison.Ordinal))
+            {
+                _currentConfig = _currentConfig with { UpdateManifestUrl = url, UpdateManifestEtag = null };
+                await _configService.SaveAsync(_currentConfig);
+            }
+
+            var res = await _updateService.CheckForUpdateAsync(
+                url,
+                KnowledgeHubViewModel.CurrentAppVersion,
+                cachedEtag: null,
+                _pageCts?.Token ?? CancellationToken.None);
+
+            if (!res.IsSuccess || res.Value is null)
+            {
+                FatalError = res.Error;
+                return;
+            }
+
+            if (!string.Equals(res.Value.Etag, _currentConfig.UpdateManifestEtag, StringComparison.Ordinal))
+            {
+                _currentConfig = _currentConfig with { UpdateManifestEtag = res.Value.Etag };
+                await _configService.SaveAsync(_currentConfig);
+            }
+
+            if (res.Value.IsUpdateAvailable && res.Value.Manifest is not null)
+            {
+                AvailableUpdateManifest = res.Value.Manifest;
+                UpdateStatusMessage = $"v{res.Value.Manifest.Version}";
+                _toast.Show(_loc.GetString("Settings_UpdatesSection"), $"v{res.Value.Manifest.Version}", ToastSeverity.Info);
+            }
+            else
+            {
+                AvailableUpdateManifest = null;
+                UpdateStatusMessage = _loc.GetString("Update_UpToDate");
+                _toast.Show(_loc.GetString("Settings_UpdatesSection"), _loc.GetString("Update_UpToDate"), ToastSeverity.Success);
+            }
+        }
+        finally
+        {
+            IsCheckingUpdate = false;
+        }
+    }
+
+    public async Task DownloadOrApplyUpdateAsync()
+    {
+        if (ReadyUpdateDownload is not null)
+        {
+            await _appState.RequestApplyUpdateAsync(ReadyUpdateDownload);
+            return;
+        }
+
+        if (AvailableUpdateManifest is null || IsDownloadingUpdate) return;
+
+        FatalError = null;
+        IsDownloadingUpdate = true;
+        UpdateDownloadPercent = 0;
+        UpdateDownloadStatusText = AvailableUpdateManifest.FileName;
+        _updateDownloadCts?.Cancel();
+        _updateDownloadCts?.Dispose();
+        _updateDownloadCts = CancellationTokenSource.CreateLinkedTokenSource(_pageCts?.Token ?? CancellationToken.None);
+
+        try
+        {
+            var progress = new Progress<UpdateDownloadProgress>(p =>
+            {
+                UpdateDownloadPercent = p.Percent;
+                UpdateDownloadStatusText = $"{AvailableUpdateManifest.FileName} ({p.SpeedMbPerSecond:F2} MB/s)";
+            });
+
+            var res = await _updateService.DownloadAndVerifyAsync(AvailableUpdateManifest, progress, _updateDownloadCts.Token);
+            if (!res.IsSuccess || res.Value is null)
+            {
+                if (res.Error?.Code != ErrorCodes.InternalCancelled)
+                {
+                    FatalError = res.Error;
+                }
+
+                return;
+            }
+
+            ReadyUpdateDownload = res.Value;
+            _appState.SetReadyUpdate(res.Value);
+            UpdateStatusMessage = $"{_loc.GetString("Update_ReadyToInstall")} v{res.Value.TargetVersion}";
+            _toast.Show(_loc.GetString("Settings_UpdatesSection"), UpdateStatusMessage, ToastSeverity.Success);
+        }
+        finally
+        {
+            IsDownloadingUpdate = false;
+            UpdateDownloadPercent = null;
+        }
     }
 
     public Task RefreshAsync(CancellationToken ct = default) => LoadAllAsync(ct);
@@ -165,7 +292,9 @@ public sealed partial class SettingsDiagnosticsViewModel : ObservableObject, IAc
             Language = SelectedLanguage,
             ActivePackRegistryUrl = PackRegistryUrl.Trim(),
             LlmEndpoint = OllamaEndpoint.Trim(),
-            LlmModel = OllamaModel.Trim()
+            LlmModel = OllamaModel.Trim(),
+            UpdateMode = UpdateMode,
+            UpdateManifestUrl = UpdateManifestUrl.Trim()
         };
 
         var res = await _configService.SaveAsync(_currentConfig);
@@ -245,6 +374,9 @@ public sealed partial class SettingsDiagnosticsViewModel : ObservableObject, IAc
                 PackRegistryUrl = _currentConfig.ActivePackRegistryUrl;
                 OllamaEndpoint = _currentConfig.LlmEndpoint;
                 OllamaModel = _currentConfig.LlmModel;
+                UpdateMode = _currentConfig.UpdateMode;
+                UpdateManifestUrl = _currentConfig.UpdateManifestUrl;
+                ReadyUpdateDownload = _appState.ReadyUpdate;
             }
 
             await RefreshSecretFlagsAsync();

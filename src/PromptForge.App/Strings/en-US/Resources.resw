@@ -223,6 +223,19 @@
   <data name="Settings_EmptyLogs" xml:space="preserve"><value>No diagnostic log entries recorded yet.</value></data>
   <data name="Settings_ExportBundle" xml:space="preserve"><value>Export Diagnostic Bundle (.zip)</value></data>
   <data name="Settings_BundleExportedToast" xml:space="preserve"><value>Exported scrubbed diagnostic bundle successfully.</value></data>
+  <data name="Settings_UpdatesSection" xml:space="preserve"><value>Application Updates (Auto-Update)</value></data>
+  <data name="Update_ManifestUrlPlaceholder" xml:space="preserve"><value>latest.json manifest URL (HTTPS or localhost)...</value></data>
+  <data name="Update_CheckNow" xml:space="preserve"><value>Check Now</value></data>
+  <data name="Update_DownloadAndInstall" xml:space="preserve"><value>Download &amp; Install</value></data>
+  <data name="Update_RestartToInstall" xml:space="preserve"><value>Restart to Install</value></data>
+  <data name="Update_UpToDate" xml:space="preserve"><value>You are on the latest version.</value></data>
+  <data name="Update_ReadyToInstall" xml:space="preserve"><value>Ready to install</value></data>
+  <data name="Update_TitleBarPill" xml:space="preserve"><value>Ready for v{0} — Restart to update</value></data>
+  <data name="Update_AvailableToast" xml:space="preserve"><value>Version v{0} is available. Open Settings to download and install.</value></data>
+  <data name="Update_PostCleanupSuccessToast" xml:space="preserve"><value>Successfully updated to v{0} and cleaned up old installer files.</value></data>
+  <data name="Update_ModeAutoDownload" xml:space="preserve"><value>Auto Download &amp; Notify</value></data>
+  <data name="Update_ModeAutoCheck" xml:space="preserve"><value>Auto Check Only</value></data>
+  <data name="Update_ModeManual" xml:space="preserve"><value>Manual Check Only</value></data>
 
   <!-- Error Dictionary (28 ErrorCodes — 1-to-1 parity) -->
   <data name="Error_CONFIG_UPCAST_FAILED" xml:space="preserve"><value>Failed to upgrade project configuration from an older schema version.</value></data>
@@ -257,4 +270,10 @@
   <data name="Error_VAULT_ENCRYPT_FAILED" xml:space="preserve"><value>Failed to encrypt and store the secret in Windows Secret Vault (DPAPI).</value></data>
   <data name="Error_VALIDATION_FAILED" xml:space="preserve"><value>Input validation failed. Please review the entered fields.</value></data>
   <data name="Error_INTERNAL_ERROR" xml:space="preserve"><value>An internal system error occurred. Copy the correlation ID and inspect the logs.</value></data>
+  <data name="Error_UPDATE_MANIFEST_INVALID" xml:space="preserve"><value>The update manifest (latest.json) is invalid or malformed.</value></data>
+  <data name="Error_UPDATE_DOWNLOAD_FAILED" xml:space="preserve"><value>Failed to download the application update after retries. Check your network connection.</value></data>
+  <data name="Error_UPDATE_HASH_MISMATCH" xml:space="preserve"><value>Installer SHA-256 verification failed. The downloaded file has been deleted for security.</value></data>
+  <data name="Error_UPDATE_SIZE_MISMATCH" xml:space="preserve"><value>Installer file size does not match the manifest. The downloaded file has been deleted.</value></data>
+  <data name="Error_UPDATE_DISK_SPACE_LOW" xml:space="preserve"><value>Insufficient free disk space (at least 3x installer size is required) to download the update.</value></data>
+  <data name="Error_UPDATE_INSTALLER_LAUNCH_FAILED" xml:space="preserve"><value>Failed to launch the update installer process. Please try again.</value></data>
 </root>

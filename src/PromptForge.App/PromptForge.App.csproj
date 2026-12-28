@@ -5,8 +5,7 @@
     <OutputType>WinExe</OutputType>
     <RootNamespace>PromptForge.App</RootNamespace>
     <AssemblyName>PromptForge.App</AssemblyName>
-    <Version>1.0.1</Version>
-    <InformationalVersion>1.0.1</InformationalVersion>
+    <ApplicationIcon>..\..\assets\branding\app.ico</ApplicationIcon>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <Platforms>x64</Platforms>
     <RuntimeIdentifier>win-x64</RuntimeIdentifier>
@@ -32,6 +31,9 @@
     <PackageReference Include="Serilog.Extensions.Logging" />
   </ItemGroup>
   <ItemGroup>
+    <Content Include="..\..\assets\branding\app.ico" Link="app.ico">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
     <Content Include="Assets\WebView\**\*">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>

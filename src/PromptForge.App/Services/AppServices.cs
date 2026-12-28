@@ -215,10 +215,13 @@ public sealed class AppStateService
     public string ActiveProjectName { get; set; } = string.Empty;
     public int PendingStagingCount { get; private set; }
     public CompiledRunRecord? PendingRestoreRun { get; private set; }
+    public UpdateDownloadResult? ReadyUpdate { get; private set; }
 
     public event EventHandler<string>? NavigationRequested;
     public event EventHandler? ActiveProjectChanged;
     public event EventHandler<int>? PendingStagingCountChanged;
+    public event EventHandler<UpdateDownloadResult?>? ReadyUpdateChanged;
+    public event Func<UpdateDownloadResult, Task>? ApplyUpdateRequested;
 
     public void SetActiveProject(string? projectId, string projectName)
     {
@@ -226,6 +229,15 @@ public sealed class AppStateService
         ActiveProjectName = projectName;
         ActiveProjectChanged?.Invoke(this, EventArgs.Empty);
     }
+
+    public void SetReadyUpdate(UpdateDownloadResult? update)
+    {
+        ReadyUpdate = update;
+        ReadyUpdateChanged?.Invoke(this, update);
+    }
+
+    public Task RequestApplyUpdateAsync(UpdateDownloadResult update) =>
+        ApplyUpdateRequested?.Invoke(update) ?? Task.CompletedTask;
 
     public void QueueSnapshotRestore(CompiledRunRecord run)
     {

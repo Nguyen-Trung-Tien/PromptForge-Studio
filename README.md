@@ -1,5 +1,7 @@
 <div align="center">
 
+<img src="./assets/branding/logo-256.png" alt="PromptForge Studio Logo" width="88" height="88" />
+
 # PromptForge Studio
 
 **IDE Biên dịch Prompt Kỹ thuật Ngoại tuyến cho Windows — `.NET 10 LTS` · `WinUI 3 Unpackaged` · `Deterministic DAG`**
@@ -8,7 +10,7 @@
 [![Runtime](https://img.shields.io/badge/.NET-10%20LTS-512BD4?style=for-the-badge&logo=dotnet)](./Directory.Build.props)
 [![UI](https://img.shields.io/badge/WinUI%203-Unpackaged%20x64-0078D4?style=for-the-badge&logo=windows)](./src/PromptForge.App/PromptForge.App.csproj)
 [![Storage](https://img.shields.io/badge/SQLite-WAL%20%2B%20FTS5-003B57?style=for-the-badge&logo=sqlite)](./src/PromptForge.Infrastructure/Database/Migrations/0001_initial_schema.sql)
-[![Tests](https://img.shields.io/badge/Tests-66%2F66%20Passed-3FB950?style=for-the-badge)](#kiểm-định--chỉ-số-thực-đo-v101)
+[![Tests](https://img.shields.io/badge/Tests-75%2F75%20Passed-3FB950?style=for-the-badge)](#kiểm-định--chỉ-số-thực-đo-v101)
 [![Security](https://img.shields.io/badge/NuGetAudit-0%20CVE-1A7F37?style=for-the-badge)](#bảo-mật--phòng-thủ-đa-tầng)
 
 *Biên dịch, kiểm lỗi hợp đồng chéo Phase và quản trị hệ thống Prompt kỹ thuật bằng **DAG Rule Engine xác định**, **2-Layer Override** và **3-Tier Knowledge Update** — chạy 100% cục bộ, tốc độ mili-giây, không khóa công nghệ.*
@@ -110,7 +112,7 @@ flowchart TB
 | **2. Knowledge Hub** | `30% / 70%` · 3 Tabs | **Tab 1:** Đồng bộ Pack (HTTPS/`.zip`, kiểm chứng SHA-256 + `minAppVersion` + 1-Click Rollback). **Tab 2:** Live Tech Radar (TTL `24h`, ETag `304`, Force Refresh). **Tab 3:** AI Ingestion (`< 2MB`, 3 lớp chống Prompt Injection, BYOK OpenAI/Gemini hoặc Local Ollama) + `ThreeWayMergeDialog` dùng chung `PooledWebViewHost`. |
 | **3. Block & Rule CMS** | Split-Pane `35% / 65%` | Tìm kiếm toàn văn SQLite FTS5 (`FtsQuerySanitizer` an toàn với `.NET`, `C#`, `"quote"`, `-`, dấu tiếng Việt), chỉnh sửa tầng `user_block_overrides` tách biệt `prompt_blocks` gốc, quản trị `logic_rules` chặn chu trình DAG và **Dry-Run Rule Simulator**. |
 | **4. Projects & DoD Tracker** | Split-Pane `38% / 62%` | `VirtualizedListPane`, Local Repo Scanner (`BROWNFIELD_UPGRADE`, Read-Only qua `FileSystemGuard`), `IConfigUpcaster`, checklist Definition of Done (`phase_checklist_json`), khôi phục Snapshot trực tiếp về Studio và **Export Bridge** (`.zip` & ghi Repo Local qua `ExportDiffConfirmDialog` với LCS Diff + hoàn tác theo lô khi gặp `IO_FILE_LOCKED`). |
-| **5. Settings & Diagnostics** | Single-Scroll `0 Double Scroll` | Windows DPAPI Secret Vault (0 plaintext), cấu hình Local Ollama/LM Studio, đổi nóng Theme (`Dark`/`Light`/`System` + HighContrast) & Ngôn ngữ (`vi-VN` $\leftrightarrow$ `en-US`), `BackupRetentionManager` (giữ đúng tối đa 5 bản `.db` mới nhất), Serilog Log Viewer và **Export Diagnostic Bundle (`.zip`)** đã scrub sạch 100% bí mật. |
+| **5. Settings & Diagnostics** | Single-Scroll `0 Double Scroll` | Thẻ About + **Auto-Update Engine** (SemVer, Streaming SHA-256, Retry, Silent Inno Setup + Auto-Cleanup), Windows DPAPI Secret Vault (0 plaintext), Local Ollama/LM Studio, đổi nóng Theme & Ngôn ngữ (`vi-VN` $\leftrightarrow$ `en-US`), `BackupRetentionManager` (tối đa 5 bản `.db`), Serilog Log Viewer và **Export Diagnostic Bundle (`.zip`)**. |
 
 ### Trải nghiệm Desktop Native
 - **Custom TitleBar Mica Alt** kèm `Passthrough` drag region chuẩn DPI, `ActiveProjectBadge`, `SyncStatusButton` nối trực tiếp `IBackgroundTaskRunner` và `CommandPalette` (`Ctrl+K`).
@@ -127,9 +129,9 @@ Toàn bộ chỉ số dưới đây được đo trực tiếp trên bản **Rel
 | :--- | :--- | :--- | :---: |
 | **Release Build (`TreatWarningsAsErrors=true`)** | `0 warning, 0 error` | `0 Warning(s), 0 Error(s)` | PASS |
 | **Supply Chain (`NuGetAudit --include-transitive`)** | `0 CVE` | `0 vulnerable packages` (6/6 projects) | PASS |
-| **i18n Parity (`vi-VN` $\leftrightarrow$ `en-US`)** | `100%` | `218 / 218 keys` (0 thừa, 0 thiếu) | PASS |
-| **XAML Semantic Token Gate** | `0 HEX, 0 Emoji, 0 Hardcoded` | `0 violations` (6/6 XAML files) | PASS |
-| **Automated Tests (Unit + Integration + NetArchTest)** | `100%` | **`66 / 66 PASSED`** (33 Domain + 33 Infra) | PASS |
+| **i18n Parity (`vi-VN` $\leftrightarrow$ `en-US`)** | `100%` | `237 / 237 keys` (gồm 38 `ErrorCodes`) | PASS |
+| **XAML Semantic Token Gate** | `0 HEX, 0 Emoji, 0 Hardcoded` | `0 violations` (7/7 XAML files) | PASS |
+| **Automated Tests (Unit + Integration + NetArchTest)** | `100%` | **`75 / 75 PASSED`** (33 Domain + 42 Infra) | PASS |
 | **Cold Start (Read-Only Install Dir)** | `< 1500 ms` | **`707.2 ms`** | PASS |
 | **Compile 5 Phases + Linter + Tokenize** | `< 50 ms` | **`< 50 ms`** | PASS |
 | **Offline Vietnamese Tokenizer (`Tiktoken`)** | `< 30 ms` | **`2 ms`** | PASS |
@@ -185,13 +187,14 @@ PromptForge Studio/
 # 2. Chạy ứng dụng chế độ phát triển (Debug)
 .\scripts\dev.ps1
 
-# 3. Chạy toàn bộ 5 cổng chất lượng (Release Build 0 warning + NuGetAudit + i18n + XAML Tokens + 66 Tests)
+# 3. Chạy toàn bộ 5 cổng chất lượng (Release Build 0 warning + NuGetAudit + i18n + XAML Tokens + 75 Tests)
 .\scripts\verify.ps1
 
-# 4. Đóng gói phát hành Self-Contained (win-x64 + Portable .zip)
-.\scripts\package.ps1 -Version 1.0.1
+# 4. Phát hành 1 chạm chuẩn Production (Build + Verify + Publish win-x64 + Modern Inno Setup + latest.json + SHA256SUMS + SBOM)
+.\release.bat 1.0.1 --skip-prompt
 
-# 5. Chạy bài Soak Test 50 chu kỳ chuyển trang trên bản Publish trong thư mục Read-Only
+# 5. Đóng gói Portable ZIP (phụ trợ) & Chạy Soak Test 50 chu kỳ trên thư mục Read-Only
+.\scripts\package.ps1 -Version 1.0.1
 .\scripts\qa-soak-test.ps1 -Version 1.0.1
 ```
 

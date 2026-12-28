@@ -16,6 +16,7 @@ using PromptForge.Infrastructure.Security;
 using PromptForge.Infrastructure.Storage;
 using PromptForge.Infrastructure.Sync;
 using PromptForge.Infrastructure.Tokenization;
+using PromptForge.Infrastructure.Updates;
 using PromptForge.Infrastructure.Workspace;
 
 namespace PromptForge.Infrastructure.DependencyInjection;
@@ -59,6 +60,8 @@ public static class ServiceCollectionExtensions
         services.AddHttpClient(HttpPackFetcher.HttpClientName, client => client.Timeout = TimeSpan.FromSeconds(15));
         services.AddHttpClient(TechRadarService.HttpClientName, client => client.Timeout = TimeSpan.FromSeconds(15));
         services.AddHttpClient(OpenAiCompatibleLlmAdapter.HttpClientName, client => client.Timeout = TimeSpan.FromSeconds(60));
+        services.AddHttpClient(AppUpdateService.ManifestHttpClientName, client => client.Timeout = TimeSpan.FromSeconds(15));
+        services.AddHttpClient(AppUpdateService.DownloadHttpClientName, client => client.Timeout = TimeSpan.FromMinutes(15));
 
         services.AddSingleton<IPackFetcherPort, HttpPackFetcher>();
         services.AddSingleton<IKnowledgeSyncService, KnowledgeSyncService>();
@@ -87,6 +90,8 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<IExportBridgeService, ExportBridgeService>();
         services.AddSingleton<IDiagnosticBundleService, DiagnosticBundleService>();
         services.AddSingleton<IBackgroundTaskRunner, BackgroundTaskRunner>();
+        services.AddSingleton<IAppUpdateService, AppUpdateService>();
+        services.AddSingleton<IUpdateCleanupService, UpdateCleanupService>();
 
         return services;
     }

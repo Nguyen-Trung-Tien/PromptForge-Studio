@@ -34,6 +34,7 @@ public sealed partial class SettingsDiagnosticsPage : Page
         LogLevelCombo.SelectedIndex = 0;
 
         SettingsErrorPanel.RetryRequested += async (_, _) => await _vm.RefreshAsync();
+        UpdateProgressBanner.CancelRequested += (_, _) => _vm.CancelUpdateDownload();
     }
 
     protected override async void OnNavigatedTo(NavigationEventArgs e)
@@ -70,6 +71,35 @@ public sealed partial class SettingsDiagnosticsPage : Page
     private void ApplyLocalizedLabels()
     {
         SettingsTitleText.Text = _loc.GetString("Settings_Title");
+        AboutAppNameText.Text = _loc.GetString("App_Title");
+        AboutVersionText.Text = $"v{KnowledgeHubViewModel.CurrentAppVersion} • .NET 10 LTS • WinUI 3 Unpackaged (x64)";
+        UpdateVersionBadge.Text = $"v{KnowledgeHubViewModel.CurrentAppVersion}";
+        UpdatesSectionTitle.Text = _loc.GetString("Settings_UpdatesSection");
+        UpdateManifestUrlBox.PlaceholderText = _loc.GetString("Update_ManifestUrlPlaceholder");
+        CheckUpdateBtn.Label = _loc.GetString("Update_CheckNow");
+        DownloadApplyUpdateBtn.Label = _vm.ReadyUpdateDownload is not null
+            ? _loc.GetString("Update_RestartToInstall")
+            : _loc.GetString("Update_DownloadAndInstall");
+
+        _suppressSelection = true;
+        try
+        {
+            UpdateModeCombo.Items.Clear();
+            UpdateModeCombo.Items.Add(_loc.GetString("Update_ModeAutoDownload"));
+            UpdateModeCombo.Items.Add(_loc.GetString("Update_ModeAutoCheck"));
+            UpdateModeCombo.Items.Add(_loc.GetString("Update_ModeManual"));
+            UpdateModeCombo.SelectedIndex = _vm.UpdateMode switch
+            {
+                "AutoCheckOnly" => 1,
+                "ManualOnly" => 2,
+                _ => 0
+            };
+        }
+        finally
+        {
+            _suppressSelection = false;
+        }
+
         VaultSectionTitle.Text = _loc.GetString("Settings_VaultSection");
         OpenAiLabel.Text = _loc.GetString("Settings_LabelOpenAi");
         GeminiLabel.Text = _loc.GetString("Settings_LabelGemini");
@@ -126,6 +156,41 @@ public sealed partial class SettingsDiagnosticsPage : Page
         GitHubStatusBadge.Tone = _vm.HasGitHubToken ? BadgeTone.Success : BadgeTone.Neutral;
 
         TestOllamaBtn.IsLoading = _vm.IsTestingConnection;
+        CheckUpdateBtn.IsLoading = _vm.IsCheckingUpdate;
+        DownloadApplyUpdateBtn.IsLoading = _vm.IsDownloadingUpdate;
+        DownloadApplyUpdateBtn.Label = _vm.ReadyUpdateDownload is not null
+            ? _loc.GetString("Update_RestartToInstall")
+            : _loc.GetString("Update_DownloadAndInstall");
+        DownloadApplyUpdateBtn.Visibility = _vm.AvailableUpdateManifest is not null || _vm.ReadyUpdateDownload is not null
+            ? Visibility.Visible
+            : Visibility.Collapsed;
+
+        if (_vm.IsDownloadingUpdate)
+        {
+            UpdateProgressBanner.Show(_vm.UpdateDownloadStatusText, _vm.UpdateDownloadPercent, _loc.GetString("Action_Cancel"));
+        }
+        else
+        {
+            UpdateProgressBanner.Hide();
+        }
+
+        UpdateStatusText.Text = _vm.UpdateStatusMessage;
+        UpdateChangelogHost.Children.Clear();
+        if (_vm.AvailableUpdateManifest?.Changelog is { } cl)
+        {
+            var items = _loc.CurrentLanguage.StartsWith("vi", StringComparison.OrdinalIgnoreCase)
+                ? (cl.Vi.Count > 0 ? cl.Vi : cl.En)
+                : (cl.En.Count > 0 ? cl.En : cl.Vi);
+            foreach (var line in items)
+            {
+                UpdateChangelogHost.Children.Add(new TextBlock
+                {
+                    Text = $"• {line}",
+                    FontSize = 12,
+                    TextWrapping = TextWrapping.Wrap
+                });
+            }
+        }
 
         _suppressSelection = true;
         try
@@ -133,8 +198,15 @@ public sealed partial class SettingsDiagnosticsPage : Page
             if (string.IsNullOrEmpty(OllamaEndpointBox.Text)) OllamaEndpointBox.Text = _vm.OllamaEndpoint;
             if (string.IsNullOrEmpty(OllamaModelBox.Text)) OllamaModelBox.Text = _vm.OllamaModel;
             if (string.IsNullOrEmpty(PackRegistryUrlBox.Text)) PackRegistryUrlBox.Text = _vm.PackRegistryUrl;
+            if (string.IsNullOrEmpty(UpdateManifestUrlBox.Text)) UpdateManifestUrlBox.Text = _vm.UpdateManifestUrl;
             ThemeComboBox.SelectedItem = _vm.SelectedTheme;
             LanguageComboBox.SelectedItem = _vm.SelectedLanguage;
+            UpdateModeCombo.SelectedIndex = _vm.UpdateMode switch
+            {
+                "AutoCheckOnly" => 1,
+                "ManualOnly" => 2,
+                _ => 0
+            };
         }
         finally
         {
@@ -241,7 +313,32 @@ public sealed partial class SettingsDiagnosticsPage : Page
         _vm.PackRegistryUrl = PackRegistryUrlBox.Text;
         _vm.OllamaEndpoint = OllamaEndpointBox.Text;
         _vm.OllamaModel = OllamaModelBox.Text;
+        _vm.UpdateManifestUrl = UpdateManifestUrlBox.Text;
         await _vm.SavePreferencesAsync();
+    }
+
+    private async void OnUpdateModeChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (_suppressSelection || UpdateModeCombo.SelectedIndex < 0) return;
+        _vm.UpdateMode = UpdateModeCombo.SelectedIndex switch
+        {
+            1 => "AutoCheckOnly",
+            2 => "ManualOnly",
+            _ => "AutoDownloadAndNotify"
+        };
+        _vm.UpdateManifestUrl = UpdateManifestUrlBox.Text;
+        await _vm.SavePreferencesAsync();
+    }
+
+    private async void OnCheckUpdatesClicked(object sender, RoutedEventArgs e)
+    {
+        _vm.UpdateManifestUrl = UpdateManifestUrlBox.Text;
+        await _vm.CheckForUpdatesAsync();
+    }
+
+    private async void OnDownloadApplyUpdateClicked(object sender, RoutedEventArgs e)
+    {
+        await _vm.DownloadOrApplyUpdateAsync();
     }
 
     private async void OnCreateBackupClicked(object sender, RoutedEventArgs e) => await _vm.CreateManualBackupAsync();
