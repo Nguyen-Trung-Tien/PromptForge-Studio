@@ -106,6 +106,9 @@ public sealed partial class SettingsDiagnosticsPage : Page
         GeminiLabel.Text = _loc.GetString("Settings_LabelGemini");
         GitHubLabel.Text = _loc.GetString("Settings_LabelGitHub");
         OllamaLabel.Text = _loc.GetString("Settings_LabelOllama");
+        OllamaEndpointBox.PlaceholderText = _loc.GetString("Settings_OllamaEndpointPlaceholder");
+        OllamaModelBox.PlaceholderText = _loc.GetString("Settings_OllamaModelPlaceholder");
+        PackRegistryUrlBox.PlaceholderText = _loc.GetString("Settings_PackRegistryPlaceholder");
 
         var saveKey = _loc.GetString("Settings_SaveKey");
         var clearKey = _loc.GetString("Settings_ClearKey");
@@ -128,10 +131,12 @@ public sealed partial class SettingsDiagnosticsPage : Page
         CreateBackupBtn.Content = _loc.GetString("Settings_CreateBackup");
         OpenBackupFolderBtn.Content = _loc.GetString("Settings_OpenBackupFolder");
         DiagnosticsSectionTitle.Text = _loc.GetString("Settings_DiagnosticsSection");
+        CopyLogsBtn.Content = _loc.GetString("Settings_CopyLogs");
         ExportBundleBtn.Content = _loc.GetString("Settings_ExportBundle");
         LogsEmptyText.Text = _loc.GetString("Settings_EmptyLogs");
         LogsFilteredEmptyText.Text = _loc.GetString("Projects_FilteredEmptyTitle");
         LogsResetFilterBtn.Content = _loc.GetString("Action_ResetFilters");
+        LogsPaginationBar.ApplyLocalizedLabels(_loc);
     }
 
     private void RenderAll()
@@ -229,8 +234,9 @@ public sealed partial class SettingsDiagnosticsPage : Page
 
         LogsEmptyText.Visibility = _vm.IsLogsEmpty ? Visibility.Visible : Visibility.Collapsed;
         LogsFilteredEmptyPanel.Visibility = !_vm.IsLogsEmpty && _vm.IsLogsFilteredEmpty ? Visibility.Visible : Visibility.Collapsed;
+        CopyLogsBtn.IsEnabled = _vm.FilteredLogs.Count > 0;
         LogsListHost.Children.Clear();
-        foreach (var log in _vm.FilteredLogs.Take(60))
+        foreach (var log in LogsPaginationBar.Slice(_vm.FilteredLogs))
         {
             var captured = log;
             var row = new Grid { ColumnSpacing = 8, Padding = new Thickness(2) };
@@ -242,8 +248,30 @@ public sealed partial class SettingsDiagnosticsPage : Page
                 Text = captured.RawLine,
                 FontFamily = new Microsoft.UI.Xaml.Media.FontFamily("Cascadia Code"),
                 FontSize = 11.5,
-                TextTrimming = TextTrimming.CharacterEllipsis
+                TextTrimming = TextTrimming.CharacterEllipsis,
+                VerticalAlignment = VerticalAlignment.Center
             });
+
+            var actionsPanel = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 4 };
+            var copyLineLabel = _loc.GetString("Settings_CopyLogLine");
+            var copyLineBtn = new Button
+            {
+                Content = new FontIcon { Glyph = "\uE8C8", FontSize = 12 },
+                Padding = new Thickness(6, 4, 6, 4)
+            };
+            ToolTipService.SetToolTip(copyLineBtn, copyLineLabel);
+            Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(copyLineBtn, copyLineLabel);
+            copyLineBtn.Click += (_, _) =>
+            {
+                var pkg = new DataPackage();
+                pkg.SetText(captured.RawLine);
+                Clipboard.SetContent(pkg);
+                _toast.Show(
+                    _loc.GetString("Settings_DiagnosticsSection"),
+                    string.Format(_loc.GetString("Settings_LogsCopiedToast"), 1),
+                    ToastSeverity.Info);
+            };
+            actionsPanel.Children.Add(copyLineBtn);
 
             if (!string.IsNullOrEmpty(captured.CorrelationId))
             {
@@ -255,9 +283,11 @@ public sealed partial class SettingsDiagnosticsPage : Page
                     Clipboard.SetContent(pkg);
                     _toast.Show("CorrelationId", captured.CorrelationId, ToastSeverity.Info);
                 };
-                Grid.SetColumn(copyBtn, 1);
-                row.Children.Add(copyBtn);
+                actionsPanel.Children.Add(copyBtn);
             }
+
+            Grid.SetColumn(actionsPanel, 1);
+            row.Children.Add(actionsPanel);
 
             LogsListHost.Children.Add(row);
         }
@@ -350,13 +380,36 @@ public sealed partial class SettingsDiagnosticsPage : Page
         if (LogLevelCombo.SelectedItem is string lvl)
         {
             _vm.ApplyLogFilter(lvl);
+            LogsPaginationBar.Reset();
             RenderAll();
         }
+    }
+
+    private void OnLogsPageChanged(object sender, PaginationChangedEventArgs e)
+    {
+        RenderAll();
     }
 
     private void OnLogsResetFilterClicked(object sender, RoutedEventArgs e)
     {
         LogLevelCombo.SelectedIndex = 0;
+    }
+
+    private void OnCopyLogsClicked(object sender, RoutedEventArgs e)
+    {
+        if (_vm.FilteredLogs.Count == 0)
+        {
+            return;
+        }
+
+        var text = string.Join(Environment.NewLine, _vm.FilteredLogs.Select(l => l.RawLine));
+        var pkg = new DataPackage();
+        pkg.SetText(text);
+        Clipboard.SetContent(pkg);
+        _toast.Show(
+            _loc.GetString("Settings_DiagnosticsSection"),
+            string.Format(_loc.GetString("Settings_LogsCopiedToast"), _vm.FilteredLogs.Count),
+            ToastSeverity.Success);
     }
 
     private async void OnExportBundleClicked(object sender, RoutedEventArgs e)

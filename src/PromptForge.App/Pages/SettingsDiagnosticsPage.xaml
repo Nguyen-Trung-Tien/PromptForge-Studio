@@ -183,6 +183,7 @@
                             <TextBlock x:Name="DiagnosticsSectionTitle" Grid.Column="0" FontSize="15" FontWeight="SemiBold" Foreground="{ThemeResource AppTextPrimaryBrush}" />
                             <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8">
                                 <ComboBox x:Name="LogLevelCombo" MinWidth="120" SelectionChanged="OnLogLevelChanged" />
+                                <Button x:Name="CopyLogsBtn" Click="OnCopyLogsClicked" />
                                 <Button x:Name="ExportBundleBtn" Style="{StaticResource AccentButtonStyle}" Click="OnExportBundleClicked" />
                             </StackPanel>
                         </Grid>
@@ -194,6 +195,7 @@
                         </StackPanel>
                         <!-- Non-scrolling host inside outer ScrollViewer (0 nested double-scroll) -->
                         <StackPanel x:Name="LogsListHost" Spacing="4" />
+                        <controls:PaginationBar x:Name="LogsPaginationBar" PageChanged="OnLogsPageChanged" />
                     </StackPanel>
                 </Border>
             </StackPanel>

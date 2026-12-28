@@ -116,7 +116,14 @@ public sealed partial class KnowledgeHubViewModel : ObservableObject, IActivatab
     public async Task CheckPackUpdatesAsync(string? overrideSourcePath = null)
     {
         var source = string.IsNullOrWhiteSpace(overrideSourcePath) ? SyncSourceUrl.Trim() : overrideSourcePath.Trim();
-        if (string.IsNullOrWhiteSpace(source)) return;
+        if (string.IsNullOrWhiteSpace(source))
+        {
+            _toast.Show(
+                _loc.GetString("Hub_TabSync"),
+                _loc.GetString("Hub_SyncSourcePlaceholder"),
+                ToastSeverity.Warning);
+            return;
+        }
 
         FatalError = null;
         var taskId = $"pack_sync_{Guid.NewGuid():N}";

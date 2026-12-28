@@ -117,6 +117,11 @@ public sealed partial class CmsPage : Page
         DetectedVarsLabel.Text = _loc.GetString("Cms_VariablesDetected");
         SaveRuleButton.Content = _loc.GetString("Cms_SaveRule");
         DeleteRuleButton.Content = _loc.GetString("Cms_DeleteRule");
+        RuleIdBox.PlaceholderText = _loc.GetString("Cms_RuleIdPlaceholder");
+        RulePriorityBox.PlaceholderText = _loc.GetString("Cms_RulePriorityPlaceholder");
+        RuleTargetBlockBox.PlaceholderText = _loc.GetString("Cms_RuleTargetPlaceholder");
+        RuleDependsOnBox.PlaceholderText = _loc.GetString("Cms_RuleDependsPlaceholder");
+        RuleExprBox.PlaceholderText = _loc.GetString("Cms_RuleExprPlaceholder");
         RunSimButton.Content = _loc.GetString("Cms_RunSimulation");
         BlocksFilteredEmptyText.Text = _loc.GetString("Cms_EmptyFilteredTitle");
         BlocksResetFilterBtn.Content = _loc.GetString("Action_ResetFilters");

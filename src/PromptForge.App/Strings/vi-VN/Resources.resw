@@ -154,6 +154,7 @@
   <data name="Hub_TabRadar" xml:space="preserve"><value>Tech Radar (LTS/EOL/CVE)</value></data>
   <data name="Hub_TabStaging" xml:space="preserve"><value>AI Ingestion &amp; Hàng chờ Staging</value></data>
   <data name="Hub_CheckUpdates" xml:space="preserve"><value>Kiểm tra cập nhật</value></data>
+  <data name="Hub_SyncSourcePlaceholder" xml:space="preserve"><value>URL nguồn Knowledge Pack (HTTPS)...</value></data>
   <data name="Hub_ImportLocalZip" xml:space="preserve"><value>Nhập gói .zip cục bộ</value></data>
   <data name="Hub_RollbackBtn" xml:space="preserve"><value>Rollback 1 chạm</value></data>
   <data name="Hub_RollbackConfirmTitle" xml:space="preserve"><value>Xác nhận Rollback Knowledge Pack</value></data>
@@ -195,6 +196,11 @@
   <data name="Cms_ResetConfirmMsg" xml:space="preserve"><value>Bản chỉnh sửa cá nhân (User Override) của block này sẽ bị xóa và khôi phục về Base của Pack.</value></data>
   <data name="Cms_VariablesDetected" xml:space="preserve"><value>Biến mẫu phát hiện</value></data>
   <data name="Cms_SaveRule" xml:space="preserve"><value>Lưu luật (Kiểm tra DAG)</value></data>
+  <data name="Cms_RuleIdPlaceholder" xml:space="preserve"><value>Rule ID (vd: rule_01)</value></data>
+  <data name="Cms_RulePriorityPlaceholder" xml:space="preserve"><value>Ưu tiên (100)</value></data>
+  <data name="Cms_RuleTargetPlaceholder" xml:space="preserve"><value>Block đích (target_block_id)</value></data>
+  <data name="Cms_RuleDependsPlaceholder" xml:space="preserve"><value>Phụ thuộc block (tùy chọn)</value></data>
+  <data name="Cms_RuleExprPlaceholder" xml:space="preserve"><value>Biểu thức điều kiện JSON (vd: {})</value></data>
   <data name="Cms_DeleteRule" xml:space="preserve"><value>Xóa luật</value></data>
   <data name="Cms_RunSimulation" xml:space="preserve"><value>Chạy mô phỏng Dry-Run</value></data>
   <data name="Cms_EmptyFilteredTitle" xml:space="preserve"><value>Không tìm thấy Block khớp truy vấn FTS5</value></data>
@@ -209,6 +215,9 @@
   <data name="Settings_LabelGemini" xml:space="preserve"><value>Khóa API Gemini</value></data>
   <data name="Settings_LabelGitHub" xml:space="preserve"><value>Token GitHub</value></data>
   <data name="Settings_LabelOllama" xml:space="preserve"><value>Ollama / Cục bộ</value></data>
+  <data name="Settings_OllamaEndpointPlaceholder" xml:space="preserve"><value>http://localhost:11434</value></data>
+  <data name="Settings_OllamaModelPlaceholder" xml:space="preserve"><value>qwen2.5-coder:7b</value></data>
+  <data name="Settings_PackRegistryPlaceholder" xml:space="preserve"><value>URL registry gói tri thức (HTTPS)...</value></data>
   <data name="Settings_Configured" xml:space="preserve"><value>Đã cấu hình</value></data>
   <data name="Settings_NotSet" xml:space="preserve"><value>Chưa thiết lập</value></data>
   <data name="Settings_SaveKey" xml:space="preserve"><value>Lưu vào Vault</value></data>
@@ -222,6 +231,16 @@
   <data name="Settings_DiagnosticsSection" xml:space="preserve"><value>Nhật ký hệ thống (Serilog) &amp; Gói chẩn đoán</value></data>
   <data name="Settings_EmptyLogs" xml:space="preserve"><value>Chưa có dòng nhật ký nào được ghi nhận.</value></data>
   <data name="Settings_ExportBundle" xml:space="preserve"><value>Xuất gói chẩn đoán (.zip)</value></data>
+  <data name="Settings_CopyLogs" xml:space="preserve"><value>Sao chép log</value></data>
+  <data name="Settings_CopyLogLine" xml:space="preserve"><value>Sao chép dòng log</value></data>
+  <data name="Settings_LogsCopiedToast" xml:space="preserve"><value>Đã sao chép {0} dòng log vào clipboard.</value></data>
+  <data name="Pagination_Summary" xml:space="preserve"><value>Hiển thị {0}–{1} / {2}</value></data>
+  <data name="Pagination_PageOf" xml:space="preserve"><value>Trang {0} / {1}</value></data>
+  <data name="Pagination_First" xml:space="preserve"><value>Trang đầu</value></data>
+  <data name="Pagination_Prev" xml:space="preserve"><value>Trang trước</value></data>
+  <data name="Pagination_Next" xml:space="preserve"><value>Trang sau</value></data>
+  <data name="Pagination_Last" xml:space="preserve"><value>Trang cuối</value></data>
+  <data name="Pagination_PerPage" xml:space="preserve"><value>{0} / trang</value></data>
   <data name="Settings_BundleExportedToast" xml:space="preserve"><value>Đã xuất gói chẩn đoán đã làm sạch toàn bộ dữ liệu nhạy cảm.</value></data>
   <data name="Settings_UpdatesSection" xml:space="preserve"><value>Cập nhật Ứng dụng (Auto-Update)</value></data>
   <data name="Update_ManifestUrlPlaceholder" xml:space="preserve"><value>URL tệp latest.json (HTTPS hoặc localhost)...</value></data>

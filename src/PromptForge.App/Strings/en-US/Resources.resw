@@ -154,6 +154,7 @@
   <data name="Hub_TabRadar" xml:space="preserve"><value>Tech Radar (LTS/EOL/CVE)</value></data>
   <data name="Hub_TabStaging" xml:space="preserve"><value>AI Ingestion &amp; Staging Queue</value></data>
   <data name="Hub_CheckUpdates" xml:space="preserve"><value>Check for Updates</value></data>
+  <data name="Hub_SyncSourcePlaceholder" xml:space="preserve"><value>Knowledge Pack source URL (HTTPS)...</value></data>
   <data name="Hub_ImportLocalZip" xml:space="preserve"><value>Import Local .zip</value></data>
   <data name="Hub_RollbackBtn" xml:space="preserve"><value>1-Click Rollback</value></data>
   <data name="Hub_RollbackConfirmTitle" xml:space="preserve"><value>Confirm Knowledge Pack Rollback</value></data>
@@ -195,6 +196,11 @@
   <data name="Cms_ResetConfirmMsg" xml:space="preserve"><value>Your User Override for this block will be deleted and reverted to the Pack Base version.</value></data>
   <data name="Cms_VariablesDetected" xml:space="preserve"><value>Detected Variables</value></data>
   <data name="Cms_SaveRule" xml:space="preserve"><value>Save Rule (Validate DAG)</value></data>
+  <data name="Cms_RuleIdPlaceholder" xml:space="preserve"><value>Rule ID (e.g. rule_01)</value></data>
+  <data name="Cms_RulePriorityPlaceholder" xml:space="preserve"><value>Priority (100)</value></data>
+  <data name="Cms_RuleTargetPlaceholder" xml:space="preserve"><value>Target Block ID</value></data>
+  <data name="Cms_RuleDependsPlaceholder" xml:space="preserve"><value>Depends on Block ID (optional)</value></data>
+  <data name="Cms_RuleExprPlaceholder" xml:space="preserve"><value>JSON condition expression (e.g. {})</value></data>
   <data name="Cms_DeleteRule" xml:space="preserve"><value>Delete Rule</value></data>
   <data name="Cms_RunSimulation" xml:space="preserve"><value>Run Dry-Run Simulation</value></data>
   <data name="Cms_EmptyFilteredTitle" xml:space="preserve"><value>No Blocks Match FTS5 Query</value></data>
@@ -209,6 +215,9 @@
   <data name="Settings_LabelGemini" xml:space="preserve"><value>Gemini API Key</value></data>
   <data name="Settings_LabelGitHub" xml:space="preserve"><value>GitHub Token</value></data>
   <data name="Settings_LabelOllama" xml:space="preserve"><value>Ollama / Local</value></data>
+  <data name="Settings_OllamaEndpointPlaceholder" xml:space="preserve"><value>http://localhost:11434</value></data>
+  <data name="Settings_OllamaModelPlaceholder" xml:space="preserve"><value>qwen2.5-coder:7b</value></data>
+  <data name="Settings_PackRegistryPlaceholder" xml:space="preserve"><value>Knowledge Pack registry URL (HTTPS)...</value></data>
   <data name="Settings_Configured" xml:space="preserve"><value>Configured</value></data>
   <data name="Settings_NotSet" xml:space="preserve"><value>Not Set</value></data>
   <data name="Settings_SaveKey" xml:space="preserve"><value>Save to Vault</value></data>
@@ -222,6 +231,16 @@
   <data name="Settings_DiagnosticsSection" xml:space="preserve"><value>System Logs (Serilog) &amp; Diagnostic Bundle</value></data>
   <data name="Settings_EmptyLogs" xml:space="preserve"><value>No diagnostic log entries recorded yet.</value></data>
   <data name="Settings_ExportBundle" xml:space="preserve"><value>Export Diagnostic Bundle (.zip)</value></data>
+  <data name="Settings_CopyLogs" xml:space="preserve"><value>Copy Logs</value></data>
+  <data name="Settings_CopyLogLine" xml:space="preserve"><value>Copy log line</value></data>
+  <data name="Settings_LogsCopiedToast" xml:space="preserve"><value>Copied {0} log line(s) to clipboard.</value></data>
+  <data name="Pagination_Summary" xml:space="preserve"><value>Showing {0}–{1} of {2}</value></data>
+  <data name="Pagination_PageOf" xml:space="preserve"><value>Page {0} of {1}</value></data>
+  <data name="Pagination_First" xml:space="preserve"><value>First page</value></data>
+  <data name="Pagination_Prev" xml:space="preserve"><value>Previous page</value></data>
+  <data name="Pagination_Next" xml:space="preserve"><value>Next page</value></data>
+  <data name="Pagination_Last" xml:space="preserve"><value>Last page</value></data>
+  <data name="Pagination_PerPage" xml:space="preserve"><value>{0} / page</value></data>
   <data name="Settings_BundleExportedToast" xml:space="preserve"><value>Exported scrubbed diagnostic bundle successfully.</value></data>
   <data name="Settings_UpdatesSection" xml:space="preserve"><value>Application Updates (Auto-Update)</value></data>
   <data name="Update_ManifestUrlPlaceholder" xml:space="preserve"><value>latest.json manifest URL (HTTPS or localhost)...</value></data>

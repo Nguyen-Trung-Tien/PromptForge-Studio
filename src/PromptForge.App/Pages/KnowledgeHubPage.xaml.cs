@@ -97,6 +97,7 @@ public sealed partial class KnowledgeHubPage : Page
         TabRadarButton.Content = _loc.GetString("Hub_TabRadar");
         TabStagingButton.Content = _loc.GetString("Hub_TabStaging");
         CheckUpdatesButton.Label = _loc.GetString("Hub_CheckUpdates");
+        SyncSourceBox.PlaceholderText = _loc.GetString("Hub_SyncSourcePlaceholder");
         ImportZipButton.Content = _loc.GetString("Hub_ImportLocalZip");
         PackHistoryHeaderText.Text = _loc.GetString("Hub_RollbackBtn");
         PackHistoryEmptyText.Text = _loc.GetString("Hub_EmptyHistory");

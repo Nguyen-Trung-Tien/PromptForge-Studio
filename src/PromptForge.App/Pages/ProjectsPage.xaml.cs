@@ -90,6 +90,7 @@ public sealed partial class ProjectsPage : Page
         DodHeaderText.Text = _loc.GetString("Projects_DodHeader");
         LockNextPhaseCheck.Content = _loc.GetString("Projects_LockNextPhase");
         SnapshotsHeaderText.Text = _loc.GetString("Projects_SnapshotsHeader");
+        SnapshotsPaginationBar.ApplyLocalizedLabels(_loc);
         ScanResultHeaderText.Text = _loc.GetString("Projects_ScanResultHeader");
         ApplyScanButton.Content = _loc.GetString("Projects_ApplyScanResult");
 
@@ -266,7 +267,7 @@ public sealed partial class ProjectsPage : Page
 
         // Snapshots list
         SnapshotsListHost.Children.Clear();
-        foreach (var run in _vm.CompiledRuns)
+        foreach (var run in SnapshotsPaginationBar.Slice(_vm.CompiledRuns))
         {
             var capturedRun = run;
             var row = new Grid { ColumnSpacing = 8 };
@@ -294,6 +295,11 @@ public sealed partial class ProjectsPage : Page
             row.Children.Add(restoreBtn);
             SnapshotsListHost.Children.Add(row);
         }
+    }
+
+    private void OnSnapshotsPageChanged(object sender, PaginationChangedEventArgs e)
+    {
+        RebuildSelectedProjectDetails();
     }
 
     private async void OnNewProjectClicked(object sender, RoutedEventArgs e)
