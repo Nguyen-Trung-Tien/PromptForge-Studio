@@ -181,10 +181,14 @@ PromptForge Studio/
 - **Công cụ:** `.NET 10 SDK` + Windows App SDK `1.8`
 
 ```powershell
-# 1. Kiểm tra môi trường phát triển
-.\scripts\preflight.ps1
+# 1. Build toàn bộ Solution và chạy trực tiếp ứng dụng (không cần thêm cờ Platform)
+dotnet build
+dotnet run --project src/PromptForge.App
 
-# 2. Chạy ứng dụng chế độ phát triển (Debug)
+# (Hoặc đứng trong thư mục app: cd src\PromptForge.App; dotnet build; dotnet run)
+
+# 2. Kiểm tra môi trường / chạy launcher Dev
+.\scripts\preflight.ps1
 .\scripts\dev.ps1
 
 # 3. Chạy toàn bộ 5 cổng chất lượng (Release Build 0 warning + NuGetAudit + i18n + XAML Tokens + 75 Tests)
