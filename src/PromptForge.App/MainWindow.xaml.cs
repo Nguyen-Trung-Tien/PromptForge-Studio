@@ -27,6 +27,7 @@ public sealed partial class MainWindow : Window
     private readonly IConfigService _configService;
     private readonly IKnowledgeRepository _repo;
     private readonly WebView2HostService _webViewHost;
+    private readonly IDiagnosticBundleService _diagnosticBundle;
     private readonly System.Diagnostics.Stopwatch _coldStartStopwatch = System.Diagnostics.Stopwatch.StartNew();
 
     private string _currentTag = "studio";
@@ -45,7 +46,8 @@ public sealed partial class MainWindow : Window
         CommandPaletteDialog commandPalette,
         IConfigService configService,
         IKnowledgeRepository repo,
-        WebView2HostService webViewHost)
+        WebView2HostService webViewHost,
+        IDiagnosticBundleService diagnosticBundle)
     {
         ViewModel = viewModel;
         _loc = loc;
@@ -57,8 +59,18 @@ public sealed partial class MainWindow : Window
         _configService = configService;
         _repo = repo;
         _webViewHost = webViewHost;
+        _diagnosticBundle = diagnosticBundle;
 
         InitializeComponent();
+
+        // Register Ctrl+, (Open Settings) programmatically since OEM_COMMA = 188
+        var settingsAccel = new KeyboardAccelerator
+        {
+            Key = (Windows.System.VirtualKey)188,
+            Modifiers = Windows.System.VirtualKeyModifiers.Control
+        };
+        settingsAccel.Invoked += OnShortcutOpenSettings;
+        RootShellGrid.KeyboardAccelerators.Add(settingsAccel);
 
         ExtendsContentIntoTitleBar = true;
         SetTitleBar(AppTitleBar);
@@ -172,13 +184,17 @@ public sealed partial class MainWindow : Window
             var tag = tags[cycle % tags.Length];
             await NavigateToTagAsync(tag, bypassGuard: true);
             await Task.Delay(80);
+            if ((cycle + 1) % 5 == 0)
+            {
+                TrimProcessMemory();
+            }
+
             var proc = System.Diagnostics.Process.GetCurrentProcess();
             proc.Refresh();
             samplesMb.Add(Math.Round(proc.WorkingSet64 / (1024.0 * 1024.0), 1));
         }
 
-        GC.Collect();
-        GC.WaitForPendingFinalizers();
+        TrimProcessMemory();
         var finalProc = System.Diagnostics.Process.GetCurrentProcess();
         finalProc.Refresh();
         var steadyRamMb = Math.Round(finalProc.WorkingSet64 / (1024.0 * 1024.0), 1);
@@ -353,11 +369,33 @@ public sealed partial class MainWindow : Window
         }
     }
 
+    private async Task ExportDiagnosticsFromCommandPaletteAsync()
+    {
+        var outDir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "PromptForgeDiagnostics");
+        Directory.CreateDirectory(outDir);
+        var dpi = (int)Math.Round((RootShellGrid.XamlRoot?.RasterizationScale ?? 1.0) * 100);
+        var res = await _diagnosticBundle.ExportBundleAsync(outDir, KnowledgeHubViewModel.CurrentAppVersion, dpi);
+        if (res.IsSuccess && !string.IsNullOrWhiteSpace(res.Value))
+        {
+            var zipPath = res.Value;
+            _toastService.Show(
+                _loc.GetString("Settings_DiagnosticsSection"),
+                _loc.GetString("Settings_BundleExportedToast"),
+                ToastSeverity.Success,
+                _loc.GetString("Action_OpenInExplorer"),
+                () => System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("explorer.exe", $"/select,\"{zipPath}\"") { UseShellExecute = true }));
+        }
+        else if (res.Error is not null)
+        {
+            _toastService.Show(res.Error.Code, _loc.GetErrorMessage(res.Error), ToastSeverity.Error);
+        }
+    }
+
     private async void OnCommandPaletteButtonClicked(object sender, RoutedEventArgs e)
     {
         if (RootShellGrid.XamlRoot is not null)
         {
-            await _commandPalette.ShowAsync(RootShellGrid.XamlRoot);
+            await _commandPalette.ShowAsync(RootShellGrid.XamlRoot, ExportDiagnosticsFromCommandPaletteAsync);
         }
     }
 
@@ -366,7 +404,7 @@ public sealed partial class MainWindow : Window
         args.Handled = true;
         if (RootShellGrid.XamlRoot is not null)
         {
-            await _commandPalette.ShowAsync(RootShellGrid.XamlRoot);
+            await _commandPalette.ShowAsync(RootShellGrid.XamlRoot, ExportDiagnosticsFromCommandPaletteAsync);
         }
     }
 
@@ -408,6 +446,43 @@ public sealed partial class MainWindow : Window
         {
             await studio.ViewModel.CreateDefaultProjectAsync();
         }
+        else if (ContentFrame.Content is ProjectsPage projects)
+        {
+            await projects.ViewModel.CreateProjectAsync();
+        }
+    }
+
+    private async void OnShortcutDelete(KeyboardAccelerator sender, KeyboardAcceleratorInvokedEventArgs args)
+    {
+        if (FocusManager.GetFocusedElement(RootShellGrid.XamlRoot) is TextBox or PasswordBox)
+        {
+            return;
+        }
+
+        if (ContentFrame.Content is ProjectsPage projects && projects.ViewModel.SelectedProject is not null)
+        {
+            args.Handled = true;
+            await projects.ViewModel.DeleteProjectAsync(projects.ViewModel.SelectedProject);
+        }
+        else if (ContentFrame.Content is CmsPage cms && cms.ViewModel.SelectedRule is not null)
+        {
+            args.Handled = true;
+            await cms.ViewModel.DeleteRuleAsync(cms.ViewModel.SelectedRule);
+        }
+    }
+
+    private async void OnShortcutOpenSettings(KeyboardAccelerator sender, KeyboardAcceleratorInvokedEventArgs args)
+    {
+        args.Handled = true;
+        await NavigateToTagAsync("settings");
+    }
+
+    private static void TrimProcessMemory()
+    {
+        System.Runtime.GCSettings.LargeObjectHeapCompactionMode = System.Runtime.GCLargeObjectHeapCompactionMode.CompactOnce;
+        GC.Collect(GC.MaxGeneration, GCCollectionMode.Aggressive, blocking: true, compacting: true);
+        GC.WaitForPendingFinalizers();
+        SetProcessWorkingSetSize(System.Diagnostics.Process.GetCurrentProcess().Handle, new IntPtr(-1), new IntPtr(-1));
     }
 
     private async void OnShortcutRefresh(KeyboardAccelerator sender, KeyboardAcceleratorInvokedEventArgs args)
@@ -431,4 +506,8 @@ public sealed partial class MainWindow : Window
     [DllImport("user32.dll")]
     [return: MarshalAs(UnmanagedType.Bool)]
     private static extern bool IsIconic(IntPtr hWnd);
+
+    [DllImport("kernel32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool SetProcessWorkingSetSize(IntPtr hProcess, IntPtr dwMinimumWorkingSetSize, IntPtr dwMaximumWorkingSetSize);
 }

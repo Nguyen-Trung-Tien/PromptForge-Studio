@@ -72,6 +72,13 @@
   <data name="Studio_CopiedToast" xml:space="preserve"><value>Đã sao chép nội dung Phase vào Clipboard.</value></data>
   <data name="Studio_SnapshotSavedToast" xml:space="preserve"><value>Đã lưu bản chụp Snapshot và cấu hình dự án.</value></data>
   <data name="Studio_RuleConflictBlocked" xml:space="preserve"><value>Đã khóa Export do xung đột hoặc chu trình luật DAG.</value></data>
+  <data name="Studio_ViewRadarDetails" xml:space="preserve"><value>Chi tiết Radar</value></data>
+  <data name="Projects_SortNewest" xml:space="preserve"><value>Mới cập nhật</value></data>
+  <data name="Projects_SortNameAsc" xml:space="preserve"><value>Tên A - Z</value></data>
+  <data name="Projects_SortNameDesc" xml:space="preserve"><value>Tên Z - A</value></data>
+  <data name="Projects_RescanRepo" xml:space="preserve"><value>Quét lại Repo</value></data>
+  <data name="Cms_CopySlug" xml:space="preserve"><value>Sao chép Slug</value></data>
+  <data name="Hub_OfflineModeBadge" xml:space="preserve"><value>Chế độ Ngoại tuyến (Offline)</value></data>
 
   <!-- Wizard Fields & Options -->
   <data name="Wizard_Step_Identity" xml:space="preserve"><value>1. Định danh &amp; Nền tảng</value></data>

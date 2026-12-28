@@ -63,6 +63,9 @@ public sealed partial class CmsPage : Page
         base.OnNavigatedFrom(e);
         _loc.LanguageChanged -= OnLanguageChanged;
         _vm.PropertyChanged -= OnViewModelPropertyChanged;
+        BlocksListView.Items.Clear();
+        RulesListView.Items.Clear();
+        SimTraceHost.Children.Clear();
         _vm.Deactivate();
     }
 
@@ -99,6 +102,10 @@ public sealed partial class CmsPage : Page
         LoadingSkeletonPanel.Visibility = _vm.IsLoading ? Visibility.Visible : Visibility.Collapsed;
         TabBlocksPanel.Visibility = !_vm.IsLoading && _activeTab == 0 ? Visibility.Visible : Visibility.Collapsed;
         TabRulesPanel.Visibility = !_vm.IsLoading && _activeTab == 1 ? Visibility.Visible : Visibility.Collapsed;
+        if (_vm.IsLoading)
+        {
+            return;
+        }
 
         var accent = (Style)Microsoft.UI.Xaml.Application.Current.Resources["AccentButtonStyle"];
         TabBlocksButton.Style = _activeTab == 0 ? accent : null;
@@ -131,7 +138,29 @@ public sealed partial class CmsPage : Page
 
             row.Children.Add(info);
             row.Children.Add(badge);
-            BlocksListView.Items.Add(new ListViewItem { Content = row, Tag = hit });
+
+            var capturedHit = hit;
+            var blockFlyout = new MenuFlyout();
+            var copySlugItem = new MenuFlyoutItem { Text = _loc.GetString("Cms_CopySlug") };
+            copySlugItem.Click += (_, _) =>
+            {
+                var pkg = new Windows.ApplicationModel.DataTransfer.DataPackage();
+                pkg.SetText(capturedHit.Block.Slug);
+                Windows.ApplicationModel.DataTransfer.Clipboard.SetContent(pkg);
+            };
+            blockFlyout.Items.Add(copySlugItem);
+            if (capturedHit.IsOverridden)
+            {
+                var resetItem = new MenuFlyoutItem { Text = _loc.GetString("Cms_ResetToBase") };
+                resetItem.Click += async (_, _) =>
+                {
+                    _vm.SelectBlock(capturedHit);
+                    await _vm.ResetSelectedBlockToBaseAsync();
+                };
+                blockFlyout.Items.Add(resetItem);
+            }
+
+            BlocksListView.Items.Add(new ListViewItem { Content = row, Tag = hit, ContextFlyout = blockFlyout });
         }
 
         if (_vm.SelectedHit is not null)

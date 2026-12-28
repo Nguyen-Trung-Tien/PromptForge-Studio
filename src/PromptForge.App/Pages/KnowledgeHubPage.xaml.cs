@@ -72,6 +72,9 @@ public sealed partial class KnowledgeHubPage : Page
 
         StagingDiffWebViewHost.Detach();
         _webViewAttached = false;
+        PackHistoryListView.Items.Clear();
+        RadarListView.Items.Clear();
+        StagingListView.Items.Clear();
         _vm.Deactivate();
     }
 
@@ -105,6 +108,7 @@ public sealed partial class KnowledgeHubPage : Page
         RejectButton.Content = _loc.GetString("Hub_Reject");
         StagingEmptyTitleText.Text = _loc.GetString("Hub_EmptyStagingTitle");
         StagingEmptyDescText.Text = _loc.GetString("Hub_EmptyStagingDesc");
+        OfflineModeBadge.Text = _loc.GetString("Hub_OfflineModeBadge");
 
         RadarFilterCombo.Items.Clear();
         RadarFilterCombo.Items.Add(_loc.GetString("Hub_RadarFilterAll"));
@@ -120,6 +124,11 @@ public sealed partial class KnowledgeHubPage : Page
         TabSyncPanel.Visibility = !_vm.IsLoading && _activeTab == 0 ? Visibility.Visible : Visibility.Collapsed;
         TabRadarPanel.Visibility = !_vm.IsLoading && _activeTab == 1 ? Visibility.Visible : Visibility.Collapsed;
         TabStagingPanel.Visibility = !_vm.IsLoading && _activeTab == 2 ? Visibility.Visible : Visibility.Collapsed;
+        OfflineModeBadge.Visibility = _vm.IsOfflineMode ? Visibility.Visible : Visibility.Collapsed;
+        if (_vm.IsLoading)
+        {
+            return;
+        }
 
         var accent = (Style)Microsoft.UI.Xaml.Application.Current.Resources["AccentButtonStyle"];
         TabSyncButton.Style = _activeTab == 0 ? accent : null;
@@ -211,7 +220,13 @@ public sealed partial class KnowledgeHubPage : Page
             row.Children.Add(info);
             row.Children.Add(badge);
             row.Children.Add(stageBtn);
-            RadarListView.Items.Add(row);
+
+            var radarFlyout = new MenuFlyout();
+            var stageMenuItem = new MenuFlyoutItem { Text = _loc.GetString("Hub_RadarCreateProposal") };
+            stageMenuItem.Click += async (_, _) => await _vm.StageRadarProposalAsync(captured);
+            radarFlyout.Items.Add(stageMenuItem);
+
+            RadarListView.Items.Add(new ListViewItem { Content = row, Tag = captured, ContextFlyout = radarFlyout });
         }
 
         // Tab 3: Staging Queue
@@ -220,10 +235,23 @@ public sealed partial class KnowledgeHubPage : Page
         StagingListView.Items.Clear();
         foreach (var stg in _vm.FilteredStagingItems)
         {
+            var capturedStg = stg;
             var panel = new StackPanel { Spacing = 2, Padding = new Thickness(4) };
-            panel.Children.Add(new TextBlock { Text = $"[{stg.SourceType}] {stg.TargetId ?? stg.Id}", FontWeight = Microsoft.UI.Text.FontWeights.SemiBold });
-            panel.Children.Add(new TextBlock { Text = $"{stg.Status} • {stg.CreatedAt}", FontSize = 11, Opacity = 0.72 });
-            StagingListView.Items.Add(new ListViewItem { Content = panel, Tag = stg });
+            panel.Children.Add(new TextBlock { Text = $"[{capturedStg.SourceType}] {capturedStg.TargetId ?? capturedStg.Id}", FontWeight = Microsoft.UI.Text.FontWeights.SemiBold });
+            panel.Children.Add(new TextBlock { Text = $"{capturedStg.Status} • {capturedStg.CreatedAt}", FontSize = 11, Opacity = 0.72 });
+
+            var stgFlyout = new MenuFlyout();
+            if (capturedStg.Status.Equals("PENDING", StringComparison.OrdinalIgnoreCase))
+            {
+                var appItem = new MenuFlyoutItem { Text = _loc.GetString("Hub_ApproveMerge") };
+                appItem.Click += async (_, _) => await _vm.ApproveStagingAsync(capturedStg);
+                var rejItem = new MenuFlyoutItem { Text = _loc.GetString("Hub_Reject") };
+                rejItem.Click += async (_, _) => await _vm.RejectStagingAsync(capturedStg);
+                stgFlyout.Items.Add(appItem);
+                stgFlyout.Items.Add(rejItem);
+            }
+
+            StagingListView.Items.Add(new ListViewItem { Content = panel, Tag = capturedStg, ContextFlyout = stgFlyout });
         }
 
         var canResolve = _vm.SelectedStagingItem is not null &&

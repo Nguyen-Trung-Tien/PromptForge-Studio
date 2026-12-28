@@ -55,6 +55,9 @@ public sealed partial class ProjectsPage : Page
         base.OnNavigatedFrom(e);
         _loc.LanguageChanged -= OnLanguageChanged;
         _vm.PropertyChanged -= OnViewModelPropertyChanged;
+        ProjectsListView.Items.Clear();
+        DodChecklistHost.Children.Clear();
+        SnapshotsListHost.Children.Clear();
         _vm.Deactivate();
     }
 
@@ -87,6 +90,12 @@ public sealed partial class ProjectsPage : Page
         SnapshotsHeaderText.Text = _loc.GetString("Projects_SnapshotsHeader");
         ScanResultHeaderText.Text = _loc.GetString("Projects_ScanResultHeader");
         ApplyScanButton.Content = _loc.GetString("Projects_ApplyScanResult");
+
+        SortCombo.Items.Clear();
+        SortCombo.Items.Add(_loc.GetString("Projects_SortNewest"));
+        SortCombo.Items.Add(_loc.GetString("Projects_SortNameAsc"));
+        SortCombo.Items.Add(_loc.GetString("Projects_SortNameDesc"));
+        SortCombo.SelectedIndex = 0;
     }
 
     private void RenderAll()
@@ -94,6 +103,10 @@ public sealed partial class ProjectsPage : Page
         LoadingSkeletonPanel.Visibility = _vm.IsLoading ? Visibility.Visible : Visibility.Collapsed;
         EmptyStatePanel.Visibility = !_vm.IsLoading && _vm.IsEmpty ? Visibility.Visible : Visibility.Collapsed;
         PopulatedGrid.Visibility = !_vm.IsLoading && !_vm.IsEmpty ? Visibility.Visible : Visibility.Collapsed;
+        if (_vm.IsLoading)
+        {
+            return;
+        }
         FilteredEmptyPanel.Visibility = _vm.IsFilteredEmpty ? Visibility.Visible : Visibility.Collapsed;
         ProjectsListView.Visibility = _vm.IsFilteredEmpty ? Visibility.Collapsed : Visibility.Visible;
 
@@ -145,12 +158,26 @@ public sealed partial class ProjectsPage : Page
             var flyout = new MenuFlyout();
             var openItem = new MenuFlyoutItem { Text = _loc.GetString("Projects_OpenInStudio") };
             openItem.Click += (_, _) => _vm.OpenInStudio(proj);
+            var rescanItem = new MenuFlyoutItem { Text = _loc.GetString("Projects_RescanRepo") };
+            rescanItem.Click += async (_, _) =>
+            {
+                if (!string.IsNullOrWhiteSpace(proj.LocalRepoPath) && Directory.Exists(proj.LocalRepoPath))
+                {
+                    await _vm.SelectProjectAsync(proj);
+                    await _vm.ScanLocalRepoAsync(proj.LocalRepoPath);
+                }
+                else
+                {
+                    OnScanRepoClicked(this, new RoutedEventArgs());
+                }
+            };
             var dupItem = new MenuFlyoutItem { Text = _loc.GetString("Projects_Duplicate") };
             dupItem.Click += async (_, _) => await _vm.DuplicateProjectAsync(proj);
             var delItem = new MenuFlyoutItem { Text = _loc.GetString("Action_Delete") };
             delItem.Click += async (_, _) => await _vm.DeleteProjectAsync(proj);
 
             flyout.Items.Add(openItem);
+            flyout.Items.Add(rescanItem);
             flyout.Items.Add(dupItem);
             flyout.Items.Add(new MenuFlyoutSeparator());
             flyout.Items.Add(delItem);
@@ -234,6 +261,10 @@ public sealed partial class ProjectsPage : Page
         foreach (var run in _vm.CompiledRuns)
         {
             var capturedRun = run;
+            var row = new Grid { ColumnSpacing = 8 };
+            row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+
             var btn = new Button
             {
                 Content = $"{capturedRun.Id} • Pack {capturedRun.PackVersion} • {capturedRun.CreatedAt}",
@@ -245,7 +276,15 @@ public sealed partial class ProjectsPage : Page
                 _vm.SelectRun(capturedRun);
                 RebuildSelectedProjectDetails();
             };
-            SnapshotsListHost.Children.Add(btn);
+            Grid.SetColumn(btn, 0);
+
+            var restoreBtn = new Button { Content = _loc.GetString("Projects_RestoreSnapshot") };
+            restoreBtn.Click += (_, _) => _vm.RestoreSnapshotToStudio(capturedRun);
+            Grid.SetColumn(restoreBtn, 1);
+
+            row.Children.Add(btn);
+            row.Children.Add(restoreBtn);
+            SnapshotsListHost.Children.Add(row);
         }
     }
 
@@ -288,10 +327,23 @@ public sealed partial class ProjectsPage : Page
         }
     }
 
+    private void OnSortChanged(object sender, SelectionChangedEventArgs e)
+    {
+        _vm.SortOrder = SortCombo.SelectedIndex switch
+        {
+            1 => "NAME_ASC",
+            2 => "NAME_DESC",
+            _ => "NEWEST"
+        };
+        _vm.ApplyFilter();
+        RenderAll();
+    }
+
     private void OnResetFiltersClicked(object sender, RoutedEventArgs e)
     {
         SearchBox.Text = string.Empty;
         PlatformFilterCombo.SelectedIndex = 0;
+        SortCombo.SelectedIndex = 0;
         _vm.ResetFilters();
         RenderAll();
     }

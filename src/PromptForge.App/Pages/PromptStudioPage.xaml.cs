@@ -249,6 +249,15 @@ public sealed partial class PromptStudioPage : Page
                         };
                         ToolTipService.SetToolTip(badge, $"{radar.StackKey} | EOL: {radar.EolDate ?? "-"} | Rec: {radar.RecommendedVersion}");
                         labelRow.Children.Add(badge);
+
+                        var detailBtn = new HyperlinkButton
+                        {
+                            Content = _loc.GetString("Studio_ViewRadarDetails"),
+                            FontSize = 11,
+                            Padding = new Thickness(4, 0, 4, 0)
+                        };
+                        detailBtn.Click += (_, _) => _appState.RequestNavigate("hub");
+                        labelRow.Children.Add(detailBtn);
                     }
 
                     var combo = new ComboBox { HorizontalAlignment = HorizontalAlignment.Stretch };

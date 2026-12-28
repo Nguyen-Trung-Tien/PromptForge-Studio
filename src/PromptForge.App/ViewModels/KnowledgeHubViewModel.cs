@@ -40,6 +40,7 @@ public sealed partial class KnowledgeHubViewModel : ObservableObject, IActivatab
     [ObservableProperty] public partial KnowledgePack? ActivePack { get; set; }
     [ObservableProperty] public partial string SyncSourceUrl { get; set; } = string.Empty;
     [ObservableProperty] public partial string LastSyncSummaryText { get; set; } = string.Empty;
+    [ObservableProperty] public partial bool IsOfflineMode { get; set; }
 
     [ObservableProperty] public partial string RadarFilter { get; set; } = "ALL";
     [ObservableProperty] public partial bool IsRadarFilteredEmpty { get; set; }
@@ -135,8 +136,11 @@ public sealed partial class KnowledgeHubViewModel : ObservableObject, IActivatab
             if (!res.IsSuccess || res.Value is null)
             {
                 FatalError = res.Error;
+                IsOfflineMode = res.Error?.Code == ErrorCodes.SyncNetworkError;
                 return;
             }
+
+            IsOfflineMode = false;
 
             var s = res.Value;
             LastSyncSummaryText = $"{s.OldVersion} -> {s.NewVersion} | Blocks: {s.UpdatedBlocks} | AutoMerged: {s.AutoMergedOverrides} | Conflicts: {s.StagedConflicts}";
@@ -170,8 +174,11 @@ public sealed partial class KnowledgeHubViewModel : ObservableObject, IActivatab
             if (!res.IsSuccess || res.Value is null)
             {
                 FatalError = res.Error;
+                IsOfflineMode = res.Error?.Code == ErrorCodes.SyncNetworkError;
                 return;
             }
+
+            IsOfflineMode = false;
 
             _toast.Show(_loc.GetString("Hub_TabSync"), $"Restored v{res.Value.RestoredVersion}", ToastSeverity.Success);
             await LoadAllAsync(_pageCts?.Token ?? CancellationToken.None);

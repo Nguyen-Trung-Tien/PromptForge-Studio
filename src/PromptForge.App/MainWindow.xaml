@@ -21,6 +21,7 @@
             <KeyboardAccelerator Key="C" Modifiers="Control,Shift" Invoked="OnShortcutCopyPhase" />
             <KeyboardAccelerator Key="E" Modifiers="Control" Invoked="OnShortcutExport" />
             <KeyboardAccelerator Key="N" Modifiers="Control" Invoked="OnShortcutNewProject" />
+            <KeyboardAccelerator Key="Delete" Invoked="OnShortcutDelete" />
             <KeyboardAccelerator Key="F5" Invoked="OnShortcutRefresh" />
             <KeyboardAccelerator Key="R" Modifiers="Control" Invoked="OnShortcutRefresh" />
         </Grid.KeyboardAccelerators>

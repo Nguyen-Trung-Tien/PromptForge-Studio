@@ -43,7 +43,10 @@
 
             <Border Grid.Column="0" Background="{ThemeResource AppSurface1Brush}" BorderBrush="{ThemeResource AppBorderBrush}" BorderThickness="1" CornerRadius="8" Padding="16">
                 <StackPanel Spacing="12">
-                    <TextBlock x:Name="ActivePackTitleText" FontSize="15" FontWeight="SemiBold" Foreground="{ThemeResource AppTextPrimaryBrush}" />
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <TextBlock x:Name="ActivePackTitleText" FontSize="15" FontWeight="SemiBold" Foreground="{ThemeResource AppTextPrimaryBrush}" />
+                        <controls:StatusBadge x:Name="OfflineModeBadge" Tone="Warning" Visibility="Collapsed" />
+                    </StackPanel>
                     <TextBlock x:Name="ActivePackMetaText" FontFamily="{StaticResource AppMonoFont}" FontSize="12" Foreground="{ThemeResource AppTextMutedBrush}" TextWrapping="Wrap" />
                     <TextBox x:Name="SyncSourceBox" />
                     <StackPanel Orientation="Horizontal" Spacing="8">

@@ -52,6 +52,8 @@ public sealed partial class SettingsDiagnosticsPage : Page
         base.OnNavigatedFrom(e);
         _loc.LanguageChanged -= OnLanguageChanged;
         _vm.PropertyChanged -= OnViewModelPropertyChanged;
+        LogsListView.Items.Clear();
+        BackupsListHost.Children.Clear();
         _vm.Deactivate();
     }
 
@@ -101,6 +103,10 @@ public sealed partial class SettingsDiagnosticsPage : Page
     {
         LoadingSkeletonPanel.Visibility = _vm.IsLoading ? Visibility.Visible : Visibility.Collapsed;
         PopulatedPanel.Visibility = _vm.IsLoading ? Visibility.Collapsed : Visibility.Visible;
+        if (_vm.IsLoading)
+        {
+            return;
+        }
 
         if (_vm.FatalError is not null) SettingsErrorPanel.ShowError(_vm.FatalError, _loc);
         else SettingsErrorPanel.Clear();

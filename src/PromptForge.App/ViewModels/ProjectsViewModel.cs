@@ -30,6 +30,7 @@ public sealed partial class ProjectsViewModel : ObservableObject, IActivatableVi
     [ObservableProperty] public partial AppError? FatalError { get; set; }
     [ObservableProperty] public partial string SearchQuery { get; set; } = string.Empty;
     [ObservableProperty] public partial string PlatformFilter { get; set; } = "ALL";
+    [ObservableProperty] public partial string SortOrder { get; set; } = "NEWEST";
     [ObservableProperty] public partial bool LockNextPhaseReminder { get; set; } = true;
     [ObservableProperty] public partial ProjectRecord? SelectedProject { get; set; }
     [ObservableProperty] public partial CompiledRunRecord? SelectedRun { get; set; }
@@ -90,6 +91,7 @@ public sealed partial class ProjectsViewModel : ObservableObject, IActivatableVi
     {
         SearchQuery = string.Empty;
         PlatformFilter = "ALL";
+        SortOrder = "NEWEST";
         ApplyFilter();
     }
 
@@ -105,15 +107,30 @@ public sealed partial class ProjectsViewModel : ObservableObject, IActivatableVi
             var matchesPlatform = PlatformFilter == "ALL" ||
                                   p.ConfigJson.Contains(PlatformFilter, StringComparison.OrdinalIgnoreCase);
             return matchesQuery && matchesPlatform;
-        }).ToList();
+        });
 
-        foreach (var item in matches)
+        var sorted = SortOrder switch
+        {
+            "NAME_ASC" => matches.OrderBy(p => p.Name, StringComparer.OrdinalIgnoreCase),
+            "NAME_DESC" => matches.OrderByDescending(p => p.Name, StringComparer.OrdinalIgnoreCase),
+            _ => matches.OrderByDescending(p => p.UpdatedAt, StringComparer.Ordinal)
+        };
+
+        foreach (var item in sorted)
         {
             FilteredProjects.Add(item);
         }
 
         IsEmpty = _allProjects.Count == 0;
         IsFilteredEmpty = _allProjects.Count > 0 && FilteredProjects.Count == 0;
+    }
+
+    public void RestoreSnapshotToStudio(CompiledRunRecord run)
+    {
+        if (SelectedProject is null) return;
+        SelectRun(run);
+        _toast.Show(_loc.GetString("Projects_SnapshotsHeader"), $"{_loc.GetString("Projects_RestoreSnapshot")}: {run.Id}", ToastSeverity.Success);
+        OpenInStudio(SelectedProject);
     }
 
     public async Task SelectProjectAsync(ProjectRecord? project)

@@ -72,6 +72,13 @@
   <data name="Studio_CopiedToast" xml:space="preserve"><value>Copied active Phase markdown to Clipboard.</value></data>
   <data name="Studio_SnapshotSavedToast" xml:space="preserve"><value>Saved compiled snapshot and project configuration.</value></data>
   <data name="Studio_RuleConflictBlocked" xml:space="preserve"><value>Export is locked due to a DAG rule cycle or ambiguity conflict.</value></data>
+  <data name="Studio_ViewRadarDetails" xml:space="preserve"><value>Radar Details</value></data>
+  <data name="Projects_SortNewest" xml:space="preserve"><value>Most Recent</value></data>
+  <data name="Projects_SortNameAsc" xml:space="preserve"><value>Name A - Z</value></data>
+  <data name="Projects_SortNameDesc" xml:space="preserve"><value>Name Z - A</value></data>
+  <data name="Projects_RescanRepo" xml:space="preserve"><value>Rescan Repo</value></data>
+  <data name="Cms_CopySlug" xml:space="preserve"><value>Copy Slug</value></data>
+  <data name="Hub_OfflineModeBadge" xml:space="preserve"><value>Offline Mode</value></data>
 
   <!-- Wizard Fields & Options -->
   <data name="Wizard_Step_Identity" xml:space="preserve"><value>1. Identity &amp; Platform</value></data>
