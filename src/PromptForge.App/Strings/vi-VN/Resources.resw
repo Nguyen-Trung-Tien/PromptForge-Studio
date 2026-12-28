@@ -127,4 +127,16 @@
   <data name="Error_INTERNAL_CANCELLED" xml:space="preserve">
     <value>Tác vụ đã được hủy theo yêu cầu.</value>
   </data>
+  <data name="Error_IO_SYMLINK_BLOCKED" xml:space="preserve">
+    <value>Liên kết tượng trưng (symlink/junction) trỏ ra ngoài thư mục cho phép đã bị chặn.</value>
+  </data>
+  <data name="Error_VAULT_ENCRYPT_FAILED" xml:space="preserve">
+    <value>Không thể mã hóa và lưu trữ khóa bí mật vào Windows Secret Vault (DPAPI).</value>
+  </data>
+  <data name="Error_VALIDATION_FAILED" xml:space="preserve">
+    <value>Dữ liệu đầu vào không hợp lệ. Vui lòng kiểm tra lại các trường thông tin.</value>
+  </data>
+  <data name="Error_INTERNAL_ERROR" xml:space="preserve">
+    <value>Đã xảy ra lỗi hệ thống nội bộ. Vui lòng sao chép mã đối chiếu và kiểm tra nhật ký.</value>
+  </data>
 </root>

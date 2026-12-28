@@ -47,17 +47,21 @@ public readonly record struct Result<T, TError>
 | **AI Ingest** | `AI_QUOTA_EXCEEDED` | Provider LLM báo HTTP 429 hoặc vượt hạn mức token/billing. | `Error_AI_QUOTA_EXCEEDED` |
 | **AI Ingest** | `AI_FILE_TOO_LARGE` | File tài liệu đầu vào vượt quá giới hạn cứng `2MB` (`2,097,152 bytes`). | `Error_AI_FILE_TOO_LARGE` |
 | **AI Ingest** | `AI_INJECTION_BLOCKED` | Lớp phòng thủ phát hiện dấu hiệu Prompt Injection hoặc ký tự điều khiển nguy hiểm. | `Error_AI_INJECTION_BLOCKED` |
-| **File I/O** | `IO_PATH_DENIED` | `FileSystemGuard` chặn đường dẫn thoát root, UNC hoặc symlink bất hợp lệ. | `Error_IO_PATH_DENIED` |
+| **File I/O** | `IO_PATH_DENIED` | `FileSystemGuard` chặn đường dẫn thoát root, UNC hoặc prefix giả. | `Error_IO_PATH_DENIED` |
+| **File I/O** | `IO_SYMLINK_BLOCKED` | `FileSystemGuard` chặn symlink/junction (`ReparsePoint`) trỏ ra ngoài thư mục gốc. | `Error_IO_SYMLINK_BLOCKED` |
 | **File I/O** | `IO_FILE_LOCKED` | Tệp đích đang bị tiến trình khác khóa khi đọc/ghi. | `Error_IO_FILE_LOCKED` |
 | **Database** | `DB_BUSY_TIMEOUT` | SQLite vượt quá `busy_timeout=5000ms` hoặc writer queue bị hủy. | `Error_DB_BUSY_TIMEOUT` |
 | **Database** | `DB_CONCURRENCY_CONFLICT` | Xung đột Optimistic Locking (`projects.version` đã thay đổi). | `Error_DB_CONCURRENCY_CONFLICT` |
 | **Database** | `DB_MIGRATION_FAILED` | Lỗi khi chạy migration append-only (đã tự động sao lưu trước đó). | `Error_DB_MIGRATION_FAILED` |
 | **Database** | `DB_INTEGRITY_ERROR` | Vi phạm ràng buộc Foreign Key hoặc Unique trong SQLite. | `Error_DB_INTEGRITY_ERROR` |
 | **Vault** | `VAULT_ACCESS_DENIED` | Không thể truy cập Windows DPAPI / Credential Manager. | `Error_VAULT_ACCESS_DENIED` |
+| **Vault** | `VAULT_ENCRYPT_FAILED` | Lỗi mã hóa hoặc ghi tệp `vault/secrets.bin` bằng Windows DPAPI. | `Error_VAULT_ENCRYPT_FAILED` |
 | **Vault** | `VAULT_DECRYPT_FAILED` | Dữ liệu mã hóa DPAPI bị hỏng hoặc không thuộc tài khoản Windows hiện tại. | `Error_VAULT_DECRYPT_FAILED` |
+| **Validation** | `VALIDATION_FAILED` | Dữ liệu đầu vào không hợp lệ theo quy tắc kiểm định nghiệp vụ. | `Error_VALIDATION_FAILED` |
 | **Validation** | `VALIDATION_REQUIRED_FIELD` | Thiếu trường bắt buộc trên Wizard hoặc biểu mẫu. | `Error_VALIDATION_REQUIRED_FIELD` |
 | **Validation** | `VALIDATION_INVALID_SORT` | Tên cột sắp xếp không nằm trong whitelist `ORDER BY`. | `Error_VALIDATION_INVALID_SORT` |
 | **Validation** | `VALIDATION_SCHEMA_FAILED` | Payload JSON (Pack, AST, LLM Structured Output) sai schema. | `Error_VALIDATION_SCHEMA_FAILED` |
+| **Internal** | `INTERNAL_ERROR` | Lỗi hệ thống nội bộ không thể phục hồi ở tầng lõi. | `Error_INTERNAL_ERROR` |
 | **Internal** | `INTERNAL_UNEXPECTED` | Lỗi không mong đợi đã được bắt tại boundary và ghi log kèm `correlationId`. | `Error_INTERNAL_UNEXPECTED` |
 | **Internal** | `INTERNAL_CANCELLED` | Tác vụ đã bị hủy chủ động qua `CancellationToken`. | `Error_INTERNAL_CANCELLED` |
 

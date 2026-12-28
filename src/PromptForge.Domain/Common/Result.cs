@@ -11,6 +11,10 @@ public sealed record AppError(
     IReadOnlyDictionary<string, string>? Params = null,
     string? TechnicalDetail = null)
 {
+    public string ErrorCode => Code;
+
+    public IReadOnlyDictionary<string, string>? Details => Params;
+
     public static AppError Create(
         string code,
         string? correlationId = null,
@@ -22,6 +26,34 @@ public sealed record AppError(
             string.IsNullOrWhiteSpace(correlationId) ? Guid.NewGuid().ToString("N") : correlationId,
             @params,
             technicalDetail);
+    }
+}
+
+public readonly record struct UnitResult<TError>
+{
+    public bool IsSuccess { get; }
+    public bool IsFailure => !IsSuccess;
+    public TError? Error { get; }
+
+    private UnitResult(bool isSuccess, TError? error)
+    {
+        IsSuccess = isSuccess;
+        Error = error;
+    }
+
+    public static UnitResult<TError> Ok() => new(true, default);
+
+    public static UnitResult<TError> Fail(TError error) => new(false, error);
+
+    public Result<Unit, TError> ToResult() =>
+        IsSuccess ? Result<Unit, TError>.Ok(Unit.Value) : Result<Unit, TError>.Fail(Error!);
+
+    public TResult Match<TResult>(Func<TResult> onSuccess, Func<TError, TResult> onFailure)
+    {
+        ArgumentNullException.ThrowIfNull(onSuccess);
+        ArgumentNullException.ThrowIfNull(onFailure);
+
+        return IsSuccess ? onSuccess() : onFailure(Error!);
     }
 }
 

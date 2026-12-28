@@ -33,6 +33,7 @@ public static class ErrorCodes
 
     // File I/O
     public const string IoPathDenied = "IO_PATH_DENIED";
+    public const string IoSymlinkBlocked = "IO_SYMLINK_BLOCKED";
     public const string IoFileLocked = "IO_FILE_LOCKED";
 
     // Database
@@ -43,14 +44,17 @@ public static class ErrorCodes
 
     // Vault
     public const string VaultAccessDenied = "VAULT_ACCESS_DENIED";
+    public const string VaultEncryptFailed = "VAULT_ENCRYPT_FAILED";
     public const string VaultDecryptFailed = "VAULT_DECRYPT_FAILED";
 
     // Validation
+    public const string ValidationFailed = "VALIDATION_FAILED";
     public const string ValidationRequiredField = "VALIDATION_REQUIRED_FIELD";
     public const string ValidationInvalidSort = "VALIDATION_INVALID_SORT";
     public const string ValidationSchemaFailed = "VALIDATION_SCHEMA_FAILED";
 
     // Internal
+    public const string InternalError = "INTERNAL_ERROR";
     public const string InternalUnexpected = "INTERNAL_UNEXPECTED";
     public const string InternalCancelled = "INTERNAL_CANCELLED";
 
@@ -72,16 +76,20 @@ public static class ErrorCodes
         AiFileTooLarge,
         AiInjectionBlocked,
         IoPathDenied,
+        IoSymlinkBlocked,
         IoFileLocked,
         DbBusyTimeout,
         DbConcurrencyConflict,
         DbMigrationFailed,
         DbIntegrityError,
         VaultAccessDenied,
+        VaultEncryptFailed,
         VaultDecryptFailed,
+        ValidationFailed,
         ValidationRequiredField,
         ValidationInvalidSort,
         ValidationSchemaFailed,
+        InternalError,
         InternalUnexpected,
         InternalCancelled
     ];

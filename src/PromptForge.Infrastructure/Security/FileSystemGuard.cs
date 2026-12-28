@@ -54,7 +54,7 @@ public sealed class FileSystemGuard : IFileSystemGuard
                     if (linkTarget is null || !IsWithinRoot(fullRoot, linkTarget))
                     {
                         return Result<string, AppError>.Fail(
-                            AppError.Create(ErrorCodes.IoPathDenied, technicalDetail: "Symlink escape outside root boundary blocked."));
+                            AppError.Create(ErrorCodes.IoSymlinkBlocked, technicalDetail: "Symlink escape outside root boundary blocked."));
                     }
                 }
             }

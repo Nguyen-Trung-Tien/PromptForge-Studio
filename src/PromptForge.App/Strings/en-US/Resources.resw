@@ -127,4 +127,16 @@
   <data name="Error_INTERNAL_CANCELLED" xml:space="preserve">
     <value>The operation was cancelled.</value>
   </data>
+  <data name="Error_IO_SYMLINK_BLOCKED" xml:space="preserve">
+    <value>A symbolic link or junction escaping the allowed root directory was blocked.</value>
+  </data>
+  <data name="Error_VAULT_ENCRYPT_FAILED" xml:space="preserve">
+    <value>Failed to encrypt and persist the secret in Windows Secret Vault (DPAPI).</value>
+  </data>
+  <data name="Error_VALIDATION_FAILED" xml:space="preserve">
+    <value>Input validation failed. Please review the provided values.</value>
+  </data>
+  <data name="Error_INTERNAL_ERROR" xml:space="preserve">
+    <value>An internal system error occurred. Copy the correlation ID and inspect the diagnostic logs.</value>
+  </data>
 </root>
