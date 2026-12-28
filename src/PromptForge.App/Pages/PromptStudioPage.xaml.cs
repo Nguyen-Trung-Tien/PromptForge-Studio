@@ -48,6 +48,7 @@ public sealed partial class PromptStudioPage : Page
         TokenizerComboBox.SelectedIndex = 0;
 
         StudioErrorPanel.RetryRequested += async (_, _) => await _vm.RefreshAsync();
+        ActualThemeChanged += (_, _) => RebuildPhaseTabsAndStatus();
     }
 
     protected override async void OnNavigatedTo(NavigationEventArgs e)
@@ -348,6 +349,16 @@ public sealed partial class PromptStudioPage : Page
         }
     }
 
+    private static string FormatPhaseLabel(string phaseKey)
+    {
+        if (phaseKey.StartsWith("phase_", StringComparison.OrdinalIgnoreCase))
+        {
+            return $"Phase {phaseKey[6..]}";
+        }
+
+        return phaseKey.Replace('_', ' ');
+    }
+
     private void RebuildPhaseTabsAndStatus()
     {
         PhaseTabsHost.Children.Clear();
@@ -355,15 +366,80 @@ public sealed partial class PromptStudioPage : Page
         {
             var phase = _vm.Phases[i];
             var idx = i;
-            var btn = new Button
+            var isActive = i == _vm.ActivePhaseIndex;
+            var displayName = FormatPhaseLabel(phase.PhaseKey);
+
+            var labelRow = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6, VerticalAlignment = VerticalAlignment.Center };
+            var nameText = new TextBlock
             {
-                Content = $"{phase.PhaseKey.ToUpperInvariant()} ({phase.TokenCount})",
-                Style = i == _vm.ActivePhaseIndex
-                    ? (Style)Microsoft.UI.Xaml.Application.Current.Resources["AccentButtonStyle"]
-                    : null
+                Text = displayName,
+                FontSize = 12.5,
+                FontWeight = isActive ? Microsoft.UI.Text.FontWeights.SemiBold : Microsoft.UI.Text.FontWeights.Normal,
+                VerticalAlignment = VerticalAlignment.Center
             };
-            btn.Click += (_, _) => _vm.SelectPhase(idx);
-            PhaseTabsHost.Children.Add(btn);
+            if (ThemeBrushResolver.TryGetBrush(this, isActive ? "AppTextPrimaryBrush" : "AppTextMutedBrush", out var textBrush) && textBrush is not null)
+            {
+                nameText.Foreground = textBrush;
+            }
+
+            var tokenText = new TextBlock
+            {
+                Text = phase.TokenCount.ToString(),
+                FontSize = 11,
+                FontFamily = (Microsoft.UI.Xaml.Media.FontFamily)Microsoft.UI.Xaml.Application.Current.Resources["AppMonoFont"],
+                VerticalAlignment = VerticalAlignment.Center
+            };
+            Microsoft.UI.Xaml.Documents.Typography.SetNumeralAlignment(tokenText, Microsoft.UI.Xaml.FontNumeralAlignment.Tabular);
+            if (ThemeBrushResolver.TryGetBrush(this, isActive ? "AppBrandAccentBrush" : "AppTextMutedBrush", out var countBrush) && countBrush is not null)
+            {
+                tokenText.Foreground = countBrush;
+            }
+
+            var tokenPill = new Border
+            {
+                CornerRadius = new CornerRadius(4),
+                Padding = new Thickness(5, 1, 5, 1),
+                Child = tokenText
+            };
+            if (ThemeBrushResolver.TryGetBrush(this, isActive ? "AppInfoSubtleBrush" : "AppSurface2Brush", out var pillBrush) && pillBrush is not null)
+            {
+                tokenPill.Background = pillBrush;
+            }
+
+            labelRow.Children.Add(nameText);
+            labelRow.Children.Add(tokenPill);
+
+            var tabBtn = new Button
+            {
+                Content = labelRow,
+                Padding = new Thickness(10, 6, 10, 8),
+                CornerRadius = new CornerRadius(6, 6, 0, 0),
+                BorderThickness = new Thickness(0),
+                Background = new Microsoft.UI.Xaml.Media.SolidColorBrush(Microsoft.UI.Colors.Transparent)
+            };
+            if (isActive && ThemeBrushResolver.TryGetBrush(this, "AppSurface2Brush", out var activeBg) && activeBg is not null)
+            {
+                tabBtn.Background = activeBg;
+            }
+
+            tabBtn.Click += (_, _) => _vm.SelectPhase(idx);
+
+            var indicator = new Border
+            {
+                Height = 2,
+                HorizontalAlignment = HorizontalAlignment.Stretch,
+                CornerRadius = new CornerRadius(1),
+                Visibility = isActive ? Visibility.Visible : Visibility.Collapsed
+            };
+            if (ThemeBrushResolver.TryGetBrush(this, "AppBrandAccentBrush", out var accentBrush) && accentBrush is not null)
+            {
+                indicator.Background = accentBrush;
+            }
+
+            var tabContainer = new StackPanel { Spacing = 0 };
+            tabContainer.Children.Add(tabBtn);
+            tabContainer.Children.Add(indicator);
+            PhaseTabsHost.Children.Add(tabContainer);
         }
 
         var encName = _vm.SelectedEncoding == TokenizerEncoding.O200kBase ? "o200k_base" : "cl100k_base";

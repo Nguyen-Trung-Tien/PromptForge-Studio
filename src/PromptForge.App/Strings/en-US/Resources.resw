@@ -59,11 +59,11 @@
   <data name="Studio_WizardHeader" xml:space="preserve"><value>Smart Wizard (Data-Driven)</value></data>
   <data name="Studio_ThemeAdvisorBtn" xml:space="preserve"><value>Theme Advisor (Step 0.5)</value></data>
   <data name="Studio_ScanRepoBtn" xml:space="preserve"><value>Scan Local Repo</value></data>
-  <data name="Studio_PreviewRendered" xml:space="preserve"><value>Rendered Markdown</value></data>
-  <data name="Studio_PreviewRaw" xml:space="preserve"><value>Raw Markdown</value></data>
-  <data name="Studio_CopyPhase" xml:space="preserve"><value>Copy Phase (Ctrl+Shift+C)</value></data>
-  <data name="Studio_SaveSnapshot" xml:space="preserve"><value>Save Snapshot (Ctrl+S)</value></data>
-  <data name="Studio_ExportBridge" xml:space="preserve"><value>Export Bridge (Ctrl+E)</value></data>
+  <data name="Studio_PreviewRendered" xml:space="preserve"><value>Preview</value></data>
+  <data name="Studio_PreviewRaw" xml:space="preserve"><value>Raw</value></data>
+  <data name="Studio_CopyPhase" xml:space="preserve"><value>Copy Phase</value></data>
+  <data name="Studio_SaveSnapshot" xml:space="preserve"><value>Save Snapshot</value></data>
+  <data name="Studio_ExportBridge" xml:space="preserve"><value>Export Bridge</value></data>
   <data name="Studio_TokenBudget" xml:space="preserve"><value>Offline Tokens</value></data>
   <data name="Studio_CompileLatency" xml:space="preserve"><value>Compile</value></data>
   <data name="Studio_LinterClean" xml:space="preserve"><value>Cross-phase contracts valid (0 issues).</value></data>
@@ -225,7 +225,9 @@
   <data name="Settings_BundleExportedToast" xml:space="preserve"><value>Exported scrubbed diagnostic bundle successfully.</value></data>
   <data name="Settings_UpdatesSection" xml:space="preserve"><value>Application Updates (Auto-Update)</value></data>
   <data name="Update_ManifestUrlPlaceholder" xml:space="preserve"><value>latest.json manifest URL (HTTPS or localhost)...</value></data>
+  <data name="Update_CustomUrlHeader" xml:space="preserve"><value>Advanced update source (custom manifest URL)</value></data>
   <data name="Update_CheckNow" xml:space="preserve"><value>Check Now</value></data>
+  <data name="TitleBar_CheckUpdates" xml:space="preserve"><value>Check for updates</value></data>
   <data name="Update_DownloadAndInstall" xml:space="preserve"><value>Download &amp; Install</value></data>
   <data name="Update_RestartToInstall" xml:space="preserve"><value>Restart to Install</value></data>
   <data name="Update_UpToDate" xml:space="preserve"><value>You are on the latest version.</value></data>

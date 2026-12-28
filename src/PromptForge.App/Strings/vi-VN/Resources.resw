@@ -59,11 +59,11 @@
   <data name="Studio_WizardHeader" xml:space="preserve"><value>Cấu hình Wizard (Data-Driven)</value></data>
   <data name="Studio_ThemeAdvisorBtn" xml:space="preserve"><value>Theme Advisor (Bước 0.5)</value></data>
   <data name="Studio_ScanRepoBtn" xml:space="preserve"><value>Quét Repo Local</value></data>
-  <data name="Studio_PreviewRendered" xml:space="preserve"><value>Xem trước Markdown</value></data>
-  <data name="Studio_PreviewRaw" xml:space="preserve"><value>Mã nguồn thô</value></data>
-  <data name="Studio_CopyPhase" xml:space="preserve"><value>Sao chép Phase (Ctrl+Shift+C)</value></data>
-  <data name="Studio_SaveSnapshot" xml:space="preserve"><value>Lưu Snapshot (Ctrl+S)</value></data>
-  <data name="Studio_ExportBridge" xml:space="preserve"><value>Xuất gói (Ctrl+E)</value></data>
+  <data name="Studio_PreviewRendered" xml:space="preserve"><value>Xem trước</value></data>
+  <data name="Studio_PreviewRaw" xml:space="preserve"><value>Mã thô</value></data>
+  <data name="Studio_CopyPhase" xml:space="preserve"><value>Sao chép Phase</value></data>
+  <data name="Studio_SaveSnapshot" xml:space="preserve"><value>Lưu Snapshot</value></data>
+  <data name="Studio_ExportBridge" xml:space="preserve"><value>Xuất gói</value></data>
   <data name="Studio_TokenBudget" xml:space="preserve"><value>Token ngoại tuyến</value></data>
   <data name="Studio_CompileLatency" xml:space="preserve"><value>Biên dịch</value></data>
   <data name="Studio_LinterClean" xml:space="preserve"><value>Hợp đồng chéo Phase hợp lệ (0 lỗi).</value></data>
@@ -225,7 +225,9 @@
   <data name="Settings_BundleExportedToast" xml:space="preserve"><value>Đã xuất gói chẩn đoán đã làm sạch toàn bộ dữ liệu nhạy cảm.</value></data>
   <data name="Settings_UpdatesSection" xml:space="preserve"><value>Cập nhật Ứng dụng (Auto-Update)</value></data>
   <data name="Update_ManifestUrlPlaceholder" xml:space="preserve"><value>URL tệp latest.json (HTTPS hoặc localhost)...</value></data>
+  <data name="Update_CustomUrlHeader" xml:space="preserve"><value>Tùy chọn nguồn cập nhật nâng cao (URL manifest)</value></data>
   <data name="Update_CheckNow" xml:space="preserve"><value>Kiểm tra ngay</value></data>
+  <data name="TitleBar_CheckUpdates" xml:space="preserve"><value>Kiểm tra bản cập nhật</value></data>
   <data name="Update_DownloadAndInstall" xml:space="preserve"><value>Tải &amp; Cài đặt ngay</value></data>
   <data name="Update_RestartToInstall" xml:space="preserve"><value>Khởi động lại để cài đặt</value></data>
   <data name="Update_UpToDate" xml:space="preserve"><value>Bạn đang sử dụng phiên bản mới nhất.</value></data>

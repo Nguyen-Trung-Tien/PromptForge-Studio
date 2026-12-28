@@ -121,10 +121,13 @@ public sealed partial class SettingsDiagnosticsViewModel : ObservableObject, IAc
         FatalError = null;
         try
         {
-            var url = UpdateManifestUrl.Trim();
+            var url = string.IsNullOrWhiteSpace(UpdateManifestUrl)
+                ? AppConfig.DefaultUpdateManifestUrl
+                : UpdateManifestUrl.Trim();
             if (!string.Equals(_currentConfig.UpdateManifestUrl, url, StringComparison.Ordinal))
             {
                 _currentConfig = _currentConfig with { UpdateManifestUrl = url, UpdateManifestEtag = null };
+                UpdateManifestUrl = url;
                 await _configService.SaveAsync(_currentConfig);
             }
 

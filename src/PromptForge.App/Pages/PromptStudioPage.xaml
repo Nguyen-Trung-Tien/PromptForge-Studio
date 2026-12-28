@@ -125,24 +125,46 @@
                     <RowDefinition Height="Auto" />
                 </Grid.RowDefinitions>
 
-                <!-- Dynamic Phase TabBar + Toolbar -->
-                <Grid Grid.Row="0" Padding="14,10" Background="{ThemeResource AppSurface1Brush}" BorderBrush="{ThemeResource AppBorderBrush}" BorderThickness="0,0,0,1">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="Auto" />
-                    </Grid.ColumnDefinitions>
+                <!-- Dynamic Phase TabBar + Action Toolbar (2-Row, Zero Overlap/Clipping) -->
+                <StackPanel Grid.Row="0" Background="{ThemeResource AppSurface1Brush}">
+                    <!-- Row 1: Phase Navigation Tabs -->
+                    <Border BorderBrush="{ThemeResource AppBorderBrush}" BorderThickness="0,0,0,1" Padding="14,6,14,0">
+                        <ScrollViewer HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Disabled">
+                            <StackPanel x:Name="PhaseTabsHost" Orientation="Horizontal" Spacing="4" />
+                        </ScrollViewer>
+                    </Border>
 
-                    <ScrollViewer Grid.Column="0" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
-                        <StackPanel x:Name="PhaseTabsHost" Orientation="Horizontal" Spacing="6" />
-                    </ScrollViewer>
+                    <!-- Row 2: View Mode & Primary Actions -->
+                    <Grid Padding="14,8" BorderBrush="{ThemeResource AppBorderBrush}" BorderThickness="0,0,0,1" ColumnSpacing="8">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
 
-                    <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" Margin="10,0,0,0">
-                        <ToggleButton x:Name="RawModeToggle" Click="OnToggleRawModeClicked" />
-                        <Button x:Name="CopyPhaseButton" Click="OnCopyPhaseClicked" />
-                        <controls:AppButton x:Name="SaveSnapshotButton" Click="OnSaveSnapshotClicked" />
-                        <Button x:Name="ExportBridgeButton" Style="{StaticResource AccentButtonStyle}" Click="OnExportBridgeClicked" />
-                    </StackPanel>
-                </Grid>
+                        <ToggleButton
+                            x:Name="RawModeToggle"
+                            Grid.Column="0"
+                            HorizontalAlignment="Left"
+                            VerticalAlignment="Center"
+                            Click="OnToggleRawModeClicked" />
+
+                        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                            <Button
+                                x:Name="CopyPhaseButton"
+                                ToolTipService.ToolTip="Ctrl+Shift+C"
+                                Click="OnCopyPhaseClicked" />
+                            <controls:AppButton
+                                x:Name="SaveSnapshotButton"
+                                ToolTipService.ToolTip="Ctrl+S"
+                                Click="OnSaveSnapshotClicked" />
+                            <Button
+                                x:Name="ExportBridgeButton"
+                                Style="{StaticResource AccentButtonStyle}"
+                                ToolTipService.ToolTip="Ctrl+E"
+                                Click="OnExportBridgeClicked" />
+                        </StackPanel>
+                    </Grid>
+                </StackPanel>
 
                 <!-- Rule Conflict Lock Banner -->
                 <InfoBar

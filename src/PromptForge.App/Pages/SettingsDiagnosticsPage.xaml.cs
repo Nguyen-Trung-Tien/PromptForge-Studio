@@ -75,6 +75,7 @@ public sealed partial class SettingsDiagnosticsPage : Page
         AboutVersionText.Text = $"v{KnowledgeHubViewModel.CurrentAppVersion} • .NET 10 LTS • WinUI 3 Unpackaged (x64)";
         UpdateVersionBadge.Text = $"v{KnowledgeHubViewModel.CurrentAppVersion}";
         UpdatesSectionTitle.Text = _loc.GetString("Settings_UpdatesSection");
+        CustomUpdateUrlExpander.Header = _loc.GetString("Update_CustomUrlHeader");
         UpdateManifestUrlBox.PlaceholderText = _loc.GetString("Update_ManifestUrlPlaceholder");
         CheckUpdateBtn.Label = _loc.GetString("Update_CheckNow");
         DownloadApplyUpdateBtn.Label = _vm.ReadyUpdateDownload is not null

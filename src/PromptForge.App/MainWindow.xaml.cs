@@ -38,6 +38,7 @@ public sealed partial class MainWindow : Window
     private string _currentTag = "studio";
     private bool _suppressSelectionChanged;
     private bool _allowCloseWithoutGuard;
+    private bool _isCheckingForUpdates;
 
     public MainViewModel ViewModel { get; }
 
@@ -163,17 +164,20 @@ public sealed partial class MainWindow : Window
 
     private async Task ScheduleBackgroundUpdateCheckAsync(AppConfig cfg)
     {
-        if (string.Equals(cfg.UpdateMode, "ManualOnly", StringComparison.OrdinalIgnoreCase) ||
-            string.IsNullOrWhiteSpace(cfg.UpdateManifestUrl))
+        if (string.Equals(cfg.UpdateMode, "ManualOnly", StringComparison.OrdinalIgnoreCase))
         {
             return;
         }
+
+        var manifestUrl = string.IsNullOrWhiteSpace(cfg.UpdateManifestUrl)
+            ? AppConfig.DefaultUpdateManifestUrl
+            : cfg.UpdateManifestUrl.Trim();
 
         try
         {
             await Task.Delay(TimeSpan.FromSeconds(5));
             var checkRes = await _updateService.CheckForUpdateAsync(
-                cfg.UpdateManifestUrl,
+                manifestUrl,
                 KnowledgeHubViewModel.CurrentAppVersion,
                 cfg.UpdateManifestEtag);
 
@@ -240,6 +244,89 @@ public sealed partial class MainWindow : Window
         if (_appState.ReadyUpdate is not null)
         {
             await ApplyUpdateAndRestartAsync(_appState.ReadyUpdate);
+        }
+    }
+
+    private async void OnCheckForUpdatesClicked(object sender, RoutedEventArgs e)
+    {
+        if (_isCheckingForUpdates)
+        {
+            return;
+        }
+
+        if (_appState.ReadyUpdate is not null)
+        {
+            await ApplyUpdateAndRestartAsync(_appState.ReadyUpdate);
+            return;
+        }
+
+        _isCheckingForUpdates = true;
+        CheckForUpdatesButton.IsEnabled = false;
+        CheckForUpdatesIcon.Visibility = Visibility.Collapsed;
+        CheckForUpdatesRing.Visibility = Visibility.Visible;
+        CheckForUpdatesRing.IsActive = true;
+
+        try
+        {
+            var cfgRes = await _configService.LoadAsync();
+            var cfg = (cfgRes.IsSuccess && cfgRes.Value is not null)
+                ? cfgRes.Value.Config
+                : AppConfig.CreateDefault();
+            var manifestUrl = string.IsNullOrWhiteSpace(cfg.UpdateManifestUrl)
+                ? AppConfig.DefaultUpdateManifestUrl
+                : cfg.UpdateManifestUrl.Trim();
+
+            var checkRes = await _updateService.CheckForUpdateAsync(
+                manifestUrl,
+                KnowledgeHubViewModel.CurrentAppVersion,
+                cachedEtag: null);
+
+            if (!checkRes.IsSuccess || checkRes.Value is null)
+            {
+                if (checkRes.Error is not null)
+                {
+                    _toastService.Show(checkRes.Error.Code, _loc.GetErrorMessage(checkRes.Error), ToastSeverity.Error);
+                }
+
+                return;
+            }
+
+            if (!string.Equals(checkRes.Value.Etag, cfg.UpdateManifestEtag, StringComparison.Ordinal))
+            {
+                await _configService.SaveAsync(cfg with { UpdateManifestEtag = checkRes.Value.Etag });
+            }
+
+            if (checkRes.Value.IsUpdateAvailable && checkRes.Value.Manifest is not null)
+            {
+                _toastService.Show(
+                    _loc.GetString("Settings_UpdatesSection"),
+                    string.Format(_loc.GetString("Update_AvailableToast"), checkRes.Value.Manifest.Version),
+                    ToastSeverity.Info,
+                    _loc.GetString("Action_OpenSettings"),
+                    () => _appState.RequestNavigate("settings"));
+            }
+            else
+            {
+                _toastService.Show(
+                    _loc.GetString("Settings_UpdatesSection"),
+                    _loc.GetString("Update_UpToDate"),
+                    ToastSeverity.Success);
+            }
+        }
+        catch (Exception ex)
+        {
+            _toastService.Show(
+                _loc.GetString("Settings_UpdatesSection"),
+                ex.Message,
+                ToastSeverity.Error);
+        }
+        finally
+        {
+            _isCheckingForUpdates = false;
+            CheckForUpdatesRing.IsActive = false;
+            CheckForUpdatesRing.Visibility = Visibility.Collapsed;
+            CheckForUpdatesIcon.Visibility = Visibility.Visible;
+            CheckForUpdatesButton.IsEnabled = true;
         }
     }
 
@@ -442,6 +529,7 @@ public sealed partial class MainWindow : Window
         var isInactive = args.WindowActivationState == WindowActivationState.Deactivated;
         TitleBarAppName.Opacity = isInactive ? 0.6 : 1.0;
         CommandPaletteTrigger.Opacity = isInactive ? 0.72 : 1.0;
+        CheckForUpdatesButton.Opacity = isInactive ? 0.72 : 1.0;
         SyncStatusButton.Opacity = isInactive ? 0.72 : 1.0;
     }
 
@@ -466,6 +554,7 @@ public sealed partial class MainWindow : Window
             }
 
             AddInteractiveRect(CommandPaletteTrigger);
+            AddInteractiveRect(CheckForUpdatesButton);
             AddInteractiveRect(SyncStatusButton);
             if (UpdateReadyButton.Visibility == Visibility.Visible)
             {
@@ -592,6 +681,8 @@ public sealed partial class MainWindow : Window
         NavProjectsItem.Content = _loc.GetString("Nav_Projects");
         NavSettingsItem.Content = _loc.GetString("Nav_Settings");
         CommandPaletteTrigger.Content = _loc.GetString("TitleBar_CommandPalettePlaceholder");
+        ToolTipService.SetToolTip(CheckForUpdatesButton, _loc.GetString("TitleBar_CheckUpdates"));
+        Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(CheckForUpdatesButton, _loc.GetString("TitleBar_CheckUpdates"));
         ActiveProjectBadge.Text = string.IsNullOrWhiteSpace(_appState.ActiveProjectName)
             ? _loc.GetString("TitleBar_NoActiveProject")
             : _appState.ActiveProjectName;

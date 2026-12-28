@@ -44,13 +44,16 @@
                         </Grid>
 
                         <TextBlock x:Name="UpdatesSectionTitle" FontSize="14" FontWeight="SemiBold" Foreground="{ThemeResource AppTextPrimaryBrush}" />
-                        <TextBox x:Name="UpdateManifestUrlBox" />
 
                         <StackPanel Orientation="Horizontal" Spacing="8">
                             <ComboBox x:Name="UpdateModeCombo" MinWidth="210" SelectionChanged="OnUpdateModeChanged" />
                             <controls:AppButton x:Name="CheckUpdateBtn" Click="OnCheckUpdatesClicked" />
                             <controls:AppButton x:Name="DownloadApplyUpdateBtn" Style="{StaticResource AccentButtonStyle}" Visibility="Collapsed" Click="OnDownloadApplyUpdateClicked" />
                         </StackPanel>
+
+                        <Expander x:Name="CustomUpdateUrlExpander" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" IsExpanded="False">
+                            <TextBox x:Name="UpdateManifestUrlBox" />
+                        </Expander>
 
                         <controls:ProgressBanner x:Name="UpdateProgressBanner" />
                         <TextBlock

@@ -71,6 +71,28 @@
                     Style="{StaticResource AccentButtonStyle}"
                     Click="OnUpdateReadyClicked" />
                 <Button
+                    x:Name="CheckForUpdatesButton"
+                    Width="28"
+                    Height="26"
+                    Padding="0"
+                    Background="Transparent"
+                    BorderThickness="0"
+                    Click="OnCheckForUpdatesClicked">
+                    <Grid>
+                        <FontIcon
+                            x:Name="CheckForUpdatesIcon"
+                            Glyph="&#xE895;"
+                            FontSize="13"
+                            Foreground="{ThemeResource AppTextMutedBrush}" />
+                        <ProgressRing
+                            x:Name="CheckForUpdatesRing"
+                            Width="14"
+                            Height="14"
+                            IsActive="False"
+                            Visibility="Collapsed" />
+                    </Grid>
+                </Button>
+                <Button
                     x:Name="SyncStatusButton"
                     Padding="0"
                     Background="Transparent"
