@@ -1,4 +1,6 @@
+using System.Collections.Concurrent;
 using System.Collections.ObjectModel;
+using System.Reflection;
 using System.Text.Json;
 using CommunityToolkit.Mvvm.ComponentModel;
 using PromptForge.App.Services;
@@ -11,14 +13,18 @@ namespace PromptForge.App.ViewModels;
 
 public sealed partial class KnowledgeHubViewModel : ObservableObject, IActivatableViewModel
 {
-    public const string CurrentAppVersion = "1.0.0";
+    public static string CurrentAppVersion { get; } =
+        typeof(KnowledgeHubViewModel).Assembly
+            .GetCustomAttribute<AssemblyInformationalVersionAttribute>()
+            ?.InformationalVersion?.Split('+')[0]
+        ?? "1.0.1";
+
     private const long MaxAiFileBytes = 2L * 1024 * 1024;
 
     private readonly IKnowledgeRepository _repo;
     private readonly IKnowledgeSyncService _syncService;
     private readonly ITechRadarService _radarService;
     private readonly IAiKnowledgeIngestionService _aiService;
-    private readonly IBackupRetentionManager _backupManager;
     private readonly IConfigService _configService;
     private readonly IBackgroundTaskRunner _taskRunner;
     private readonly ILocalizationService _loc;
@@ -27,7 +33,7 @@ public sealed partial class KnowledgeHubViewModel : ObservableObject, IActivatab
     private readonly AppStateService _appState;
 
     private CancellationTokenSource? _pageCts;
-    private string? _activeTaskId;
+    private readonly ConcurrentDictionary<string, byte> _ownedTaskIds = new(StringComparer.Ordinal);
     private List<TechRadarItem> _allRadarItems = [];
     private List<KnowledgeStagingItem> _allStagingItems = [];
 
@@ -38,11 +44,13 @@ public sealed partial class KnowledgeHubViewModel : ObservableObject, IActivatab
     [ObservableProperty] public partial int? BusyPercent { get; set; }
 
     [ObservableProperty] public partial KnowledgePack? ActivePack { get; set; }
+    [ObservableProperty] public partial bool IsPackHistoryEmpty { get; set; }
     [ObservableProperty] public partial string SyncSourceUrl { get; set; } = string.Empty;
     [ObservableProperty] public partial string LastSyncSummaryText { get; set; } = string.Empty;
     [ObservableProperty] public partial bool IsOfflineMode { get; set; }
 
     [ObservableProperty] public partial string RadarFilter { get; set; } = "ALL";
+    [ObservableProperty] public partial bool IsRadarEmpty { get; set; }
     [ObservableProperty] public partial bool IsRadarFilteredEmpty { get; set; }
 
     [ObservableProperty] public partial string StagingStatusFilter { get; set; } = "PENDING";
@@ -61,7 +69,6 @@ public sealed partial class KnowledgeHubViewModel : ObservableObject, IActivatab
         IKnowledgeSyncService syncService,
         ITechRadarService radarService,
         IAiKnowledgeIngestionService aiService,
-        IBackupRetentionManager backupManager,
         IConfigService configService,
         IBackgroundTaskRunner taskRunner,
         ILocalizationService loc,
@@ -73,7 +80,6 @@ public sealed partial class KnowledgeHubViewModel : ObservableObject, IActivatab
         _syncService = syncService;
         _radarService = radarService;
         _aiService = aiService;
-        _backupManager = backupManager;
         _configService = configService;
         _taskRunner = taskRunner;
         _loc = loc;
@@ -101,10 +107,9 @@ public sealed partial class KnowledgeHubViewModel : ObservableObject, IActivatab
 
     public void CancelActiveTask()
     {
-        if (!string.IsNullOrEmpty(_activeTaskId))
+        foreach (var id in _ownedTaskIds.Keys.ToList())
         {
-            _taskRunner.CancelTask(_activeTaskId);
-            _activeTaskId = null;
+            _taskRunner.CancelTask(id);
         }
     }
 
@@ -114,21 +119,22 @@ public sealed partial class KnowledgeHubViewModel : ObservableObject, IActivatab
         if (string.IsNullOrWhiteSpace(source)) return;
 
         FatalError = null;
+        var taskId = $"pack_sync_{Guid.NewGuid():N}";
+        _ownedTaskIds.TryAdd(taskId, 0);
         IsBusy = true;
         BusyStatusText = _loc.GetString("Hub_CheckUpdates");
         BusyPercent = null;
-        _activeTaskId = $"pack_sync_{Guid.NewGuid():N}";
 
         try
         {
             var res = await _taskRunner.RunAsync(
-                _activeTaskId,
+                taskId,
                 BackgroundTaskCategory.Network,
                 async (progress, ct) =>
                 {
-                    progress.Report(new BackgroundTaskProgress(_activeTaskId, 25, source, BackgroundTaskStatus.Running));
+                    progress.Report(new BackgroundTaskProgress(taskId, 25, source, BackgroundTaskStatus.Running));
                     var r = await _syncService.SyncPackAsync(source, CurrentAppVersion, ct);
-                    progress.Report(new BackgroundTaskProgress(_activeTaskId, 100, source, BackgroundTaskStatus.Completed));
+                    progress.Report(new BackgroundTaskProgress(taskId, 100, source, BackgroundTaskStatus.Completed));
                     return r;
                 },
                 externalCt: _pageCts?.Token ?? CancellationToken.None);
@@ -149,8 +155,8 @@ public sealed partial class KnowledgeHubViewModel : ObservableObject, IActivatab
         }
         finally
         {
-            IsBusy = false;
-            _activeTaskId = null;
+            _ownedTaskIds.TryRemove(taskId, out _);
+            IsBusy = !_ownedTaskIds.IsEmpty;
         }
     }
 
@@ -165,12 +171,26 @@ public sealed partial class KnowledgeHubViewModel : ObservableObject, IActivatab
         if (!confirmed) return;
 
         FatalError = null;
+        var taskId = $"pack_rollback_{Guid.NewGuid():N}";
+        _ownedTaskIds.TryAdd(taskId, 0);
         IsBusy = true;
         BusyStatusText = _loc.GetString("Hub_RollbackBtn");
+        BusyPercent = null;
+
         try
         {
-            await _backupManager.CreateBackupAsync("pre_pack_rollback", _pageCts?.Token ?? CancellationToken.None);
-            var res = await _syncService.RollbackPackAsync(history.Id, _pageCts?.Token ?? CancellationToken.None);
+            var res = await _taskRunner.RunAsync(
+                taskId,
+                BackgroundTaskCategory.Io,
+                async (progress, ct) =>
+                {
+                    progress.Report(new BackgroundTaskProgress(taskId, 30, history.PackVersion, BackgroundTaskStatus.Running));
+                    var r = await _syncService.RollbackPackAsync(history.Id, ct);
+                    progress.Report(new BackgroundTaskProgress(taskId, 100, history.PackVersion, BackgroundTaskStatus.Completed));
+                    return r;
+                },
+                externalCt: _pageCts?.Token ?? CancellationToken.None);
+
             if (!res.IsSuccess || res.Value is null)
             {
                 FatalError = res.Error;
@@ -185,22 +205,24 @@ public sealed partial class KnowledgeHubViewModel : ObservableObject, IActivatab
         }
         finally
         {
-            IsBusy = false;
+            _ownedTaskIds.TryRemove(taskId, out _);
+            IsBusy = !_ownedTaskIds.IsEmpty;
         }
     }
 
     public async Task ForceRefreshRadarAsync()
     {
         FatalError = null;
+        var taskId = $"radar_{Guid.NewGuid():N}";
+        _ownedTaskIds.TryAdd(taskId, 0);
         IsBusy = true;
         BusyStatusText = _loc.GetString("Hub_RadarForceRefresh");
         BusyPercent = 0;
-        _activeTaskId = $"radar_{Guid.NewGuid():N}";
 
         try
         {
             var res = await _taskRunner.RunAsync(
-                _activeTaskId,
+                taskId,
                 BackgroundTaskCategory.Network,
                 async (progress, ct) =>
                 {
@@ -209,6 +231,7 @@ public sealed partial class KnowledgeHubViewModel : ObservableObject, IActivatab
                         var pct = p.TotalCount > 0 ? p.CompletedCount * 100 / p.TotalCount : 0;
                         BusyPercent = pct;
                         BusyStatusText = $"{p.CurrentStackKey} ({p.CompletedCount}/{p.TotalCount})";
+                        progress.Report(new BackgroundTaskProgress(taskId, pct, BusyStatusText, BackgroundTaskStatus.Running));
                     });
                     return await _radarService.RefreshRadarAsync(forceRefresh: true, radarProgress, ct);
                 },
@@ -227,9 +250,9 @@ public sealed partial class KnowledgeHubViewModel : ObservableObject, IActivatab
         }
         finally
         {
-            IsBusy = false;
-            BusyPercent = null;
-            _activeTaskId = null;
+            _ownedTaskIds.TryRemove(taskId, out _);
+            IsBusy = !_ownedTaskIds.IsEmpty;
+            if (!IsBusy) BusyPercent = null;
         }
     }
 
@@ -280,10 +303,11 @@ public sealed partial class KnowledgeHubViewModel : ObservableObject, IActivatab
             return;
         }
 
+        var taskId = $"ai_ingest_{Guid.NewGuid():N}";
+        _ownedTaskIds.TryAdd(taskId, 0);
         IsBusy = true;
         BusyStatusText = Path.GetFileName(filePath);
         BusyPercent = null;
-        _activeTaskId = $"ai_ingest_{Guid.NewGuid():N}";
 
         try
         {
@@ -300,14 +324,14 @@ public sealed partial class KnowledgeHubViewModel : ObservableObject, IActivatab
                 });
 
             var res = await _taskRunner.RunAsync(
-                _activeTaskId,
+                taskId,
                 BackgroundTaskCategory.Network,
                 (_, ct) => _aiService.IngestDocumentAsync(filePath, SelectedAiProvider, opts, ct),
                 externalCt: _pageCts?.Token ?? CancellationToken.None);
 
             if (!res.IsSuccess || res.Value is null)
             {
-                FatalError = res.Error;
+                // Avoid showing simultaneous Toast + ErrorPanel for the same AiKeyMissing error
                 if (res.Error?.Code == ErrorCodes.AiKeyMissing)
                 {
                     _toast.Show(
@@ -316,6 +340,10 @@ public sealed partial class KnowledgeHubViewModel : ObservableObject, IActivatab
                         ToastSeverity.Warning,
                         _loc.GetString("Action_OpenSettings"),
                         () => _appState.RequestNavigate("settings"));
+                }
+                else
+                {
+                    FatalError = res.Error;
                 }
 
                 return;
@@ -326,8 +354,8 @@ public sealed partial class KnowledgeHubViewModel : ObservableObject, IActivatab
         }
         finally
         {
-            IsBusy = false;
-            _activeTaskId = null;
+            _ownedTaskIds.TryRemove(taskId, out _);
+            IsBusy = !_ownedTaskIds.IsEmpty;
         }
     }
 
@@ -421,6 +449,7 @@ public sealed partial class KnowledgeHubViewModel : ObservableObject, IActivatab
             FilteredRadarItems.Add(item);
         }
 
+        IsRadarEmpty = _allRadarItems.Count == 0;
         IsRadarFilteredEmpty = _allRadarItems.Count > 0 && FilteredRadarItems.Count == 0;
     }
 
@@ -468,6 +497,8 @@ public sealed partial class KnowledgeHubViewModel : ObservableObject, IActivatab
                         foreach (var h in histRes.Value) PackHistory.Add(h);
                     }
                 }
+
+                IsPackHistoryEmpty = PackHistory.Count == 0;
             }
 
             var radarRes = await _radarService.GetCachedItemsAsync(ct);

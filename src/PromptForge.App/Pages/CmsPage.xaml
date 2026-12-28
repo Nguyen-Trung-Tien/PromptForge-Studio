@@ -125,6 +125,13 @@
                         <RowDefinition Height="Auto" />
                     </Grid.RowDefinitions>
 
+                    <TextBlock
+                        x:Name="RulesEmptyText"
+                        Grid.Row="0"
+                        HorizontalAlignment="Center"
+                        VerticalAlignment="Center"
+                        Foreground="{ThemeResource AppTextMutedBrush}"
+                        Visibility="Collapsed" />
                     <controls:VirtualizedListPane x:Name="RulesListView" Grid.Row="0" SelectionChanged="OnRuleSelectionChanged" />
 
                     <StackPanel Grid.Row="1" Spacing="8">

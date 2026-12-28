@@ -127,7 +127,11 @@ public sealed partial class PromptStudioViewModel : ObservableObject, INavigatio
 
         if (choice == DirtyLeaveChoice.SaveAndLeave)
         {
-            await SaveSnapshotAsync();
+            var saved = await SaveSnapshotAsync();
+            if (!saved)
+            {
+                return false;
+            }
         }
 
         HasUnsavedChanges = false;
@@ -211,11 +215,11 @@ public sealed partial class PromptStudioViewModel : ObservableObject, INavigatio
         }
     }
 
-    public async Task SaveSnapshotAsync()
+    public async Task<bool> SaveSnapshotAsync()
     {
         if (_currentProject is null || LatestBundle is null || _activePack is null)
         {
-            return;
+            return false;
         }
 
         IsSavingSnapshot = true;
@@ -238,7 +242,7 @@ public sealed partial class PromptStudioViewModel : ObservableObject, INavigatio
             if (!projRes.IsSuccess || projRes.Value is null)
             {
                 FatalError = projRes.Error;
-                return;
+                return false;
             }
 
             _currentProject = projRes.Value;
@@ -263,11 +267,12 @@ public sealed partial class PromptStudioViewModel : ObservableObject, INavigatio
             if (!runRes.IsSuccess)
             {
                 FatalError = runRes.Error;
-                return;
+                return false;
             }
 
             HasUnsavedChanges = false;
             _toastService.Show(_loc.GetString("Studio_Title"), _loc.GetString("Studio_SnapshotSavedToast"), ToastSeverity.Success);
+            return true;
         }
         finally
         {
@@ -357,11 +362,63 @@ public sealed partial class PromptStudioViewModel : ObservableObject, INavigatio
             HasUnsavedChanges = false;
             WizardSchemaLoaded?.Invoke(this, EventArgs.Empty);
 
-            await ExecuteCompileAsync(Interlocked.Increment(ref _compileSequenceId), ct);
+            var pendingRestore = _appState.ConsumePendingSnapshotRestore();
+            if (pendingRestore is not null && string.Equals(pendingRestore.ProjectId, _currentProject.Id, StringComparison.Ordinal))
+            {
+                TryApplyRestoredSnapshot(pendingRestore);
+            }
+            else
+            {
+                await ExecuteCompileAsync(Interlocked.Increment(ref _compileSequenceId), BuildCurrentProjectConfig(), ct);
+            }
         }
         finally
         {
             IsLoading = false;
+        }
+    }
+
+    private void TryApplyRestoredSnapshot(CompiledRunRecord run)
+    {
+        try
+        {
+            var restoredPhases = JsonSerializer.Deserialize<List<CompiledPhaseOutput>>(run.PhasesSnapshotJson);
+            var restoredLint = JsonSerializer.Deserialize<LintReport>(run.LintReportJson) ?? new LintReport(true, []);
+            if (restoredPhases is null || restoredPhases.Count == 0)
+            {
+                _ = ExecuteCompileAsync(Interlocked.Increment(ref _compileSequenceId), BuildCurrentProjectConfig(), _pageCts?.Token ?? CancellationToken.None);
+                return;
+            }
+
+            var cfg = BuildCurrentProjectConfig();
+            var totalTokens = restoredPhases.Sum(p => p.TokenCount);
+            LatestBundle = new CompiledPromptBundle(
+                _activePack?.Id ?? "pack_core_v1",
+                run.PackVersion,
+                cfg,
+                restoredPhases,
+                [],
+                totalTokens,
+                DateTimeOffset.UtcNow);
+            LatestLintReport = restoredLint;
+            TotalTokens = totalTokens;
+            LastCompileMs = 0;
+            FatalError = null;
+            IsExportLocked = false;
+            ExportLockReason = string.Empty;
+
+            Phases.Clear();
+            foreach (var p in restoredPhases) Phases.Add(p);
+
+            LintIssues.Clear();
+            foreach (var issue in restoredLint.Issues) LintIssues.Add(issue);
+
+            RuleAlerts.Clear();
+            SelectPhase(0);
+        }
+        catch
+        {
+            _ = ExecuteCompileAsync(Interlocked.Increment(ref _compileSequenceId), BuildCurrentProjectConfig(), _pageCts?.Token ?? CancellationToken.None);
         }
     }
 
@@ -375,13 +432,15 @@ public sealed partial class PromptStudioViewModel : ObservableObject, INavigatio
 
         var localCt = _compileDebounceCts.Token;
         var seqId = Interlocked.Increment(ref _compileSequenceId);
+        // Snapshot wizard values on UI thread to avoid cross-thread Dictionary mutation race
+        var configSnapshot = BuildCurrentProjectConfig();
 
         _ = Task.Run(async () =>
         {
             try
             {
                 await Task.Delay(debounceMs, localCt);
-                await ExecuteCompileAsync(seqId, localCt);
+                await ExecuteCompileAsync(seqId, configSnapshot, localCt);
             }
             catch (OperationCanceledException)
             {
@@ -390,7 +449,10 @@ public sealed partial class PromptStudioViewModel : ObservableObject, INavigatio
         }, localCt);
     }
 
-    public async Task ExecuteCompileAsync(long sequenceId, CancellationToken ct)
+    public Task ExecuteCompileAsync(long sequenceId, CancellationToken ct) =>
+        ExecuteCompileAsync(sequenceId, BuildCurrentProjectConfig(), ct);
+
+    public async Task ExecuteCompileAsync(long sequenceId, ProjectConfig config, CancellationToken ct)
     {
         if (_activePack is null)
         {
@@ -398,7 +460,6 @@ public sealed partial class PromptStudioViewModel : ObservableObject, INavigatio
         }
 
         var sw = Stopwatch.StartNew();
-        var config = BuildCurrentProjectConfig();
         var ruleRes = await _ruleEngine.EvaluateAsync(config, _activePack.Id, ct);
         if (sequenceId != Volatile.Read(ref _compileSequenceId) || ct.IsCancellationRequested)
         {
@@ -410,6 +471,7 @@ public sealed partial class PromptStudioViewModel : ObservableObject, INavigatio
             var err = ruleRes.Error ?? AppError.Create(ErrorCodes.InternalUnexpected);
             _dispatchToUi(() =>
             {
+                if (sequenceId != Volatile.Read(ref _compileSequenceId)) return;
                 IsExportLocked = err.Code is ErrorCodes.RuleCycleDetected or ErrorCodes.RuleConflictAmbiguous;
                 ExportLockReason = _loc.GetErrorMessage(err);
                 FatalError = err;
@@ -426,7 +488,11 @@ public sealed partial class PromptStudioViewModel : ObservableObject, INavigatio
         sw.Stop();
         if (!compileRes.IsSuccess || compileRes.Value is null)
         {
-            _dispatchToUi(() => FatalError = compileRes.Error);
+            _dispatchToUi(() =>
+            {
+                if (sequenceId != Volatile.Read(ref _compileSequenceId)) return;
+                FatalError = compileRes.Error;
+            });
             return;
         }
 
@@ -438,6 +504,7 @@ public sealed partial class PromptStudioViewModel : ObservableObject, INavigatio
 
         _dispatchToUi(() =>
         {
+            if (sequenceId != Volatile.Read(ref _compileSequenceId)) return;
             FatalError = null;
             IsExportLocked = false;
             ExportLockReason = string.Empty;

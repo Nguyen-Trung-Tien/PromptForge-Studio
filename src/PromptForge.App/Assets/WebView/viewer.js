@@ -60,24 +60,78 @@
     root.innerHTML = parts.join('');
   }
 
+  function computeLcsDiff(oldLines, newLines) {
+    const m = oldLines.length;
+    const n = newLines.length;
+    // Fallback to line-by-line for extremely large files to keep UI instant
+    if (m * n > 400000) {
+      const ops = [];
+      const maxLen = Math.max(m, n);
+      for (let i = 0; i < maxLen; i++) {
+        const o = i < m ? oldLines[i] : null;
+        const nv = i < n ? newLines[i] : null;
+        if (o === nv) {
+          ops.push({ type: 'ctx', lineNo: i + 1, text: nv });
+        } else {
+          if (o !== null) ops.push({ type: 'del', lineNo: i + 1, text: o });
+          if (nv !== null) ops.push({ type: 'add', lineNo: i + 1, text: nv });
+        }
+      }
+      return ops;
+    }
+
+    const dp = new Array(m + 1);
+    for (let i = 0; i <= m; i++) {
+      dp[i] = new Int32Array(n + 1);
+    }
+
+    for (let i = m - 1; i >= 0; i--) {
+      for (let j = n - 1; j >= 0; j--) {
+        dp[i][j] = oldLines[i] === newLines[j]
+          ? dp[i + 1][j + 1] + 1
+          : (dp[i + 1][j] >= dp[i][j + 1] ? dp[i + 1][j] : dp[i][j + 1]);
+      }
+    }
+
+    const ops = [];
+    let i = 0, j = 0;
+    while (i < m && j < n) {
+      if (oldLines[i] === newLines[j]) {
+        ops.push({ type: 'ctx', lineNo: j + 1, text: newLines[j] });
+        i++; j++;
+      } else if (dp[i + 1][j] >= dp[i][j + 1]) {
+        ops.push({ type: 'del', lineNo: i + 1, text: oldLines[i] });
+        i++;
+      } else {
+        ops.push({ type: 'add', lineNo: j + 1, text: newLines[j] });
+        j++;
+      }
+    }
+    while (i < m) {
+      ops.push({ type: 'del', lineNo: i + 1, text: oldLines[i] });
+      i++;
+    }
+    while (j < n) {
+      ops.push({ type: 'add', lineNo: j + 1, text: newLines[j] });
+      j++;
+    }
+    return ops;
+  }
+
   function renderUnifiedDiff(title, oldText, newText) {
     const oldLines = String(oldText || '').replace(/\r\n/g, '\n').split('\n');
     const newLines = String(newText || '').replace(/\r\n/g, '\n').split('\n');
-    const maxLen = Math.max(oldLines.length, newLines.length);
+    const ops = computeLcsDiff(oldLines, newLines);
     const rows = [];
 
-    for (let i = 0; i < maxLen; i++) {
-      const o = i < oldLines.length ? oldLines[i] : null;
-      const n = i < newLines.length ? newLines[i] : null;
-      if (o === n) {
-        rows.push('<tr class="pf-diff-ctx"><td class="pf-diff-ln">' + (i + 1) + '</td><td>  ' + escapeHtml(n) + '</td></tr>');
+    for (let k = 0; k < ops.length; k++) {
+      const op = ops[k];
+      if (op.type === 'ctx') {
+        rows.push('<tr class="pf-diff-ctx"><td class="pf-diff-ln">' + op.lineNo + '</td><td>  ' + escapeHtml(op.text) + '</td></tr>');
+      } else if (op.type === 'del') {
+        rows.push('<tr class="pf-diff-del"><td class="pf-diff-ln">' + op.lineNo + '</td><td>- ' + escapeHtml(op.text) + '</td></tr>');
       } else {
-        if (o !== null) {
-          rows.push('<tr class="pf-diff-del"><td class="pf-diff-ln">' + (i + 1) + '</td><td>- ' + escapeHtml(o) + '</td></tr>');
-        }
-        if (n !== null) {
-          rows.push('<tr class="pf-diff-add"><td class="pf-diff-ln">' + (i + 1) + '</td><td>+ ' + escapeHtml(n) + '</td></tr>');
-        }
+        rows.push('<tr class="pf-diff-add"><td class="pf-diff-ln">' + op.lineNo + '</td><td>+ ' + escapeHtml(op.text) + '</td></tr>');
       }
     }
 
@@ -108,9 +162,11 @@
   function handleMessage(msg) {
     if (!msg || typeof msg !== 'object') return;
     switch (msg.type) {
-      case 'SET_THEME':
-        document.documentElement.setAttribute('data-theme', msg.theme === 'light' ? 'light' : 'dark');
+      case 'SET_THEME': {
+        const t = msg.theme === 'light' ? 'light' : (msg.theme === 'high-contrast' ? 'high-contrast' : 'dark');
+        document.documentElement.setAttribute('data-theme', t);
         break;
+      }
       case 'RENDER_MARKDOWN':
         renderMarkdown(msg.markdown);
         break;

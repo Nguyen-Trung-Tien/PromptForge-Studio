@@ -1,6 +1,7 @@
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
+using PromptForge.App.Services;
 
 namespace PromptForge.App.Controls;
 
@@ -22,13 +23,13 @@ public sealed class SkeletonBlock : UserControl
             VerticalAlignment = VerticalAlignment.Stretch
         };
         Content = _border;
-        Loaded += OnLoaded;
+        Loaded += (_, _) => ApplyTheme();
+        ActualThemeChanged += (_, _) => ApplyTheme();
     }
 
-    private void OnLoaded(object sender, RoutedEventArgs e)
+    private void ApplyTheme()
     {
-        if (Microsoft.UI.Xaml.Application.Current.Resources.TryGetValue("AppSkeletonBrush", out var brushObj) &&
-            brushObj is Brush brush)
+        if (ThemeBrushResolver.TryGetBrush(this, "AppSkeletonBrush", out var brush) && brush is not null)
         {
             _border.Background = brush;
         }
@@ -122,23 +123,8 @@ public sealed class StatusBadge : UserControl
         }
     }
 
-    private bool TryGetBrush(string key, out Brush? brush)
-    {
-        if (Resources.TryGetValue(key, out var local) && local is Brush lb)
-        {
-            brush = lb;
-            return true;
-        }
-
-        if (Microsoft.UI.Xaml.Application.Current.Resources.TryGetValue(key, out var appRes) && appRes is Brush ab)
-        {
-            brush = ab;
-            return true;
-        }
-
-        brush = null;
-        return false;
-    }
+    private bool TryGetBrush(string key, out Brush? brush) =>
+        ThemeBrushResolver.TryGetBrush(this, key, out brush);
 }
 
 /// <summary>
@@ -172,6 +158,8 @@ public sealed class AppButton : Button
     public AppButton()
     {
         MinWidth = 96;
+        BorderThickness = new Thickness(1);
+        CornerRadius = new CornerRadius(6);
         _ring = new ProgressRing
         {
             Width = 14,

@@ -5,6 +5,8 @@
     <OutputType>WinExe</OutputType>
     <RootNamespace>PromptForge.App</RootNamespace>
     <AssemblyName>PromptForge.App</AssemblyName>
+    <Version>1.0.1</Version>
+    <InformationalVersion>1.0.1</InformationalVersion>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <Platforms>x64</Platforms>
     <RuntimeIdentifier>win-x64</RuntimeIdentifier>

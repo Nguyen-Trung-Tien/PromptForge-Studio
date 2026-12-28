@@ -23,6 +23,7 @@
   <data name="TitleBar_CommandPalettePlaceholder" xml:space="preserve"><value>Tìm nhanh lệnh, dự án, block... (Ctrl+K)</value></data>
   <data name="TitleBar_NoActiveProject" xml:space="preserve"><value>Chưa chọn dự án</value></data>
   <data name="TitleBar_StatusReady" xml:space="preserve"><value>Ngoại tuyến sẵn sàng</value></data>
+  <data name="TitleBar_StatusRunning" xml:space="preserve"><value>Đang xử lý</value></data>
 
   <data name="Action_CopyCorrelationId" xml:space="preserve"><value>Sao chép mã đối chiếu</value></data>
   <data name="Action_Retry" xml:space="preserve"><value>Thử lại</value></data>
@@ -30,11 +31,9 @@
   <data name="Action_Save" xml:space="preserve"><value>Lưu</value></data>
   <data name="Action_Delete" xml:space="preserve"><value>Xóa</value></data>
   <data name="Action_Close" xml:space="preserve"><value>Đóng</value></data>
-  <data name="Action_Refresh" xml:space="preserve"><value>Làm mới</value></data>
   <data name="Action_ResetFilters" xml:space="preserve"><value>Xóa bộ lọc</value></data>
   <data name="Action_OpenInExplorer" xml:space="preserve"><value>Mở trong Explorer</value></data>
   <data name="Action_OpenSettings" xml:space="preserve"><value>Mở Cài đặt</value></data>
-  <data name="Action_Apply" xml:space="preserve"><value>Áp dụng</value></data>
 
   <!-- Dirty State Guard -->
   <data name="DirtyGuard_Title" xml:space="preserve"><value>Có thay đổi chưa lưu</value></data>
@@ -50,6 +49,10 @@
   <data name="CmdPalette_Action_ToggleTheme" xml:space="preserve"><value>Chuyển đổi giao diện Sáng / Tối</value></data>
   <data name="CmdPalette_Action_ToggleLanguage" xml:space="preserve"><value>Chuyển đổi ngôn ngữ Tiếng Việt / English</value></data>
   <data name="CmdPalette_Action_ExportDiagnostics" xml:space="preserve"><value>Xuất gói chẩn đoán (.zip)</value></data>
+  <data name="CmdPalette_Cat_Nav" xml:space="preserve"><value>Điều hướng</value></data>
+  <data name="CmdPalette_Cat_Action" xml:space="preserve"><value>Thao tác</value></data>
+  <data name="CmdPalette_Cat_Project" xml:space="preserve"><value>Dự án</value></data>
+  <data name="CmdPalette_Cat_Block" xml:space="preserve"><value>Block</value></data>
 
   <!-- Prompt Studio (Batch 1) -->
   <data name="Studio_Title" xml:space="preserve"><value>Prompt Studio</value></data>
@@ -63,7 +66,6 @@
   <data name="Studio_ExportBridge" xml:space="preserve"><value>Xuất gói (Ctrl+E)</value></data>
   <data name="Studio_TokenBudget" xml:space="preserve"><value>Token ngoại tuyến</value></data>
   <data name="Studio_CompileLatency" xml:space="preserve"><value>Biên dịch</value></data>
-  <data name="Studio_LinterHeader" xml:space="preserve"><value>Kiểm tra hợp đồng chéo Phase</value></data>
   <data name="Studio_LinterClean" xml:space="preserve"><value>Hợp đồng chéo Phase hợp lệ (0 lỗi).</value></data>
   <data name="Studio_AlertsHeader" xml:space="preserve"><value>Cảnh báo luật &amp; Tech Radar</value></data>
   <data name="Studio_EmptyTitle" xml:space="preserve"><value>Chưa có dự án nào được nạp</value></data>
@@ -169,9 +171,14 @@
   <data name="Hub_OpenThreeWay" xml:space="preserve"><value>Mở hộp thoại Hợp nhất 3 chiều</value></data>
   <data name="Hub_EmptyStagingTitle" xml:space="preserve"><value>Hàng chờ Staging đang trống</value></data>
   <data name="Hub_EmptyStagingDesc" xml:space="preserve"><value>Chưa có đề xuất nào cần duyệt. Bạn có thể kiểm tra cập nhật Pack hoặc nạp tài liệu qua AI.</value></data>
+  <data name="Hub_EmptyHistory" xml:space="preserve"><value>Chưa có bản lịch sử Pack nào được lưu.</value></data>
+  <data name="Hub_EmptyRadar" xml:space="preserve"><value>Chưa có dữ liệu Tech Radar. Bấm Làm mới Radar để quét.</value></data>
 
   <!-- Three-Way Merge Dialog -->
   <data name="Merge_Title" xml:space="preserve"><value>Giải quyết xung đột 3 chiều (3-Way Merge)</value></data>
+  <data name="Diff_BaseOld" xml:space="preserve"><value>Bản gốc cũ (Base Old)</value></data>
+  <data name="Diff_IncomingNew" xml:space="preserve"><value>Bản Pack mới (Incoming New)</value></data>
+  <data name="Diff_UserOverride" xml:space="preserve"><value>Bản cá nhân (User Override)</value></data>
   <data name="Merge_KeepUser" xml:space="preserve"><value>Giữ bản cá nhân</value></data>
   <data name="Merge_TakeIncoming" xml:space="preserve"><value>Nhận bản Pack mới</value></data>
   <data name="Merge_CustomEdit" xml:space="preserve"><value>Hợp nhất tùy chỉnh</value></data>
@@ -187,27 +194,33 @@
   <data name="Cms_ResetConfirmTitle" xml:space="preserve"><value>Đặt lại Block về bản gốc</value></data>
   <data name="Cms_ResetConfirmMsg" xml:space="preserve"><value>Bản chỉnh sửa cá nhân (User Override) của block này sẽ bị xóa và khôi phục về Base của Pack.</value></data>
   <data name="Cms_VariablesDetected" xml:space="preserve"><value>Biến mẫu phát hiện</value></data>
-  <data name="Cms_NewRule" xml:space="preserve"><value>Thêm luật mới</value></data>
   <data name="Cms_SaveRule" xml:space="preserve"><value>Lưu luật (Kiểm tra DAG)</value></data>
   <data name="Cms_DeleteRule" xml:space="preserve"><value>Xóa luật</value></data>
   <data name="Cms_RunSimulation" xml:space="preserve"><value>Chạy mô phỏng Dry-Run</value></data>
   <data name="Cms_EmptyFilteredTitle" xml:space="preserve"><value>Không tìm thấy Block khớp truy vấn FTS5</value></data>
+  <data name="Cms_EmptyRules" xml:space="preserve"><value>Chưa có luật logic DAG nào trong gói hiện tại.</value></data>
+  <data name="Cms_BadgeOverride" xml:space="preserve"><value>Ghi đè</value></data>
+  <data name="Cms_BadgeBase" xml:space="preserve"><value>Gốc</value></data>
 
   <!-- Settings & Diagnostics (Batch 4) -->
   <data name="Settings_Title" xml:space="preserve"><value>Cài đặt hệ thống &amp; Chẩn đoán</value></data>
   <data name="Settings_VaultSection" xml:space="preserve"><value>Kho bí mật hệ điều hành (Windows DPAPI Vault)</value></data>
+  <data name="Settings_LabelOpenAi" xml:space="preserve"><value>Khóa API OpenAI</value></data>
+  <data name="Settings_LabelGemini" xml:space="preserve"><value>Khóa API Gemini</value></data>
+  <data name="Settings_LabelGitHub" xml:space="preserve"><value>Token GitHub</value></data>
+  <data name="Settings_LabelOllama" xml:space="preserve"><value>Ollama / Cục bộ</value></data>
   <data name="Settings_Configured" xml:space="preserve"><value>Đã cấu hình</value></data>
   <data name="Settings_NotSet" xml:space="preserve"><value>Chưa thiết lập</value></data>
   <data name="Settings_SaveKey" xml:space="preserve"><value>Lưu vào Vault</value></data>
   <data name="Settings_ClearKey" xml:space="preserve"><value>Xóa khóa</value></data>
   <data name="Settings_TestConnection" xml:space="preserve"><value>Kiểm tra kết nối (10s)</value></data>
   <data name="Settings_RegistryThemeSection" xml:space="preserve"><value>Pack Registry, Giao diện &amp; Ngôn ngữ</value></data>
-  <data name="Settings_ThemeLabel" xml:space="preserve"><value>Chủ đề giao diện</value></data>
-  <data name="Settings_LanguageLabel" xml:space="preserve"><value>Ngôn ngữ hiển thị</value></data>
   <data name="Settings_BackupsSection" xml:space="preserve"><value>Quản lý sao lưu SQLite (Tối đa 5 bản)</value></data>
+  <data name="Settings_EmptyBackups" xml:space="preserve"><value>Chưa có bản sao lưu SQLite nào.</value></data>
   <data name="Settings_CreateBackup" xml:space="preserve"><value>Tạo bản sao lưu ngay</value></data>
   <data name="Settings_OpenBackupFolder" xml:space="preserve"><value>Mở thư mục sao lưu</value></data>
   <data name="Settings_DiagnosticsSection" xml:space="preserve"><value>Nhật ký hệ thống (Serilog) &amp; Gói chẩn đoán</value></data>
+  <data name="Settings_EmptyLogs" xml:space="preserve"><value>Chưa có dòng nhật ký nào được ghi nhận.</value></data>
   <data name="Settings_ExportBundle" xml:space="preserve"><value>Xuất gói chẩn đoán (.zip)</value></data>
   <data name="Settings_BundleExportedToast" xml:space="preserve"><value>Đã xuất gói chẩn đoán đã làm sạch toàn bộ dữ liệu nhạy cảm.</value></data>
 

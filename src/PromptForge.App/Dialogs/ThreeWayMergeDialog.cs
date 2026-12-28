@@ -1,21 +1,29 @@
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
+using PromptForge.App.Controls;
 using PromptForge.App.Services;
 
 namespace PromptForge.App.Dialogs;
 
 /// <summary>
 /// Interactive 3-Way Conflict Resolution Dialog (Base Old vs Incoming New vs User Override)
-/// allowing the user to pick per-source or custom-edit the merged result before approving.
+/// sharing the single PooledWebViewHost (RENDER_THREE_WAY) plus an editable merge box.
 /// </summary>
 public sealed class ThreeWayMergeDialog
 {
     private readonly ILocalizationService _loc;
+    private readonly WebView2HostService _webViewHost;
+    private readonly DialogService _dialogs;
 
-    public ThreeWayMergeDialog(ILocalizationService loc)
+    public ThreeWayMergeDialog(
+        ILocalizationService loc,
+        WebView2HostService webViewHost,
+        DialogService dialogs)
     {
         _loc = loc;
+        _webViewHost = webViewHost;
+        _dialogs = dialogs;
     }
 
     public async Task<string?> ShowAsync(
@@ -27,20 +35,20 @@ public sealed class ThreeWayMergeDialog
     {
         var mono = new FontFamily("Cascadia Code");
 
-        var columnsGrid = new Grid { ColumnSpacing = 10 };
-        columnsGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-        columnsGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-        columnsGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-
-        var baseBox = BuildReadOnlyColumn("Base Old", baseOld, mono);
-        var incomingBox = BuildReadOnlyColumn("Incoming New", incomingNew, mono);
-        var overrideBox = BuildReadOnlyColumn("User Override", userOverride, mono);
-        Grid.SetColumn(baseBox, 0);
-        Grid.SetColumn(incomingBox, 1);
-        Grid.SetColumn(overrideBox, 2);
-        columnsGrid.Children.Add(baseBox);
-        columnsGrid.Children.Add(incomingBox);
-        columnsGrid.Children.Add(overrideBox);
+        var diffHost = new PooledWebViewHost { Height = 220 };
+        var diffBorder = new Border
+        {
+            CornerRadius = new CornerRadius(6),
+            BorderThickness = new Thickness(1),
+            Child = diffHost
+        };
+        if (ThemeBrushResolver.TryGetBrushForTheme(
+                _dialogs.ActiveTheme == ElementTheme.Light ? "Light" : "Dark",
+                "AppBorderBrush",
+                out var borderBrush) && borderBrush is not null)
+        {
+            diffBorder.BorderBrush = borderBrush;
+        }
 
         var mergedEditor = new TextBox
         {
@@ -68,7 +76,7 @@ public sealed class ThreeWayMergeDialog
 
         var root = new StackPanel { Spacing = 10, MinWidth = 740, MaxWidth = 860 };
         root.Children.Add(new TextBlock { Text = blockTitle, FontWeight = Microsoft.UI.Text.FontWeights.SemiBold });
-        root.Children.Add(columnsGrid);
+        root.Children.Add(diffBorder);
         root.Children.Add(quickRow);
         root.Children.Add(mergedEditor);
 
@@ -82,24 +90,23 @@ public sealed class ThreeWayMergeDialog
             DefaultButton = ContentDialogButton.Primary
         };
 
-        var res = await dialog.ShowAsync();
-        return res == ContentDialogResult.Primary ? mergedEditor.Text : null;
-    }
+        await diffHost.AttachAsync(_webViewHost);
+        await _webViewHost.RenderThreeWayAsync(
+            _loc.GetString("Diff_BaseOld"),
+            baseOld,
+            _loc.GetString("Diff_IncomingNew"),
+            incomingNew,
+            _loc.GetString("Diff_UserOverride"),
+            userOverride);
 
-    private static StackPanel BuildReadOnlyColumn(string header, string content, FontFamily mono)
-    {
-        var panel = new StackPanel { Spacing = 4 };
-        panel.Children.Add(new TextBlock { Text = header, FontSize = 12, FontWeight = Microsoft.UI.Text.FontWeights.SemiBold });
-        panel.Children.Add(new TextBox
+        try
         {
-            Text = content,
-            IsReadOnly = true,
-            AcceptsReturn = true,
-            TextWrapping = TextWrapping.Wrap,
-            FontFamily = mono,
-            FontSize = 11.5,
-            Height = 150
-        });
-        return panel;
+            var res = await _dialogs.ShowTrackedDialogAsync(dialog);
+            return res == ContentDialogResult.Primary ? mergedEditor.Text : null;
+        }
+        finally
+        {
+            diffHost.Detach();
+        }
     }
 }

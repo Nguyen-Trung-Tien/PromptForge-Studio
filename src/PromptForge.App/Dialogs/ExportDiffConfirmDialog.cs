@@ -69,6 +69,13 @@ public sealed class ExportDiffConfirmDialog
             Child = diffHost,
             Visibility = Visibility.Collapsed
         };
+        if (ThemeBrushResolver.TryGetBrushForTheme(
+                _dialogs.ActiveTheme == ElementTheme.Light ? "Light" : "Dark",
+                "AppBorderBrush",
+                out var borderBrush) && borderBrush is not null)
+        {
+            diffBorder.BorderBrush = borderBrush;
+        }
 
         var confirmCheck = new CheckBox
         {
@@ -148,7 +155,7 @@ public sealed class ExportDiffConfirmDialog
             var fullPath = Path.Combine(repoRoot, entry.RelativePath);
             var oldText = File.Exists(fullPath) ? await File.ReadAllTextAsync(fullPath) : string.Empty;
             var phaseMatch = bundle.Phases.FirstOrDefault(p => entry.RelativePath.Contains(p.PhaseKey, StringComparison.OrdinalIgnoreCase));
-            var newText = phaseMatch?.MarkdownContent ?? $"// Generated {entry.RelativePath}";
+            var newText = entry.NewContent ?? phaseMatch?.MarkdownContent ?? string.Empty;
             await _webViewHost.RenderDiffAsync(entry.RelativePath, oldText, newText);
         };
 
@@ -188,8 +195,15 @@ public sealed class ExportDiffConfirmDialog
         confirmCheck.Unchecked += (_, _) => UpdatePrimaryEnabled();
 
         await RefreshDiffPreviewAsync();
-        var result = await dialog.ShowAsync();
-        diffHost.Detach();
+        ContentDialogResult result;
+        try
+        {
+            result = await _dialogs.ShowTrackedDialogAsync(dialog);
+        }
+        finally
+        {
+            diffHost.Detach();
+        }
 
         if (result != ContentDialogResult.Primary)
         {

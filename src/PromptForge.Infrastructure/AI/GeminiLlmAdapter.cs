@@ -102,12 +102,18 @@ public sealed class GeminiLlmAdapter : ILlmProviderPort
 
             var rawBody = await resp.Content.ReadAsStringAsync(ct).ConfigureAwait(false);
             using var doc = JsonDocument.Parse(rawBody);
-            var text = doc.RootElement
-                .GetProperty("candidates")[0]
-                .GetProperty("content")
-                .GetProperty("parts")[0]
-                .GetProperty("text")
-                .GetString();
+            string? text = null;
+            if (doc.RootElement.TryGetProperty("candidates", out var candidates) &&
+                candidates.ValueKind == JsonValueKind.Array &&
+                candidates.GetArrayLength() > 0 &&
+                candidates[0].TryGetProperty("content", out var contentEl) &&
+                contentEl.TryGetProperty("parts", out var parts) &&
+                parts.ValueKind == JsonValueKind.Array &&
+                parts.GetArrayLength() > 0 &&
+                parts[0].TryGetProperty("text", out var textEl))
+            {
+                text = textEl.GetString();
+            }
 
             if (string.IsNullOrWhiteSpace(text))
             {

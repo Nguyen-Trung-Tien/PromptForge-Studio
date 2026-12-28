@@ -33,6 +33,35 @@ html[data-theme="light"] {
   --highlight-line: rgba(9, 105, 218, 0.18);
 }
 
+html[data-theme="high-contrast"] {
+  --bg-canvas: Canvas;
+  --bg-surface: Canvas;
+  --bg-surface-2: Canvas;
+  --border-color: CanvasText;
+  --text-primary: CanvasText;
+  --text-muted: GrayText;
+  --accent: Highlight;
+  --success-bg: Canvas;
+  --success-fg: Highlight;
+  --danger-bg: Canvas;
+  --danger-fg: Highlight;
+  --warn-bg: Canvas;
+  --warn-fg: Highlight;
+  --highlight-line: Highlight;
+}
+
+@media (forced-colors: active) {
+  :root {
+    --bg-canvas: Canvas;
+    --bg-surface: Canvas;
+    --bg-surface-2: Canvas;
+    --border-color: CanvasText;
+    --text-primary: CanvasText;
+    --text-muted: GrayText;
+    --accent: Highlight;
+  }
+}
+
 * {
   box-sizing: border-box;
 }

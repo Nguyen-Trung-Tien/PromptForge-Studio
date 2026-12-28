@@ -1,8 +1,10 @@
 using System.Runtime.InteropServices;
+using Microsoft.UI.Input;
 using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
+using PromptForge.App.Controls;
 using PromptForge.App.Dialogs;
 using PromptForge.App.Pages;
 using PromptForge.App.Services;
@@ -28,6 +30,7 @@ public sealed partial class MainWindow : Window
     private readonly IKnowledgeRepository _repo;
     private readonly WebView2HostService _webViewHost;
     private readonly IDiagnosticBundleService _diagnosticBundle;
+    private readonly IBackgroundTaskRunner _taskRunner;
     private readonly System.Diagnostics.Stopwatch _coldStartStopwatch = System.Diagnostics.Stopwatch.StartNew();
 
     private string _currentTag = "studio";
@@ -47,7 +50,8 @@ public sealed partial class MainWindow : Window
         IConfigService configService,
         IKnowledgeRepository repo,
         WebView2HostService webViewHost,
-        IDiagnosticBundleService diagnosticBundle)
+        IDiagnosticBundleService diagnosticBundle,
+        IBackgroundTaskRunner taskRunner)
     {
         ViewModel = viewModel;
         _loc = loc;
@@ -60,6 +64,7 @@ public sealed partial class MainWindow : Window
         _repo = repo;
         _webViewHost = webViewHost;
         _diagnosticBundle = diagnosticBundle;
+        _taskRunner = taskRunner;
 
         InitializeComponent();
 
@@ -83,8 +88,11 @@ public sealed partial class MainWindow : Window
         _appState.ActiveProjectChanged += OnActiveProjectChanged;
         _appState.PendingStagingCountChanged += OnPendingStagingCountChanged;
         _appState.NavigationRequested += OnNavigationRequested;
+        _taskRunner.ActiveTasksChanged += OnActiveTasksChanged;
 
         RootShellGrid.Loaded += OnRootLoaded;
+        AppTitleBar.SizeChanged += (_, _) => UpdateTitleBarPassthroughRegions();
+        Activated += OnWindowActivated;
         AppWindow.Closing += OnAppWindowClosing;
     }
 
@@ -178,12 +186,18 @@ public sealed partial class MainWindow : Window
 
         var tags = new[] { "studio", "hub", "cms", "projects", "settings" };
         var samplesMb = new List<double>();
+        var handleSamples = new List<int>();
+        const int totalCycles = 50;
 
-        for (var cycle = 0; cycle < 30; cycle++)
+        // Warmup 5 cycles (1 full pass across all 5 pages) before measuring drift baseline
+        double baselineRamMb = 0;
+        int initialHandleCount = 0;
+
+        for (var cycle = 0; cycle < totalCycles; cycle++)
         {
             var tag = tags[cycle % tags.Length];
             await NavigateToTagAsync(tag, bypassGuard: true);
-            await Task.Delay(80);
+            await Task.Delay(70);
             if ((cycle + 1) % 5 == 0)
             {
                 TrimProcessMemory();
@@ -191,7 +205,15 @@ public sealed partial class MainWindow : Window
 
             var proc = System.Diagnostics.Process.GetCurrentProcess();
             proc.Refresh();
-            samplesMb.Add(Math.Round(proc.WorkingSet64 / (1024.0 * 1024.0), 1));
+            var ramMb = Math.Round(proc.WorkingSet64 / (1024.0 * 1024.0), 1);
+            samplesMb.Add(ramMb);
+            handleSamples.Add(proc.HandleCount);
+
+            if (cycle == 4)
+            {
+                baselineRamMb = ramMb;
+                initialHandleCount = proc.HandleCount;
+            }
         }
 
         TrimProcessMemory();
@@ -199,13 +221,22 @@ public sealed partial class MainWindow : Window
         finalProc.Refresh();
         var steadyRamMb = Math.Round(finalProc.WorkingSet64 / (1024.0 * 1024.0), 1);
         var peakRamMb = samplesMb.Count > 0 ? samplesMb.Max() : steadyRamMb;
+        var ramDriftMb = Math.Round(Math.Max(0, steadyRamMb - baselineRamMb), 1);
+        var finalHandleCount = finalProc.HandleCount;
+        var handleDelta = finalHandleCount - initialHandleCount;
 
         var report = System.Text.Json.JsonSerializer.Serialize(new
         {
+            appVersion = KnowledgeHubViewModel.CurrentAppVersion,
             coldStartMs,
-            cycles = 30,
+            cycles = totalCycles,
+            baselineRamMb,
             peakRamMb,
             steadyRamMb,
+            ramDriftMb,
+            initialHandleCount,
+            finalHandleCount,
+            handleDelta,
             webView2InstanceCount = _webViewHost.CreatedInstanceCount,
             appBaseDirectory = AppContext.BaseDirectory,
             samplesMb
@@ -242,11 +273,84 @@ public sealed partial class MainWindow : Window
 
     private void OnRootLoaded(object sender, RoutedEventArgs e)
     {
-        _themeService.AttachRoot(RootShellGrid);
+        _themeService.AttachRoot(RootShellGrid, AppWindow.TitleBar);
         if (RootShellGrid.XamlRoot is not null)
         {
             _dialogService.AttachXamlRoot(RootShellGrid.XamlRoot);
         }
+
+        UpdateTitleBarPassthroughRegions();
+    }
+
+    private void OnWindowActivated(object sender, WindowActivatedEventArgs args)
+    {
+        var isInactive = args.WindowActivationState == WindowActivationState.Deactivated;
+        TitleBarAppName.Opacity = isInactive ? 0.6 : 1.0;
+        CommandPaletteTrigger.Opacity = isInactive ? 0.72 : 1.0;
+        SyncStatusButton.Opacity = isInactive ? 0.72 : 1.0;
+    }
+
+    private void UpdateTitleBarPassthroughRegions()
+    {
+        if (RootShellGrid.XamlRoot is null) return;
+        try
+        {
+            var scale = RootShellGrid.XamlRoot.RasterizationScale;
+            var rects = new List<RectInt32>();
+
+            void AddInteractiveRect(FrameworkElement el)
+            {
+                if (el.ActualWidth <= 0 || el.ActualHeight <= 0) return;
+                var transform = el.TransformToVisual(null);
+                var bounds = transform.TransformBounds(new Windows.Foundation.Rect(0, 0, el.ActualWidth, el.ActualHeight));
+                rects.Add(new RectInt32(
+                    (int)Math.Floor(bounds.X * scale),
+                    (int)Math.Floor(bounds.Y * scale),
+                    (int)Math.Ceiling(bounds.Width * scale),
+                    (int)Math.Ceiling(bounds.Height * scale)));
+            }
+
+            AddInteractiveRect(CommandPaletteTrigger);
+            AddInteractiveRect(SyncStatusButton);
+
+            if (rects.Count > 0)
+            {
+                var nonClient = InputNonClientPointerSource.GetForWindowId(AppWindow.Id);
+                nonClient.SetRegionRects(NonClientRegionKind.Passthrough, rects.ToArray());
+            }
+        }
+        catch
+        {
+            // Non-fatal on headless/early layout pass
+        }
+    }
+
+    private void OnActiveTasksChanged(object? sender, IReadOnlyList<BackgroundTaskState> tasks) =>
+        DispatcherQueue.TryEnqueue(() => UpdateSyncStatusBadge(tasks));
+
+    private void UpdateSyncStatusBadge(IReadOnlyList<BackgroundTaskState> tasks)
+    {
+        if (tasks.Count == 0)
+        {
+            SyncStatusBadge.Text = _loc.GetString("TitleBar_StatusReady");
+            SyncStatusBadge.Tone = BadgeTone.Success;
+        }
+        else
+        {
+            var primary = tasks[0];
+            var suffix = primary.Percent > 0 ? $" {primary.Percent}%" : string.Empty;
+            SyncStatusBadge.Text = tasks.Count == 1
+                ? $"{_loc.GetString("TitleBar_StatusRunning")}{suffix}"
+                : $"{_loc.GetString("TitleBar_StatusRunning")} ({tasks.Count})";
+            SyncStatusBadge.Tone = BadgeTone.Info;
+        }
+
+        UpdateTitleBarPassthroughRegions();
+    }
+
+    private async void OnSyncStatusClicked(object sender, RoutedEventArgs e)
+    {
+        await NavigateToTagAsync("hub");
     }
 
     private async void OnAppWindowClosing(AppWindow sender, AppWindowClosingEventArgs args)
@@ -332,7 +436,7 @@ public sealed partial class MainWindow : Window
         ActiveProjectBadge.Text = string.IsNullOrWhiteSpace(_appState.ActiveProjectName)
             ? _loc.GetString("TitleBar_NoActiveProject")
             : _appState.ActiveProjectName;
-        SyncStatusBadge.Text = _loc.GetString("TitleBar_StatusReady");
+        UpdateSyncStatusBadge(_taskRunner.ActiveTasks);
     }
 
     private void OnLanguageChanged(object? sender, string lang) =>
@@ -393,7 +497,7 @@ public sealed partial class MainWindow : Window
 
     private async void OnCommandPaletteButtonClicked(object sender, RoutedEventArgs e)
     {
-        if (RootShellGrid.XamlRoot is not null)
+        if (!_dialogService.IsDialogOpen && RootShellGrid.XamlRoot is not null)
         {
             await _commandPalette.ShowAsync(RootShellGrid.XamlRoot, ExportDiagnosticsFromCommandPaletteAsync);
         }
@@ -401,6 +505,7 @@ public sealed partial class MainWindow : Window
 
     private async void OnShortcutCommandPalette(KeyboardAccelerator sender, KeyboardAcceleratorInvokedEventArgs args)
     {
+        if (_dialogService.IsDialogOpen) return;
         args.Handled = true;
         if (RootShellGrid.XamlRoot is not null)
         {
@@ -410,6 +515,7 @@ public sealed partial class MainWindow : Window
 
     private async void OnShortcutSave(KeyboardAccelerator sender, KeyboardAcceleratorInvokedEventArgs args)
     {
+        if (_dialogService.IsDialogOpen) return;
         args.Handled = true;
         if (ContentFrame.Content is PromptStudioPage studio)
         {
@@ -423,6 +529,7 @@ public sealed partial class MainWindow : Window
 
     private async void OnShortcutCopyPhase(KeyboardAccelerator sender, KeyboardAcceleratorInvokedEventArgs args)
     {
+        if (_dialogService.IsDialogOpen) return;
         args.Handled = true;
         if (ContentFrame.Content is PromptStudioPage studio)
         {
@@ -432,6 +539,7 @@ public sealed partial class MainWindow : Window
 
     private async void OnShortcutExport(KeyboardAccelerator sender, KeyboardAcceleratorInvokedEventArgs args)
     {
+        if (_dialogService.IsDialogOpen) return;
         args.Handled = true;
         if (ContentFrame.Content is PromptStudioPage studio)
         {
@@ -441,6 +549,7 @@ public sealed partial class MainWindow : Window
 
     private async void OnShortcutNewProject(KeyboardAccelerator sender, KeyboardAcceleratorInvokedEventArgs args)
     {
+        if (_dialogService.IsDialogOpen) return;
         args.Handled = true;
         if (ContentFrame.Content is PromptStudioPage studio)
         {
@@ -454,7 +563,10 @@ public sealed partial class MainWindow : Window
 
     private async void OnShortcutDelete(KeyboardAccelerator sender, KeyboardAcceleratorInvokedEventArgs args)
     {
-        if (FocusManager.GetFocusedElement(RootShellGrid.XamlRoot) is TextBox or PasswordBox)
+        if (_dialogService.IsDialogOpen) return;
+
+        var focused = FocusManager.GetFocusedElement(RootShellGrid.XamlRoot);
+        if (focused is TextBox or PasswordBox or RichEditBox or ComboBox or AutoSuggestBox or NumberBox)
         {
             return;
         }
@@ -473,6 +585,7 @@ public sealed partial class MainWindow : Window
 
     private async void OnShortcutOpenSettings(KeyboardAccelerator sender, KeyboardAcceleratorInvokedEventArgs args)
     {
+        if (_dialogService.IsDialogOpen) return;
         args.Handled = true;
         await NavigateToTagAsync("settings");
     }
@@ -487,6 +600,7 @@ public sealed partial class MainWindow : Window
 
     private async void OnShortcutRefresh(KeyboardAccelerator sender, KeyboardAcceleratorInvokedEventArgs args)
     {
+        if (_dialogService.IsDialogOpen) return;
         args.Handled = true;
         if (ContentFrame.Content is PromptStudioPage studio) await studio.ViewModel.RefreshAsync();
         else if (ContentFrame.Content is ProjectsPage projects) await projects.ViewModel.RefreshAsync();

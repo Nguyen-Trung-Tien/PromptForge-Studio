@@ -31,10 +31,10 @@
 .\scripts\verify.ps1
 
 # Đóng gói phát hành Self-Contained (win-x64 + Portable .zip + Velopack staging)
-.\scripts\package.ps1 -Version 1.0.0
+.\scripts\package.ps1 -Version 1.0.1
 
-# Chạy bài Soak Test 30 lượt chuyển trang trên bản Publish trong thư mục Read-Only
-.\scripts\qa-soak-test.ps1 -Version 1.0.0
+# Chạy bài Soak Test 50 lượt chuyển trang trên bản Publish trong thư mục Read-Only
+.\scripts\qa-soak-test.ps1 -Version 1.0.1
 ```
 
 ---

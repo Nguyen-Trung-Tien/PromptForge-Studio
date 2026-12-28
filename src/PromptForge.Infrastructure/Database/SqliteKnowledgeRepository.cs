@@ -1182,6 +1182,112 @@ public sealed class SqliteKnowledgeRepository : IKnowledgeRepository
                             await UpsertBlockInternalAsync(conn, tx, newBlock, token).ConfigureAwait(false);
                         }
                     }
+                    else if ((resolutionStatus.Equals("APPROVED", StringComparison.OrdinalIgnoreCase) ||
+                              resolutionStatus.Equals("MERGED", StringComparison.OrdinalIgnoreCase)) &&
+                             targetEntity.Equals("LOGIC_RULE", StringComparison.OrdinalIgnoreCase) &&
+                             !string.IsNullOrWhiteSpace(diffPayloadJson))
+                    {
+                        using var doc = JsonDocument.Parse(diffPayloadJson);
+                        var root = doc.RootElement;
+                        var activePackId = "pack_core_v1";
+                        await using (var packCmd = conn.CreateCommand())
+                        {
+                            packCmd.Transaction = tx;
+                            packCmd.CommandText = "SELECT id FROM knowledge_packs WHERE is_active = 1 LIMIT 1;";
+                            var pObj = await packCmd.ExecuteScalarAsync(token).ConfigureAwait(false);
+                            if (pObj is string s && !string.IsNullOrWhiteSpace(s))
+                            {
+                                activePackId = s;
+                            }
+                        }
+
+                        var ruleId = !string.IsNullOrWhiteSpace(targetId)
+                            ? targetId
+                            : (root.TryGetProperty("id", out var idEl) ? idEl.GetString() ?? $"rule_{Guid.NewGuid():N}" : $"rule_{Guid.NewGuid():N}");
+                        var priority = root.TryGetProperty("priority", out var prEl) && prEl.TryGetInt32(out var prVal) ? prVal : 100;
+                        var ifExprJson = root.TryGetProperty("ifExprJson", out var ifEl) ? ifEl.GetString() ?? "{}" : "{}";
+                        var actionType = root.TryGetProperty("actionType", out var actEl) ? actEl.GetString() ?? "REQUIRE" : "REQUIRE";
+                        var targetBlockId = root.TryGetProperty("targetBlockId", out var tbEl) ? tbEl.GetString() ?? string.Empty : string.Empty;
+                        var dependsOnBlockId = root.TryGetProperty("dependsOnBlockId", out var depEl) && depEl.ValueKind == JsonValueKind.String
+                            ? depEl.GetString()
+                            : null;
+                        var errorCode = root.TryGetProperty("errorCode", out var errEl) && errEl.ValueKind == JsonValueKind.String
+                            ? errEl.GetString()
+                            : null;
+
+                        if (string.IsNullOrWhiteSpace(targetBlockId))
+                        {
+                            await tx.RollbackAsync(CancellationToken.None).ConfigureAwait(false);
+                            return Result<Unit, AppError>.Fail(AppError.Create(ErrorCodes.ValidationSchemaFailed, technicalDetail: "Staged logic rule is missing targetBlockId."));
+                        }
+
+                        var existingRules = new List<LogicRule>();
+                        await using (var loadRulesCmd = conn.CreateCommand())
+                        {
+                            loadRulesCmd.Transaction = tx;
+                            loadRulesCmd.CommandText = """
+                                SELECT id, pack_id, priority, if_expr_json, action_type, target_block_id, depends_on_block_id, error_code, is_active
+                                FROM logic_rules
+                                WHERE pack_id = @pack_id AND id <> @rule_id;
+                                """;
+                            loadRulesCmd.Parameters.AddWithValue("@pack_id", activePackId);
+                            loadRulesCmd.Parameters.AddWithValue("@rule_id", ruleId);
+                            await using var r = await loadRulesCmd.ExecuteReaderAsync(token).ConfigureAwait(false);
+                            while (await r.ReadAsync(token).ConfigureAwait(false))
+                            {
+                                existingRules.Add(new LogicRule(
+                                    r.GetString(0),
+                                    r.GetString(1),
+                                    r.GetInt32(2),
+                                    r.GetString(3),
+                                    r.GetString(4),
+                                    r.GetString(5),
+                                    r.IsDBNull(6) ? null : r.GetString(6),
+                                    r.IsDBNull(7) ? null : r.GetString(7),
+                                    r.GetInt32(8) == 1));
+                            }
+                        }
+
+                        var newRule = new LogicRule(ruleId, activePackId, priority, ifExprJson, actionType, targetBlockId, dependsOnBlockId, errorCode, true);
+                        existingRules.Add(newRule);
+                        var graphCheck = new PromptForge.Domain.Rules.GraphValidator().ValidateAndTopoSort(existingRules);
+                        if (graphCheck.IsFailure)
+                        {
+                            await tx.RollbackAsync(CancellationToken.None).ConfigureAwait(false);
+                            return Result<Unit, AppError>.Fail(graphCheck.Error!);
+                        }
+
+                        await using var upRule = conn.CreateCommand();
+                        upRule.Transaction = tx;
+                        upRule.CommandText = """
+                            INSERT INTO logic_rules (
+                                id, pack_id, priority, if_expr_json, action_type,
+                                target_block_id, depends_on_block_id, error_code, is_active
+                            )
+                            VALUES (
+                                @id, @pack_id, @priority, @if_expr_json, @action_type,
+                                @target_block_id, @depends_on_block_id, @error_code, @is_active
+                            )
+                            ON CONFLICT(id) DO UPDATE SET
+                                priority = excluded.priority,
+                                if_expr_json = excluded.if_expr_json,
+                                action_type = excluded.action_type,
+                                target_block_id = excluded.target_block_id,
+                                depends_on_block_id = excluded.depends_on_block_id,
+                                error_code = excluded.error_code,
+                                is_active = excluded.is_active;
+                            """;
+                        upRule.Parameters.AddWithValue("@id", newRule.Id);
+                        upRule.Parameters.AddWithValue("@pack_id", newRule.PackId);
+                        upRule.Parameters.AddWithValue("@priority", newRule.Priority);
+                        upRule.Parameters.AddWithValue("@if_expr_json", newRule.IfExprJson);
+                        upRule.Parameters.AddWithValue("@action_type", newRule.ActionType);
+                        upRule.Parameters.AddWithValue("@target_block_id", newRule.TargetBlockId);
+                        upRule.Parameters.AddWithValue("@depends_on_block_id", (object?)newRule.DependsOnBlockId ?? DBNull.Value);
+                        upRule.Parameters.AddWithValue("@error_code", (object?)newRule.ErrorCode ?? DBNull.Value);
+                        upRule.Parameters.AddWithValue("@is_active", newRule.IsActive ? 1 : 0);
+                        await upRule.ExecuteNonQueryAsync(token).ConfigureAwait(false);
+                    }
 
                     await using (var updCmd = conn.CreateCommand())
                     {

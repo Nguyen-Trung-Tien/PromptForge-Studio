@@ -356,7 +356,15 @@ public sealed class KnowledgeSyncService : IKnowledgeSyncService
                 AppError.Create(ErrorCodes.PackRollbackFailed, correlationId, technicalDetail: "Deserialized snapshot was null."));
         }
 
-        await _backupManager.CreateBackupAsync($"pre-rollback-{snapshot.Pack.PackVersion}", ct).ConfigureAwait(false);
+        var backupRes = await _backupManager.CreateBackupAsync($"pre-rollback-{snapshot.Pack.PackVersion}", ct).ConfigureAwait(false);
+        if (backupRes.IsFailure)
+        {
+            return Result<PackRollbackSummary, AppError>.Fail(
+                AppError.Create(
+                    ErrorCodes.PackRollbackFailed,
+                    correlationId,
+                    technicalDetail: $"Pre-rollback backup failed: {backupRes.Error?.TechnicalDetail}"));
+        }
 
         var now = DateTimeOffset.UtcNow.ToString("O");
         var auditEntry = new AuditLogEntry(

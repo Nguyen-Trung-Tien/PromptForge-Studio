@@ -1,18 +1,20 @@
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
-using PromptForge.App.Services;
 
 namespace PromptForge.App.Services;
 
 public sealed class DialogService
 {
     private readonly ILocalizationService _loc;
+    private readonly ThemeService _themeService;
     private XamlRoot? _xamlRoot;
+    private int _openDialogCount;
 
-    public DialogService(ILocalizationService loc)
+    public DialogService(ILocalizationService loc, ThemeService themeService)
     {
         _loc = loc;
+        _themeService = themeService;
     }
 
     public void AttachXamlRoot(XamlRoot xamlRoot)
@@ -21,6 +23,24 @@ public sealed class DialogService
     }
 
     public XamlRoot? CurrentXamlRoot => _xamlRoot;
+
+    public bool IsDialogOpen => Volatile.Read(ref _openDialogCount) > 0;
+
+    public ElementTheme ActiveTheme => _themeService.CurrentElementTheme;
+
+    public async Task<ContentDialogResult> ShowTrackedDialogAsync(ContentDialog dialog)
+    {
+        dialog.RequestedTheme = _themeService.CurrentElementTheme;
+        Interlocked.Increment(ref _openDialogCount);
+        try
+        {
+            return await dialog.ShowAsync();
+        }
+        finally
+        {
+            Interlocked.Decrement(ref _openDialogCount);
+        }
+    }
 
     public async Task<bool> ShowConfirmAsync(
         string title,
@@ -36,6 +56,7 @@ public sealed class DialogService
         var dialog = new ContentDialog
         {
             XamlRoot = _xamlRoot,
+            RequestedTheme = _themeService.CurrentElementTheme,
             Title = title,
             Content = new TextBlock
             {
@@ -48,17 +69,47 @@ public sealed class DialogService
             DefaultButton = isDanger ? ContentDialogButton.Close : ContentDialogButton.Primary
         };
 
-        if (isDanger &&
-            Microsoft.UI.Xaml.Application.Current.Resources.TryGetValue("AppDangerBrush", out var dangerBrush) &&
-            dangerBrush is Brush db)
+        if (isDanger)
         {
-            dialog.Resources["AccentButtonBackground"] = db;
-            dialog.Resources["AccentButtonBackgroundPointerOver"] = db;
-            dialog.DefaultButton = ContentDialogButton.Primary;
+            var themeKey = ThemeBrushResolver.IsHighContrast()
+                ? "HighContrast"
+                : (_themeService.CurrentElementTheme == ElementTheme.Light ? "Light" : "Dark");
+            if (ThemeBrushResolver.TryGetBrushForTheme(themeKey, "AppDangerBrush", out var dangerBrush) &&
+                dangerBrush is not null)
+            {
+                dialog.Resources["ContentDialogPrimaryButtonBackground"] = dangerBrush;
+                dialog.Resources["AccentButtonBackground"] = dangerBrush;
+                dialog.Resources["AccentButtonBackgroundPointerOver"] = dangerBrush;
+            }
         }
 
-        var result = await dialog.ShowAsync();
+        var result = await ShowTrackedDialogAsync(dialog);
         return result == ContentDialogResult.Primary;
+    }
+
+    public async Task ShowAlertAsync(string title, string message, string? closeLabel = null)
+    {
+        if (_xamlRoot is null)
+        {
+            return;
+        }
+
+        var dialog = new ContentDialog
+        {
+            XamlRoot = _xamlRoot,
+            RequestedTheme = _themeService.CurrentElementTheme,
+            Title = title,
+            Content = new TextBlock
+            {
+                Text = message,
+                TextWrapping = TextWrapping.Wrap,
+                MaxWidth = 440
+            },
+            CloseButtonText = closeLabel ?? _loc.GetString("Action_Cancel"),
+            DefaultButton = ContentDialogButton.Close
+        };
+
+        await ShowTrackedDialogAsync(dialog);
     }
 
     public async Task<DirtyLeaveChoice> ShowDirtyGuardAsync()
@@ -71,6 +122,7 @@ public sealed class DialogService
         var dialog = new ContentDialog
         {
             XamlRoot = _xamlRoot,
+            RequestedTheme = _themeService.CurrentElementTheme,
             Title = _loc.GetString("DirtyGuard_Title"),
             Content = new TextBlock
             {
@@ -84,7 +136,7 @@ public sealed class DialogService
             DefaultButton = ContentDialogButton.Primary
         };
 
-        var res = await dialog.ShowAsync();
+        var res = await ShowTrackedDialogAsync(dialog);
         return res switch
         {
             ContentDialogResult.Primary => DirtyLeaveChoice.SaveAndLeave,
@@ -114,6 +166,7 @@ public sealed class DialogService
         var dialog = new ContentDialog
         {
             XamlRoot = _xamlRoot,
+            RequestedTheme = _themeService.CurrentElementTheme,
             Title = title,
             Content = panel,
             CloseButtonText = _loc.GetString("Action_Cancel"),
@@ -123,6 +176,7 @@ public sealed class DialogService
         dialog.CloseButtonClick += (_, _) => cts.Cancel();
 
         T? result = default;
+        Interlocked.Increment(ref _openDialogCount);
         var showTask = dialog.ShowAsync().AsTask();
 
         try
@@ -148,6 +202,7 @@ public sealed class DialogService
         {
             dialog.Hide();
             await showTask;
+            Interlocked.Decrement(ref _openDialogCount);
         }
 
         return result;

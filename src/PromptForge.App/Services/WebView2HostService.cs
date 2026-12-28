@@ -23,7 +23,7 @@ public sealed class WebView2HostService : IDisposable
     private bool _isCoreReady;
     private bool _isViewerReady;
     private string _currentTheme = "dark";
-    private string? _pendingMessageJson;
+    private readonly Queue<string> _pendingMessages = new();
     private bool _disposed;
 
     public int CreatedInstanceCount { get; private set; }
@@ -46,7 +46,8 @@ public sealed class WebView2HostService : IDisposable
             _webView = new WebView2
             {
                 HorizontalAlignment = HorizontalAlignment.Stretch,
-                VerticalAlignment = VerticalAlignment.Stretch
+                VerticalAlignment = VerticalAlignment.Stretch,
+                DefaultBackgroundColor = ResolveBackgroundColor(_currentTheme)
             };
             CreatedInstanceCount++;
         }
@@ -83,9 +84,27 @@ public sealed class WebView2HostService : IDisposable
 
     public async Task SetThemeAsync(string theme)
     {
-        _currentTheme = string.Equals(theme, "light", StringComparison.OrdinalIgnoreCase) ? "light" : "dark";
+        _currentTheme = theme.ToLowerInvariant() switch
+        {
+            "light" => "light",
+            "high-contrast" => "high-contrast",
+            _ => "dark"
+        };
+
+        if (_webView is not null)
+        {
+            _webView.DefaultBackgroundColor = ResolveBackgroundColor(_currentTheme);
+        }
+
         await PostMessageAsync(new { type = "SET_THEME", theme = _currentTheme });
     }
+
+    private static Windows.UI.Color ResolveBackgroundColor(string theme) => theme switch
+    {
+        "light" => Windows.UI.Color.FromArgb(255, 246, 248, 250),
+        "high-contrast" => Windows.UI.Color.FromArgb(255, 0, 0, 0),
+        _ => Windows.UI.Color.FromArgb(255, 13, 17, 23)
+    };
 
     public async Task RenderMarkdownAsync(string markdown)
     {
@@ -183,10 +202,10 @@ public sealed class WebView2HostService : IDisposable
                     {
                         _isViewerReady = true;
                         core.PostWebMessageAsJson(JsonSerializer.Serialize(new { type = "SET_THEME", theme = _currentTheme }));
-                        if (!string.IsNullOrEmpty(_pendingMessageJson))
+                        while (_pendingMessages.Count > 0)
                         {
-                            core.PostWebMessageAsJson(_pendingMessageJson);
-                            _pendingMessageJson = null;
+                            var queued = _pendingMessages.Dequeue();
+                            core.PostWebMessageAsJson(queued);
                         }
                     }
                 }
@@ -216,7 +235,12 @@ public sealed class WebView2HostService : IDisposable
         var json = JsonSerializer.Serialize(payload);
         if (_webView?.CoreWebView2 is null || !_isViewerReady)
         {
-            _pendingMessageJson = json;
+            if (_pendingMessages.Count >= 16)
+            {
+                _pendingMessages.Dequeue();
+            }
+
+            _pendingMessages.Enqueue(json);
             return Task.CompletedTask;
         }
 

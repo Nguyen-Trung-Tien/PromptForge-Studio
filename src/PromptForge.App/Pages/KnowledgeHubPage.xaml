@@ -50,7 +50,7 @@
                     <TextBlock x:Name="ActivePackMetaText" FontFamily="{StaticResource AppMonoFont}" FontSize="12" Foreground="{ThemeResource AppTextMutedBrush}" TextWrapping="Wrap" />
                     <TextBox x:Name="SyncSourceBox" />
                     <StackPanel Orientation="Horizontal" Spacing="8">
-                        <Button x:Name="CheckUpdatesButton" Style="{StaticResource AccentButtonStyle}" Click="OnCheckUpdatesClicked" />
+                        <controls:AppButton x:Name="CheckUpdatesButton" Style="{StaticResource AccentButtonStyle}" Click="OnCheckUpdatesClicked" />
                         <Button x:Name="ImportZipButton" Click="OnImportLocalZipClicked" />
                     </StackPanel>
                     <TextBlock x:Name="LastSyncSummaryLabel" FontFamily="{StaticResource AppMonoFont}" FontSize="12" Foreground="{ThemeResource AppSuccessBrush}" TextWrapping="Wrap" />
@@ -64,6 +64,13 @@
                         <RowDefinition Height="*" />
                     </Grid.RowDefinitions>
                     <TextBlock x:Name="PackHistoryHeaderText" Grid.Row="0" FontSize="14" FontWeight="SemiBold" Foreground="{ThemeResource AppTextPrimaryBrush}" />
+                    <TextBlock
+                        x:Name="PackHistoryEmptyText"
+                        Grid.Row="1"
+                        HorizontalAlignment="Center"
+                        VerticalAlignment="Center"
+                        Foreground="{ThemeResource AppTextMutedBrush}"
+                        Visibility="Collapsed" />
                     <controls:VirtualizedListPane x:Name="PackHistoryListView" Grid.Row="1" />
                 </Grid>
             </Border>
@@ -78,12 +85,15 @@
 
             <StackPanel Grid.Row="0" Orientation="Horizontal" Spacing="8">
                 <ComboBox x:Name="RadarFilterCombo" MinWidth="150" SelectionChanged="OnRadarFilterChanged" />
-                <Button x:Name="RadarRefreshButton" Style="{StaticResource AccentButtonStyle}" Click="OnForceRefreshRadarClicked" />
+                <controls:AppButton x:Name="RadarRefreshButton" Style="{StaticResource AccentButtonStyle}" Click="OnForceRefreshRadarClicked" />
                 <controls:StatusBadge x:Name="RadarTtlBadge" Tone="Info" />
             </StackPanel>
 
             <Border Grid.Row="1" Background="{ThemeResource AppSurface1Brush}" BorderBrush="{ThemeResource AppBorderBrush}" BorderThickness="1" CornerRadius="8" Padding="12">
                 <Grid>
+                    <StackPanel x:Name="RadarEmptyPanel" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="8" Visibility="Collapsed">
+                        <TextBlock x:Name="RadarEmptyText" Foreground="{ThemeResource AppTextMutedBrush}" />
+                    </StackPanel>
                     <StackPanel x:Name="RadarFilteredEmptyPanel" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="8" Visibility="Collapsed">
                         <TextBlock x:Name="RadarFilteredEmptyText" Foreground="{ThemeResource AppTextMutedBrush}" />
                         <Button x:Name="RadarResetFilterBtn" Click="OnRadarResetFilterClicked" HorizontalAlignment="Center" />

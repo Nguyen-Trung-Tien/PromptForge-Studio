@@ -52,7 +52,7 @@ public sealed partial class SettingsDiagnosticsPage : Page
         base.OnNavigatedFrom(e);
         _loc.LanguageChanged -= OnLanguageChanged;
         _vm.PropertyChanged -= OnViewModelPropertyChanged;
-        LogsListView.Items.Clear();
+        LogsListHost.Children.Clear();
         BackupsListHost.Children.Clear();
         _vm.Deactivate();
     }
@@ -71,10 +71,10 @@ public sealed partial class SettingsDiagnosticsPage : Page
     {
         SettingsTitleText.Text = _loc.GetString("Settings_Title");
         VaultSectionTitle.Text = _loc.GetString("Settings_VaultSection");
-        OpenAiLabel.Text = "OpenAI API Key";
-        GeminiLabel.Text = "Gemini API Key";
-        GitHubLabel.Text = "GitHub Token";
-        OllamaLabel.Text = "Ollama / Local";
+        OpenAiLabel.Text = _loc.GetString("Settings_LabelOpenAi");
+        GeminiLabel.Text = _loc.GetString("Settings_LabelGemini");
+        GitHubLabel.Text = _loc.GetString("Settings_LabelGitHub");
+        OllamaLabel.Text = _loc.GetString("Settings_LabelOllama");
 
         var saveKey = _loc.GetString("Settings_SaveKey");
         var clearKey = _loc.GetString("Settings_ClearKey");
@@ -93,10 +93,14 @@ public sealed partial class SettingsDiagnosticsPage : Page
         RegistryThemeTitle.Text = _loc.GetString("Settings_RegistryThemeSection");
         SavePrefsButton.Content = _loc.GetString("Action_Save");
         BackupsSectionTitle.Text = _loc.GetString("Settings_BackupsSection");
+        BackupsEmptyText.Text = _loc.GetString("Settings_EmptyBackups");
         CreateBackupBtn.Content = _loc.GetString("Settings_CreateBackup");
         OpenBackupFolderBtn.Content = _loc.GetString("Settings_OpenBackupFolder");
         DiagnosticsSectionTitle.Text = _loc.GetString("Settings_DiagnosticsSection");
         ExportBundleBtn.Content = _loc.GetString("Settings_ExportBundle");
+        LogsEmptyText.Text = _loc.GetString("Settings_EmptyLogs");
+        LogsFilteredEmptyText.Text = _loc.GetString("Projects_FilteredEmptyTitle");
+        LogsResetFilterBtn.Content = _loc.GetString("Action_ResetFilters");
     }
 
     private void RenderAll()
@@ -137,6 +141,7 @@ public sealed partial class SettingsDiagnosticsPage : Page
             _suppressSelection = false;
         }
 
+        BackupsEmptyText.Visibility = _vm.IsBackupsEmpty ? Visibility.Visible : Visibility.Collapsed;
         BackupsListHost.Children.Clear();
         foreach (var b in _vm.Backups)
         {
@@ -149,8 +154,10 @@ public sealed partial class SettingsDiagnosticsPage : Page
             });
         }
 
-        LogsListView.Items.Clear();
-        foreach (var log in _vm.FilteredLogs)
+        LogsEmptyText.Visibility = _vm.IsLogsEmpty ? Visibility.Visible : Visibility.Collapsed;
+        LogsFilteredEmptyPanel.Visibility = !_vm.IsLogsEmpty && _vm.IsLogsFilteredEmpty ? Visibility.Visible : Visibility.Collapsed;
+        LogsListHost.Children.Clear();
+        foreach (var log in _vm.FilteredLogs.Take(60))
         {
             var captured = log;
             var row = new Grid { ColumnSpacing = 8, Padding = new Thickness(2) };
@@ -179,7 +186,7 @@ public sealed partial class SettingsDiagnosticsPage : Page
                 row.Children.Add(copyBtn);
             }
 
-            LogsListView.Items.Add(row);
+            LogsListHost.Children.Add(row);
         }
     }
 
@@ -247,6 +254,11 @@ public sealed partial class SettingsDiagnosticsPage : Page
             _vm.ApplyLogFilter(lvl);
             RenderAll();
         }
+    }
+
+    private void OnLogsResetFilterClicked(object sender, RoutedEventArgs e)
+    {
+        LogLevelCombo.SelectedIndex = 0;
     }
 
     private async void OnExportBundleClicked(object sender, RoutedEventArgs e)

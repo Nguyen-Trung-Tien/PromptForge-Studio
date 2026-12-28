@@ -37,6 +37,8 @@ public sealed partial class ProjectsPage : Page
 
         ScanProgressBanner.CancelRequested += (_, _) => _vm.CancelScan();
         ProjectsErrorPanel.RetryRequested += async (_, _) => await _vm.RefreshAsync();
+        LockNextPhaseCheck.Checked += (_, _) => _vm.LockNextPhaseReminder = true;
+        LockNextPhaseCheck.Unchecked += (_, _) => _vm.LockNextPhaseReminder = false;
     }
 
     protected override async void OnNavigatedTo(NavigationEventArgs e)
@@ -91,11 +93,12 @@ public sealed partial class ProjectsPage : Page
         ScanResultHeaderText.Text = _loc.GetString("Projects_ScanResultHeader");
         ApplyScanButton.Content = _loc.GetString("Projects_ApplyScanResult");
 
+        var prevSortIdx = SortCombo.SelectedIndex;
         SortCombo.Items.Clear();
         SortCombo.Items.Add(_loc.GetString("Projects_SortNewest"));
         SortCombo.Items.Add(_loc.GetString("Projects_SortNameAsc"));
         SortCombo.Items.Add(_loc.GetString("Projects_SortNameDesc"));
-        SortCombo.SelectedIndex = 0;
+        SortCombo.SelectedIndex = prevSortIdx >= 0 && prevSortIdx < SortCombo.Items.Count ? prevSortIdx : 0;
     }
 
     private void RenderAll()
@@ -242,14 +245,19 @@ public sealed partial class ProjectsPage : Page
         // DoD Checklist
         DodProgressBar.Value = _vm.PhaseCompletionPercent;
         DodPercentText.Text = $"{_vm.PhaseCompletionPercent:F0}%";
+        LockNextPhaseCheck.IsChecked = _vm.LockNextPhaseReminder;
         DodChecklistHost.Children.Clear();
-        foreach (var item in _vm.ChecklistItems)
+        for (var idx = 0; idx < _vm.ChecklistItems.Count; idx++)
         {
-            var captured = item;
+            var captured = _vm.ChecklistItems[idx];
+            var prevIncomplete = _vm.LockNextPhaseReminder &&
+                                 idx > 0 &&
+                                 !_vm.ChecklistItems[idx - 1].IsCompleted;
             var cb = new CheckBox
             {
                 Content = $"[{captured.PhaseKey.ToUpperInvariant()}] {captured.Title}",
-                IsChecked = captured.IsCompleted
+                IsChecked = captured.IsCompleted,
+                IsEnabled = !prevIncomplete || captured.IsCompleted
             };
             cb.Checked += async (_, _) => await _vm.ToggleChecklistItemAsync(captured.Id, true);
             cb.Unchecked += async (_, _) => await _vm.ToggleChecklistItemAsync(captured.Id, false);

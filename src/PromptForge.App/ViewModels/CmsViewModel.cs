@@ -25,12 +25,14 @@ public sealed partial class CmsViewModel : ObservableObject, INavigationGuard, I
 
     private CancellationTokenSource? _pageCts;
     private CancellationTokenSource? _searchDebounceCts;
+    private long _searchSequenceId;
     private Action<Action> _dispatchToUi = static a => a();
     private string _activePackId = "pack_core_v1";
     private Dictionary<string, UserBlockOverride> _overrides = new(StringComparer.OrdinalIgnoreCase);
 
     [ObservableProperty] public partial bool IsLoading { get; set; } = true;
     [ObservableProperty] public partial bool IsFilteredEmpty { get; set; }
+    [ObservableProperty] public partial bool IsRulesEmpty { get; set; }
     [ObservableProperty] public partial AppError? FatalError { get; set; }
     [ObservableProperty] public partial bool HasUnsavedChanges { get; set; }
 
@@ -96,7 +98,8 @@ public sealed partial class CmsViewModel : ObservableObject, INavigationGuard, I
         if (choice == DirtyLeaveChoice.Stay) return false;
         if (choice == DirtyLeaveChoice.SaveAndLeave)
         {
-            await SaveSelectedBlockOverrideAsync();
+            var saved = await SaveSelectedBlockOverrideAsync();
+            if (!saved) return false;
         }
 
         HasUnsavedChanges = false;
@@ -177,15 +180,15 @@ public sealed partial class CmsViewModel : ObservableObject, INavigationGuard, I
         DetectedVariablesText = vars.Count == 0 ? "-" : string.Join(", ", vars.Select(v => $"{{{{{v}}}}}"));
     }
 
-    public async Task SaveSelectedBlockOverrideAsync()
+    public async Task<bool> SaveSelectedBlockOverrideAsync()
     {
-        if (SelectedHit is null) return;
+        if (SelectedHit is null) return false;
         var check = _templateValidator.Validate(EditorMarkdown, SelectedHit.Block.Slug);
         if (!check.IsSuccess)
         {
             TemplateValidationError = check.Error;
             FatalError = check.Error;
-            return;
+            return false;
         }
 
         var block = SelectedHit.Block;
@@ -200,13 +203,14 @@ public sealed partial class CmsViewModel : ObservableObject, INavigationGuard, I
         if (!res.IsSuccess)
         {
             FatalError = res.Error;
-            return;
+            return false;
         }
 
         _overrides[block.Id] = ovr;
         HasUnsavedChanges = false;
         _toast.Show(_loc.GetString("Cms_TabBlocks"), block.Slug, ToastSeverity.Success);
         await RunBlockSearchAsync(_pageCts?.Token ?? CancellationToken.None);
+        return true;
     }
 
     public async Task ResetSelectedBlockToBaseAsync()
@@ -323,16 +327,31 @@ public sealed partial class CmsViewModel : ObservableObject, INavigationGuard, I
 
     public async Task RunBlockSearchAsync(CancellationToken ct)
     {
-        var res = await _repo.SearchBlocksFtsAsync(_activePackId, SearchQuery, PlatformFilter, PhaseFilter, null, ct);
+        var seq = Interlocked.Increment(ref _searchSequenceId);
+        var query = SearchQuery;
+        var platform = PlatformFilter;
+        var phase = PhaseFilter;
+
+        var res = await _repo.SearchBlocksFtsAsync(_activePackId, query, platform, phase, null, ct);
+        if (seq != Volatile.Read(ref _searchSequenceId) || ct.IsCancellationRequested)
+        {
+            return;
+        }
+
         if (!res.IsSuccess || res.Value is null)
         {
-            _dispatchToUi(() => FatalError = res.Error);
+            _dispatchToUi(() =>
+            {
+                if (seq != Volatile.Read(ref _searchSequenceId)) return;
+                FatalError = res.Error;
+            });
             return;
         }
 
         var hits = res.Value;
         _dispatchToUi(() =>
         {
+            if (seq != Volatile.Read(ref _searchSequenceId)) return;
             BlockHits.Clear();
             foreach (var h in hits) BlockHits.Add(h);
             IsFilteredEmpty = BlockHits.Count == 0;
@@ -350,6 +369,7 @@ public sealed partial class CmsViewModel : ObservableObject, INavigationGuard, I
         {
             Rules.Clear();
             foreach (var r in res.Value) Rules.Add(r);
+            IsRulesEmpty = Rules.Count == 0;
             SelectedRule = Rules.FirstOrDefault();
         }
     }

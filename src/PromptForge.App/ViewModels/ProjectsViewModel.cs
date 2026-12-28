@@ -129,6 +129,7 @@ public sealed partial class ProjectsViewModel : ObservableObject, IActivatableVi
     {
         if (SelectedProject is null) return;
         SelectRun(run);
+        _appState.QueueSnapshotRestore(run);
         _toast.Show(_loc.GetString("Projects_SnapshotsHeader"), $"{_loc.GetString("Projects_RestoreSnapshot")}: {run.Id}", ToastSeverity.Success);
         OpenInStudio(SelectedProject);
     }
@@ -302,6 +303,11 @@ public sealed partial class ProjectsViewModel : ObservableObject, IActivatableVi
         {
             FatalError = res.Error;
             return;
+        }
+
+        if (string.Equals(_appState.ActiveProjectId, target.Id, StringComparison.Ordinal))
+        {
+            _appState.SetActiveProject(null, string.Empty);
         }
 
         await LoadProjectsAsync(_pageCts?.Token ?? CancellationToken.None);

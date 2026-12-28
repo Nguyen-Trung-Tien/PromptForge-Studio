@@ -109,7 +109,7 @@ public sealed class ExportBridgeService : IExportBridgeService
 
             if (!File.Exists(targetPath))
             {
-                diffs.Add(new ExportFileDiff(entry.RelativePath, ExportDiffKind.Add, null, newHash));
+                diffs.Add(new ExportFileDiff(entry.RelativePath, ExportDiffKind.Add, null, newHash, entry.Content));
             }
             else
             {
@@ -118,7 +118,7 @@ public sealed class ExportBridgeService : IExportBridgeService
                 var kind = string.Equals(existingHash, newHash, StringComparison.OrdinalIgnoreCase)
                     ? ExportDiffKind.Unchanged
                     : ExportDiffKind.Modify;
-                diffs.Add(new ExportFileDiff(entry.RelativePath, kind, existingHash, newHash));
+                diffs.Add(new ExportFileDiff(entry.RelativePath, kind, existingHash, newHash, entry.Content));
             }
         }
 

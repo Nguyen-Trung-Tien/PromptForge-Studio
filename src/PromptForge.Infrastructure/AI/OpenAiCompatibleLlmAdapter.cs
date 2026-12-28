@@ -108,11 +108,15 @@ public sealed class OpenAiCompatibleLlmAdapter : ILlmProviderPort
 
             var rawBody = await resp.Content.ReadAsStringAsync(ct).ConfigureAwait(false);
             using var doc = JsonDocument.Parse(rawBody);
-            var content = doc.RootElement
-                .GetProperty("choices")[0]
-                .GetProperty("message")
-                .GetProperty("content")
-                .GetString();
+            string? content = null;
+            if (doc.RootElement.TryGetProperty("choices", out var choices) &&
+                choices.ValueKind == JsonValueKind.Array &&
+                choices.GetArrayLength() > 0 &&
+                choices[0].TryGetProperty("message", out var messageEl) &&
+                messageEl.TryGetProperty("content", out var contentEl))
+            {
+                content = contentEl.GetString();
+            }
 
             if (string.IsNullOrWhiteSpace(content))
             {

@@ -18,6 +18,7 @@ public sealed partial class CmsPage : Page
 
     private int _activeTab;
     private bool _suppressEditorChanged;
+    private bool _suppressBlockSelection;
 
     public CmsViewModel ViewModel => _vm;
 
@@ -79,7 +80,31 @@ public sealed partial class CmsPage : Page
         });
 
     private void OnViewModelPropertyChanged(object? sender, PropertyChangedEventArgs e) =>
-        DispatcherQueue.TryEnqueue(RenderAll);
+        DispatcherQueue.TryEnqueue(() =>
+        {
+            if (e.PropertyName is nameof(CmsViewModel.EditorMarkdown)
+                or nameof(CmsViewModel.DetectedVariablesText)
+                or nameof(CmsViewModel.TemplateValidationError)
+                or nameof(CmsViewModel.HasUnsavedChanges))
+            {
+                RenderEditorStatusOnly();
+                return;
+            }
+
+            RenderAll();
+        });
+
+    private void RenderEditorStatusOnly()
+    {
+        DetectedVarsValue.Text = _vm.DetectedVariablesText;
+        SaveOverrideButton.IsEnabled = _vm.TemplateValidationError is null;
+        TemplateValidationBar.IsOpen = _vm.TemplateValidationError is not null;
+        if (_vm.TemplateValidationError is not null)
+        {
+            TemplateValidationBar.Title = _vm.TemplateValidationError.Code;
+            TemplateValidationBar.Message = _loc.GetErrorMessage(_vm.TemplateValidationError);
+        }
+    }
 
     private void ApplyLocalizedLabels()
     {
@@ -95,6 +120,7 @@ public sealed partial class CmsPage : Page
         RunSimButton.Content = _loc.GetString("Cms_RunSimulation");
         BlocksFilteredEmptyText.Text = _loc.GetString("Cms_EmptyFilteredTitle");
         BlocksResetFilterBtn.Content = _loc.GetString("Action_ResetFilters");
+        RulesEmptyText.Text = _loc.GetString("Cms_EmptyRules");
     }
 
     private void RenderAll()
@@ -131,7 +157,7 @@ public sealed partial class CmsPage : Page
 
             var badge = new StatusBadge
             {
-                Text = hit.IsOverridden ? "Override" : "Base",
+                Text = hit.IsOverridden ? _loc.GetString("Cms_BadgeOverride") : _loc.GetString("Cms_BadgeBase"),
                 Tone = hit.IsOverridden ? BadgeTone.Warning : BadgeTone.Neutral
             };
             Grid.SetColumn(badge, 1);
@@ -188,6 +214,8 @@ public sealed partial class CmsPage : Page
         }
 
         // Rules list
+        RulesEmptyText.Visibility = _vm.IsRulesEmpty ? Visibility.Visible : Visibility.Collapsed;
+        RulesListView.Visibility = _vm.IsRulesEmpty ? Visibility.Collapsed : Visibility.Visible;
         RulesListView.Items.Clear();
         foreach (var r in _vm.Rules)
         {
@@ -225,8 +253,20 @@ public sealed partial class CmsPage : Page
         }
     }
 
-    private void OnSelectTabBlocks(object sender, RoutedEventArgs e) { _activeTab = 0; RenderAll(); }
-    private void OnSelectTabRules(object sender, RoutedEventArgs e) { _activeTab = 1; RenderAll(); }
+    private async void OnSelectTabBlocks(object sender, RoutedEventArgs e)
+    {
+        if (_activeTab == 0) return;
+        _activeTab = 0;
+        RenderAll();
+    }
+
+    private async void OnSelectTabRules(object sender, RoutedEventArgs e)
+    {
+        if (_activeTab == 1) return;
+        if (!await _vm.CanLeaveAsync()) return;
+        _activeTab = 1;
+        RenderAll();
+    }
     private void OnFtsSearchChanged(object sender, TextChangedEventArgs e) => _vm.ScheduleFtsSearch(FtsSearchBox.Text);
 
     private async void OnBlockFilterChanged(object sender, SelectionChangedEventArgs e)
@@ -244,10 +284,30 @@ public sealed partial class CmsPage : Page
         await _vm.ResetFiltersAsync();
     }
 
-    private void OnBlockSelectionChanged(object sender, SelectionChangedEventArgs e)
+    private async void OnBlockSelectionChanged(object sender, SelectionChangedEventArgs e)
     {
+        if (_suppressBlockSelection) return;
         if (BlocksListView.SelectedItem is ListViewItem lvi && lvi.Tag is FtsBlockSearchHit hit)
         {
+            if (_vm.SelectedHit?.Block.Id == hit.Block.Id) return;
+            if (!await _vm.CanLeaveAsync())
+            {
+                _suppressBlockSelection = true;
+                try
+                {
+                    var prevItem = BlocksListView.Items
+                        .OfType<ListViewItem>()
+                        .FirstOrDefault(i => i.Tag is FtsBlockSearchHit h && h.Block.Id == _vm.SelectedHit?.Block.Id);
+                    BlocksListView.SelectedItem = prevItem;
+                }
+                finally
+                {
+                    _suppressBlockSelection = false;
+                }
+
+                return;
+            }
+
             _vm.SelectBlock(hit);
             RenderAll();
         }

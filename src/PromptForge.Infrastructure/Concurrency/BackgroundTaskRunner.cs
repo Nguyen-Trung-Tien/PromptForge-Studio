@@ -9,7 +9,12 @@ public sealed class BackgroundTaskRunner : IBackgroundTaskRunner
     private readonly SemaphoreSlim _networkGate;
     private readonly SemaphoreSlim _ioGate;
     private readonly ConcurrentDictionary<string, CancellationTokenSource> _activeTasks = new(StringComparer.Ordinal);
+    private readonly ConcurrentDictionary<string, BackgroundTaskState> _taskStates = new(StringComparer.Ordinal);
     private int _disposed;
+
+    public event EventHandler<IReadOnlyList<BackgroundTaskState>>? ActiveTasksChanged;
+
+    public IReadOnlyList<BackgroundTaskState> ActiveTasks => _taskStates.Values.ToList();
 
     public BackgroundTaskRunner(int maxNetworkConcurrency = 3, int maxIoConcurrency = 2)
     {
@@ -44,7 +49,16 @@ public sealed class BackgroundTaskRunner : IBackgroundTaskRunner
 
         var gate = category == BackgroundTaskCategory.Network ? _networkGate : _ioGate;
         var acquired = false;
-        var reporter = progress ?? new Progress<BackgroundTaskProgress>(_ => { });
+        var reporter = new ForwardingProgress(p =>
+        {
+            if (p.Status is BackgroundTaskStatus.Queued or BackgroundTaskStatus.Running)
+            {
+                _taskStates[taskId] = new BackgroundTaskState(taskId, category, p.Percent, p.CurrentStep, p.Status);
+                PublishState();
+            }
+
+            progress?.Report(p);
+        });
 
         try
         {
@@ -84,6 +98,8 @@ public sealed class BackgroundTaskRunner : IBackgroundTaskRunner
         finally
         {
             _activeTasks.TryRemove(taskId, out _);
+            _taskStates.TryRemove(taskId, out _);
+            PublishState();
             if (acquired)
             {
                 gate.Release();
@@ -109,15 +125,8 @@ public sealed class BackgroundTaskRunner : IBackgroundTaskRunner
         }
     }
 
-    public IReadOnlyCollection<string> GetActiveTaskIds() => _activeTasks.Keys.ToList();
-
-    public void Dispose()
+    public void CancelAll()
     {
-        if (Interlocked.Exchange(ref _disposed, 1) == 1)
-        {
-            return;
-        }
-
         foreach (var kv in _activeTasks)
         {
             try
@@ -129,9 +138,31 @@ public sealed class BackgroundTaskRunner : IBackgroundTaskRunner
                 // Already disposed by RunAsync finally
             }
         }
+    }
 
+    public IReadOnlyCollection<string> GetActiveTaskIds() => _activeTasks.Keys.ToList();
+
+    private void PublishState()
+    {
+        ActiveTasksChanged?.Invoke(this, _taskStates.Values.ToList());
+    }
+
+    public void Dispose()
+    {
+        if (Interlocked.Exchange(ref _disposed, 1) == 1)
+        {
+            return;
+        }
+
+        CancelAll();
         _activeTasks.Clear();
+        _taskStates.Clear();
         _networkGate.Dispose();
         _ioGate.Dispose();
+    }
+
+    private sealed class ForwardingProgress(Action<BackgroundTaskProgress> onReport) : IProgress<BackgroundTaskProgress>
+    {
+        public void Report(BackgroundTaskProgress value) => onReport(value);
     }
 }

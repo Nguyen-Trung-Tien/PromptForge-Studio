@@ -72,6 +72,8 @@ public sealed partial class KnowledgeHubPage : Page
 
         StagingDiffWebViewHost.Detach();
         _webViewAttached = false;
+        PackHistoryEmptyText.Visibility = _vm.IsPackHistoryEmpty ? Visibility.Visible : Visibility.Collapsed;
+        PackHistoryListView.Visibility = _vm.IsPackHistoryEmpty ? Visibility.Collapsed : Visibility.Visible;
         PackHistoryListView.Items.Clear();
         RadarListView.Items.Clear();
         StagingListView.Items.Clear();
@@ -94,11 +96,13 @@ public sealed partial class KnowledgeHubPage : Page
         TabSyncButton.Content = _loc.GetString("Hub_TabSync");
         TabRadarButton.Content = _loc.GetString("Hub_TabRadar");
         TabStagingButton.Content = _loc.GetString("Hub_TabStaging");
-        CheckUpdatesButton.Content = _loc.GetString("Hub_CheckUpdates");
+        CheckUpdatesButton.Label = _loc.GetString("Hub_CheckUpdates");
         ImportZipButton.Content = _loc.GetString("Hub_ImportLocalZip");
         PackHistoryHeaderText.Text = _loc.GetString("Hub_RollbackBtn");
-        RadarRefreshButton.Content = _loc.GetString("Hub_RadarForceRefresh");
+        PackHistoryEmptyText.Text = _loc.GetString("Hub_EmptyHistory");
+        RadarRefreshButton.Label = _loc.GetString("Hub_RadarForceRefresh");
         RadarTtlBadge.Text = "TTL 24h";
+        RadarEmptyText.Text = _loc.GetString("Hub_EmptyRadar");
         RadarResetFilterBtn.Content = _loc.GetString("Action_ResetFilters");
         RadarFilteredEmptyText.Text = _loc.GetString("Projects_FilteredEmptyTitle");
         AiDropHintText.Text = _loc.GetString("Hub_AiDropHint");
@@ -110,12 +114,13 @@ public sealed partial class KnowledgeHubPage : Page
         StagingEmptyDescText.Text = _loc.GetString("Hub_EmptyStagingDesc");
         OfflineModeBadge.Text = _loc.GetString("Hub_OfflineModeBadge");
 
+        var prevRadarIdx = RadarFilterCombo.SelectedIndex;
         RadarFilterCombo.Items.Clear();
         RadarFilterCombo.Items.Add(_loc.GetString("Hub_RadarFilterAll"));
         RadarFilterCombo.Items.Add(_loc.GetString("Hub_RadarFilterSafe"));
         RadarFilterCombo.Items.Add(_loc.GetString("Hub_RadarFilterEol"));
         RadarFilterCombo.Items.Add(_loc.GetString("Hub_RadarFilterCve"));
-        RadarFilterCombo.SelectedIndex = 0;
+        RadarFilterCombo.SelectedIndex = prevRadarIdx >= 0 && prevRadarIdx < RadarFilterCombo.Items.Count ? prevRadarIdx : 0;
     }
 
     private void RenderAll()
@@ -134,6 +139,9 @@ public sealed partial class KnowledgeHubPage : Page
         TabSyncButton.Style = _activeTab == 0 ? accent : null;
         TabRadarButton.Style = _activeTab == 1 ? accent : null;
         TabStagingButton.Style = _activeTab == 2 ? accent : null;
+
+        CheckUpdatesButton.IsLoading = _vm.IsBusy && _activeTab == 0;
+        RadarRefreshButton.IsLoading = _vm.IsBusy && _activeTab == 1;
 
         if (_vm.IsBusy)
         {
@@ -167,6 +175,8 @@ public sealed partial class KnowledgeHubPage : Page
 
         LastSyncSummaryLabel.Text = _vm.LastSyncSummaryText;
 
+        PackHistoryEmptyText.Visibility = _vm.IsPackHistoryEmpty ? Visibility.Visible : Visibility.Collapsed;
+        PackHistoryListView.Visibility = _vm.IsPackHistoryEmpty ? Visibility.Collapsed : Visibility.Visible;
         PackHistoryListView.Items.Clear();
         foreach (var h in _vm.PackHistory)
         {
@@ -190,8 +200,9 @@ public sealed partial class KnowledgeHubPage : Page
         }
 
         // Tab 2: Tech Radar
-        RadarFilteredEmptyPanel.Visibility = _vm.IsRadarFilteredEmpty ? Visibility.Visible : Visibility.Collapsed;
-        RadarListView.Visibility = _vm.IsRadarFilteredEmpty ? Visibility.Collapsed : Visibility.Visible;
+        RadarEmptyPanel.Visibility = _vm.IsRadarEmpty ? Visibility.Visible : Visibility.Collapsed;
+        RadarFilteredEmptyPanel.Visibility = !_vm.IsRadarEmpty && _vm.IsRadarFilteredEmpty ? Visibility.Visible : Visibility.Collapsed;
+        RadarListView.Visibility = _vm.IsRadarEmpty || _vm.IsRadarFilteredEmpty ? Visibility.Collapsed : Visibility.Visible;
         RadarListView.Items.Clear();
         foreach (var item in _vm.FilteredRadarItems)
         {
@@ -282,7 +293,13 @@ public sealed partial class KnowledgeHubPage : Page
     {
         if (!_webViewAttached || _vm.SelectedStagingItem is null) return;
         var (baseOld, incoming, userOvr) = _vm.ExtractThreeWayTexts(_vm.SelectedStagingItem);
-        await _webViewHost.RenderThreeWayAsync("Base Old", baseOld, "Incoming New", incoming, "User Override", userOvr);
+        await _webViewHost.RenderThreeWayAsync(
+            _loc.GetString("Diff_BaseOld"),
+            baseOld,
+            _loc.GetString("Diff_IncomingNew"),
+            incoming,
+            _loc.GetString("Diff_UserOverride"),
+            userOvr);
     }
 
     private async void OnSelectTabSync(object sender, RoutedEventArgs e) => await SwitchTabAsync(0);
@@ -402,6 +419,13 @@ public sealed partial class KnowledgeHubPage : Page
         if (XamlRoot is null || _vm.SelectedStagingItem is null) return;
         var (baseOld, incoming, userOvr) = _vm.ExtractThreeWayTexts(_vm.SelectedStagingItem);
         var merged = await _mergeDialog.ShowAsync(XamlRoot, _vm.SelectedStagingItem.TargetId ?? _vm.SelectedStagingItem.Id, baseOld, incoming, userOvr);
+        // Re-attach PooledWebViewHost back to Tab 3 after modal closes
+        if (_activeTab == 2)
+        {
+            _webViewAttached = await StagingDiffWebViewHost.AttachAsync(_webViewHost);
+            await RenderSelectedStagingDiffAsync();
+        }
+
         if (merged is not null)
         {
             await _vm.ApproveStagingAsync(_vm.SelectedStagingItem, merged);

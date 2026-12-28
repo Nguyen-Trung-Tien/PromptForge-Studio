@@ -1,5 +1,11 @@
+using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Media;
+using PromptForge.Domain.Entities;
+using PromptForge.Domain.Models;
+using Windows.UI;
+using Windows.UI.ViewManagement;
 
 namespace PromptForge.App.Services;
 
@@ -41,12 +47,84 @@ public sealed class ToastService
     }
 }
 
+/// <summary>
+/// Resolves SemanticTokens brushes for the active ElementTheme / HighContrast state
+/// rather than always reading Application.Current's default theme.
+/// </summary>
+public static class ThemeBrushResolver
+{
+    public static bool IsHighContrast()
+    {
+        try
+        {
+            return new AccessibilitySettings().HighContrast;
+        }
+        catch
+        {
+            return false;
+        }
+    }
+
+    public static bool TryGetBrush(FrameworkElement? element, string key, out Brush? brush)
+    {
+        var themeKey = IsHighContrast()
+            ? "HighContrast"
+            : (element?.ActualTheme == ElementTheme.Light ? "Light" : "Dark");
+
+        if (TryGetBrushForTheme(themeKey, key, out brush))
+        {
+            return true;
+        }
+
+        if (element is not null && element.Resources.TryGetValue(key, out var local) && local is Brush lb)
+        {
+            brush = lb;
+            return true;
+        }
+
+        if (Microsoft.UI.Xaml.Application.Current.Resources.TryGetValue(key, out var appRes) && appRes is Brush ab)
+        {
+            brush = ab;
+            return true;
+        }
+
+        brush = null;
+        return false;
+    }
+
+    public static bool TryGetBrushForTheme(string themeKey, string key, out Brush? brush)
+    {
+        foreach (var dict in Microsoft.UI.Xaml.Application.Current.Resources.MergedDictionaries)
+        {
+            if (dict.ThemeDictionaries.TryGetValue(themeKey, out var tdObj) &&
+                tdObj is ResourceDictionary td &&
+                td.TryGetValue(key, out var val) &&
+                val is Brush b)
+            {
+                brush = b;
+                return true;
+            }
+        }
+
+        brush = null;
+        return false;
+    }
+}
+
 public sealed class ThemeService
 {
     private readonly WebView2HostService _webViewHost;
     private FrameworkElement? _rootElement;
+    private AppWindowTitleBar? _titleBar;
 
     public string CurrentThemeMode { get; private set; } = "Dark";
+
+    public ElementTheme CurrentElementTheme => CurrentThemeMode switch
+    {
+        "Light" => ElementTheme.Light,
+        "System" => _rootElement?.ActualTheme ?? ElementTheme.Default,
+        _ => ElementTheme.Dark
+    };
 
     public event EventHandler<string>? ThemeChanged;
 
@@ -55,9 +133,16 @@ public sealed class ThemeService
         _webViewHost = webViewHost;
     }
 
-    public void AttachRoot(FrameworkElement rootElement)
+    public void AttachRoot(FrameworkElement rootElement, AppWindowTitleBar? titleBar = null)
     {
+        if (_rootElement is not null)
+        {
+            _rootElement.ActualThemeChanged -= OnRootActualThemeChanged;
+        }
+
         _rootElement = rootElement;
+        _titleBar = titleBar;
+        _rootElement.ActualThemeChanged += OnRootActualThemeChanged;
         ApplyTheme(CurrentThemeMode);
     }
 
@@ -82,9 +167,45 @@ public sealed class ThemeService
             _rootElement.RequestedTheme = requested;
         }
 
-        var isLight = _rootElement?.ActualTheme == ElementTheme.Light || requested == ElementTheme.Light;
-        _ = _webViewHost.SetThemeAsync(isLight ? "light" : "dark");
+        SyncEffectiveTheme();
         ThemeChanged?.Invoke(this, CurrentThemeMode);
+    }
+
+    private void OnRootActualThemeChanged(FrameworkElement sender, object args)
+    {
+        SyncEffectiveTheme();
+        ThemeChanged?.Invoke(this, CurrentThemeMode);
+    }
+
+    private void SyncEffectiveTheme()
+    {
+        var isHighContrast = ThemeBrushResolver.IsHighContrast();
+        var isLight = !isHighContrast &&
+                      (CurrentThemeMode == "Light" ||
+                       (CurrentThemeMode == "System" && _rootElement?.ActualTheme == ElementTheme.Light));
+
+        var webTheme = isHighContrast ? "high-contrast" : (isLight ? "light" : "dark");
+        _ = _webViewHost.SetThemeAsync(webTheme);
+
+        if (_titleBar is not null && AppWindowTitleBar.IsCustomizationSupported())
+        {
+            if (isLight)
+            {
+                _titleBar.ButtonForegroundColor = Color.FromArgb(255, 31, 35, 40);
+                _titleBar.ButtonHoverForegroundColor = Color.FromArgb(255, 31, 35, 40);
+                _titleBar.ButtonHoverBackgroundColor = Color.FromArgb(24, 0, 0, 0);
+                _titleBar.ButtonPressedBackgroundColor = Color.FromArgb(40, 0, 0, 0);
+                _titleBar.ButtonInactiveForegroundColor = Color.FromArgb(255, 89, 99, 110);
+            }
+            else
+            {
+                _titleBar.ButtonForegroundColor = Color.FromArgb(255, 230, 237, 243);
+                _titleBar.ButtonHoverForegroundColor = Color.FromArgb(255, 255, 255, 255);
+                _titleBar.ButtonHoverBackgroundColor = Color.FromArgb(28, 255, 255, 255);
+                _titleBar.ButtonPressedBackgroundColor = Color.FromArgb(48, 255, 255, 255);
+                _titleBar.ButtonInactiveForegroundColor = Color.FromArgb(255, 139, 148, 158);
+            }
+        }
     }
 }
 
@@ -93,6 +214,7 @@ public sealed class AppStateService
     public string? ActiveProjectId { get; set; }
     public string ActiveProjectName { get; set; } = string.Empty;
     public int PendingStagingCount { get; private set; }
+    public CompiledRunRecord? PendingRestoreRun { get; private set; }
 
     public event EventHandler<string>? NavigationRequested;
     public event EventHandler? ActiveProjectChanged;
@@ -103,6 +225,18 @@ public sealed class AppStateService
         ActiveProjectId = projectId;
         ActiveProjectName = projectName;
         ActiveProjectChanged?.Invoke(this, EventArgs.Empty);
+    }
+
+    public void QueueSnapshotRestore(CompiledRunRecord run)
+    {
+        PendingRestoreRun = run;
+    }
+
+    public CompiledRunRecord? ConsumePendingSnapshotRestore()
+    {
+        var run = PendingRestoreRun;
+        PendingRestoreRun = null;
+        return run;
     }
 
     public void UpdatePendingStagingCount(int count)

@@ -23,72 +23,80 @@ public sealed partial class CrossPhaseContractLinter : ICrossPhaseContractLinter
 
         var issues = new List<LintIssue>();
 
-        // 1. Scan every phase for unresolved {{...}} or [Điền...] / [TBD]
-        foreach (var phase in bundle.Phases)
+        try
         {
-            var lines = MarkdownNormalizer.NormalizeToLf(phase.MarkdownContent).Split('\n');
-            var inLiteralFence = false;
-
-            for (var i = 0; i < lines.Length; i++)
+            // 1. Scan every phase for unresolved {{...}} or [Điền...] / [TBD]
+            foreach (var phase in bundle.Phases)
             {
-                var line = lines[i];
-                var trimmed = line.TrimStart();
-                if (trimmed.StartsWith("```", StringComparison.Ordinal))
+                var lines = MarkdownNormalizer.NormalizeToLf(phase.MarkdownContent).Split('\n');
+                var inLiteralFence = false;
+
+                for (var i = 0; i < lines.Length; i++)
                 {
-                    if (!inLiteralFence && trimmed.Contains("literal", StringComparison.OrdinalIgnoreCase))
+                    var line = lines[i];
+                    var trimmed = line.TrimStart();
+                    if (trimmed.StartsWith("```", StringComparison.Ordinal))
                     {
-                        inLiteralFence = true;
-                        continue;
+                        if (!inLiteralFence && trimmed.Contains("literal", StringComparison.OrdinalIgnoreCase))
+                        {
+                            inLiteralFence = true;
+                            continue;
+                        }
+
+                        if (inLiteralFence)
+                        {
+                            inLiteralFence = false;
+                            continue;
+                        }
                     }
 
                     if (inLiteralFence)
                     {
-                        inLiteralFence = false;
                         continue;
                     }
-                }
 
-                if (inLiteralFence)
-                {
-                    continue;
-                }
+                    foreach (Match m in UnresolvedVarRegex().Matches(line))
+                    {
+                        issues.Add(new LintIssue(
+                            ErrorCodes.LintUnresolvedVar,
+                            LintSeverity.Error,
+                            phase.PhaseKey,
+                            i + 1,
+                            null,
+                            new Dictionary<string, string>
+                            {
+                                ["phaseKey"] = phase.PhaseKey,
+                                ["lineNumber"] = (i + 1).ToString(),
+                                ["variable"] = m.Value
+                            }));
+                    }
 
-                foreach (Match m in UnresolvedVarRegex().Matches(line))
-                {
-                    issues.Add(new LintIssue(
-                        ErrorCodes.LintUnresolvedVar,
-                        LintSeverity.Error,
-                        phase.PhaseKey,
-                        i + 1,
-                        null,
-                        new Dictionary<string, string>
-                        {
-                            ["phaseKey"] = phase.PhaseKey,
-                            ["lineNumber"] = (i + 1).ToString(),
-                            ["variable"] = m.Value
-                        }));
-                }
-
-                foreach (Match m in PlaceholderTodoRegex().Matches(line))
-                {
-                    issues.Add(new LintIssue(
-                        ErrorCodes.LintUnresolvedVar,
-                        LintSeverity.Error,
-                        phase.PhaseKey,
-                        i + 1,
-                        null,
-                        new Dictionary<string, string>
-                        {
-                            ["phaseKey"] = phase.PhaseKey,
-                            ["lineNumber"] = (i + 1).ToString(),
-                            ["variable"] = m.Value
-                        }));
+                    foreach (Match m in PlaceholderTodoRegex().Matches(line))
+                    {
+                        issues.Add(new LintIssue(
+                            ErrorCodes.LintUnresolvedVar,
+                            LintSeverity.Error,
+                            phase.PhaseKey,
+                            i + 1,
+                            null,
+                            new Dictionary<string, string>
+                            {
+                                ["phaseKey"] = phase.PhaseKey,
+                                ["lineNumber"] = (i + 1).ToString(),
+                                ["variable"] = m.Value
+                            }));
+                    }
                 }
             }
-        }
 
-        // 2. Cross-Phase Contract consistency checks against Phase 0 & ProjectConfig
-        CheckCrossPhaseConsistency(bundle, issues);
+            // 2. Cross-Phase Contract consistency checks against Phase 0 & ProjectConfig
+            CheckCrossPhaseConsistency(bundle, issues);
+        }
+        catch (RegexMatchTimeoutException ex)
+        {
+            return Result<LintReport, AppError>.Fail(
+                AppError.Create(ErrorCodes.InternalUnexpected, technicalDetail: $"Linter regex timed out: {ex.Message}"));
+        }
 
         var hasErrors = issues.Any(i => i.Severity == LintSeverity.Error);
         return Result<LintReport, AppError>.Ok(new LintReport(!hasErrors, issues));
@@ -112,13 +120,13 @@ public sealed partial class CrossPhaseContractLinter : ICrossPhaseContractLinter
             config.Platform.Equals("WEB_FULLSTACK", StringComparison.OrdinalIgnoreCase) ||
             !string.IsNullOrWhiteSpace(config.WebStack);
 
-        // Collect declared ERROR_CODES from config and Phase 0
+        // Collect declared ERROR_CODES from config and Phase 0 (including custom ERR_* codes)
         var declaredErrorCodes = new HashSet<string>(config.DeclaredErrorCodes, StringComparer.Ordinal);
         if (phase0 is not null)
         {
             foreach (Match m in UpperSnakeIdentifierRegex().Matches(phase0.MarkdownContent))
             {
-                if (ErrorCodes.All.Contains(m.Value, StringComparer.Ordinal))
+                if (ErrorCodes.All.Contains(m.Value, StringComparer.Ordinal) || LooksLikeErrorCode(m.Value))
                 {
                     declaredErrorCodes.Add(m.Value);
                 }
@@ -138,10 +146,12 @@ public sealed partial class CrossPhaseContractLinter : ICrossPhaseContractLinter
                 continue;
             }
 
+            var proseContent = StripFencedCodeBlocks(content);
+
             // Rule A: LOCAL_EMBEDDED desktop topology must not contradict with Docker/PostgreSQL/Client-Server mandates in Phases 1..N
             if (isDesktopLocalEmbedded && isDesktopNative)
             {
-                if (ContainsAny(content, "docker-compose", "postgresql", "client_server"))
+                if (ContainsAny(proseContent, "docker-compose", "postgresql", "client_server"))
                 {
                     issues.Add(new LintIssue(
                         ErrorCodes.LintCrossPhaseMismatch,
@@ -159,7 +169,7 @@ public sealed partial class CrossPhaseContractLinter : ICrossPhaseContractLinter
             }
 
             // Rule B: WEB_FULLSTACK must not reference WinUI 3 / Desktop Native specifics in Phases 1..N
-            if (isWebFullstack && !isDesktopNative && ContainsAny(content, "winui 3", "windowsappsdk", "dpapi"))
+            if (isWebFullstack && !isDesktopNative && ContainsAny(proseContent, "winui 3", "windowsappsdk", "dpapi"))
             {
                 issues.Add(new LintIssue(
                     ErrorCodes.LintCrossPhaseMismatch,
@@ -178,7 +188,7 @@ public sealed partial class CrossPhaseContractLinter : ICrossPhaseContractLinter
             // Rule C: DESKTOP_NATIVE with WinUI3 stack must not contradict with Next.js/NestJS in Phases 1..N
             if (isDesktopNative && !isWebFullstack &&
                 (config.DesktopStack ?? config.Stack).Contains("WINUI", StringComparison.OrdinalIgnoreCase) &&
-                ContainsAny(content, "next.js", "nestjs", "drizzle orm"))
+                ContainsAny(proseContent, "next.js", "nestjs", "drizzle orm"))
             {
                 issues.Add(new LintIssue(
                     ErrorCodes.LintCrossPhaseMismatch,
@@ -229,6 +239,27 @@ public sealed partial class CrossPhaseContractLinter : ICrossPhaseContractLinter
         token.StartsWith("AI_", StringComparison.Ordinal) ||
         token.StartsWith("IO_", StringComparison.Ordinal) ||
         token.StartsWith("DB_", StringComparison.Ordinal);
+
+    private static string StripFencedCodeBlocks(string content)
+    {
+        var lines = MarkdownNormalizer.NormalizeToLf(content).Split('\n');
+        var sb = new System.Text.StringBuilder(content.Length);
+        var inFence = false;
+        foreach (var line in lines)
+        {
+            if (line.TrimStart().StartsWith("```", StringComparison.Ordinal))
+            {
+                inFence = !inFence;
+                sb.Append('\n');
+                continue;
+            }
+
+            sb.Append(inFence ? string.Empty : line);
+            sb.Append('\n');
+        }
+
+        return sb.ToString();
+    }
 
     private static bool ContainsAny(string content, params string[] needles)
     {

@@ -22,40 +22,59 @@ public sealed class CommandPaletteDialog
     private readonly IKnowledgeRepository _repo;
     private readonly AppStateService _appState;
     private readonly ThemeService _themeService;
+    private readonly DialogService _dialogs;
+    private readonly IConfigService _configService;
 
     public CommandPaletteDialog(
         ILocalizationService loc,
         IKnowledgeRepository repo,
         AppStateService appState,
-        ThemeService themeService)
+        ThemeService themeService,
+        DialogService dialogs,
+        IConfigService configService)
     {
         _loc = loc;
         _repo = repo;
         _appState = appState;
         _themeService = themeService;
+        _dialogs = dialogs;
+        _configService = configService;
     }
 
     public async Task ShowAsync(XamlRoot xamlRoot, Func<Task>? exportDiagnosticsAction = null)
     {
+        var navCat = _loc.GetString("CmdPalette_Cat_Nav");
+        var actionCat = _loc.GetString("CmdPalette_Cat_Action");
+        var projectCat = _loc.GetString("CmdPalette_Cat_Project");
+        var blockCat = _loc.GetString("CmdPalette_Cat_Block");
+
         var allItems = new List<CommandPaletteItem>
         {
-            new("Nav", _loc.GetString("Nav_PromptStudio"), "Studio", () => _appState.RequestNavigate("studio")),
-            new("Nav", _loc.GetString("Nav_KnowledgeHub"), "3-Tier Sync / Radar / AI", () => _appState.RequestNavigate("hub")),
-            new("Nav", _loc.GetString("Nav_BlockRuleCms"), "FTS5 Blocks & DAG Rules", () => _appState.RequestNavigate("cms")),
-            new("Nav", _loc.GetString("Nav_Projects"), "Projects & DoD Tracker", () => _appState.RequestNavigate("projects")),
-            new("Nav", _loc.GetString("Nav_Settings"), "Vault & Diagnostics", () => _appState.RequestNavigate("settings")),
-            new("Action", _loc.GetString("CmdPalette_Action_ToggleTheme"), _themeService.CurrentThemeMode, () =>
-                _themeService.ApplyTheme(_themeService.CurrentThemeMode == "Dark" ? "Light" : "Dark")),
-            new("Action", _loc.GetString("CmdPalette_Action_ToggleLanguage"), _loc.CurrentLanguage, () =>
-                _loc.SetLanguage(_loc.CurrentLanguage == "vi-VN" ? "en-US" : "vi-VN"))
+            new(navCat, _loc.GetString("Nav_PromptStudio"), _loc.GetString("Studio_Title"), () => _appState.RequestNavigate("studio")),
+            new(navCat, _loc.GetString("Nav_KnowledgeHub"), _loc.GetString("Hub_Title"), () => _appState.RequestNavigate("hub")),
+            new(navCat, _loc.GetString("Nav_BlockRuleCms"), _loc.GetString("Cms_Title"), () => _appState.RequestNavigate("cms")),
+            new(navCat, _loc.GetString("Nav_Projects"), _loc.GetString("Projects_Title"), () => _appState.RequestNavigate("projects")),
+            new(navCat, _loc.GetString("Nav_Settings"), _loc.GetString("Settings_Title"), () => _appState.RequestNavigate("settings")),
+            new(actionCat, _loc.GetString("CmdPalette_Action_ToggleTheme"), _themeService.CurrentThemeMode, () =>
+            {
+                var nextTheme = _themeService.CurrentThemeMode == "Dark" ? "Light" : "Dark";
+                _themeService.ApplyTheme(nextTheme);
+                _ = PersistPreferenceAsync(theme: nextTheme);
+            }),
+            new(actionCat, _loc.GetString("CmdPalette_Action_ToggleLanguage"), _loc.CurrentLanguage, () =>
+            {
+                var nextLang = _loc.CurrentLanguage == "vi-VN" ? "en-US" : "vi-VN";
+                _loc.SetLanguage(nextLang);
+                _ = PersistPreferenceAsync(language: nextLang);
+            })
         };
 
         if (exportDiagnosticsAction is not null)
         {
             allItems.Add(new CommandPaletteItem(
-                "Action",
+                actionCat,
                 _loc.GetString("CmdPalette_Action_ExportDiagnostics"),
-                "Diagnostics",
+                _loc.GetString("Settings_DiagnosticsSection"),
                 () => _ = exportDiagnosticsAction()));
         }
 
@@ -67,7 +86,7 @@ public sealed class CommandPaletteDialog
             {
                 var proj = p;
                 allItems.Add(new CommandPaletteItem(
-                    "Project",
+                    projectCat,
                     proj.Name,
                     proj.LocalRepoPath ?? proj.Id,
                     () =>
@@ -165,7 +184,7 @@ public sealed class CommandPaletteDialog
                         foreach (var hit in ftsRes.Value.Take(8))
                         {
                             filtered.Add(new CommandPaletteItem(
-                                "Block",
+                                blockCat,
                                 hit.Block.Title,
                                 $"{hit.Block.Slug} • {hit.Block.PhaseKey}",
                                 () => _appState.RequestNavigate("cms")));
@@ -206,6 +225,27 @@ public sealed class CommandPaletteDialog
             }
         };
 
-        await dialog.ShowAsync();
+        await _dialogs.ShowTrackedDialogAsync(dialog);
+    }
+
+    private async Task PersistPreferenceAsync(string? theme = null, string? language = null)
+    {
+        try
+        {
+            var cfgRes = await _configService.LoadAsync();
+            if (cfgRes.IsSuccess && cfgRes.Value is not null)
+            {
+                var updated = cfgRes.Value.Config with
+                {
+                    ThemeMode = theme ?? cfgRes.Value.Config.ThemeMode,
+                    Language = language ?? cfgRes.Value.Config.Language
+                };
+                await _configService.SaveAsync(updated);
+            }
+        }
+        catch
+        {
+            // Non-fatal preference persistence
+        }
     }
 }

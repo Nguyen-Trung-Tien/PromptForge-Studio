@@ -210,10 +210,15 @@ public sealed partial class PromptStudioPage : Page
                 BorderThickness = new Thickness(1),
                 Padding = new Thickness(12)
             };
-            if (Microsoft.UI.Xaml.Application.Current.Resources.TryGetValue("AppSurface2Brush", out var bg) && bg is Microsoft.UI.Xaml.Media.Brush bgb)
-                stepCard.Background = bgb;
-            if (Microsoft.UI.Xaml.Application.Current.Resources.TryGetValue("AppBorderBrush", out var brd) && brd is Microsoft.UI.Xaml.Media.Brush brdb)
-                stepCard.BorderBrush = brdb;
+            void ApplyCardTheme(Border card)
+            {
+                if (ThemeBrushResolver.TryGetBrush(this, "AppSurface2Brush", out var bg) && bg is not null)
+                    card.Background = bg;
+                if (ThemeBrushResolver.TryGetBrush(this, "AppBorderBrush", out var brd) && brd is not null)
+                    card.BorderBrush = brd;
+            }
+            ApplyCardTheme(stepCard);
+            stepCard.ActualThemeChanged += (_, _) => ApplyCardTheme(stepCard);
 
             var stepStack = new StackPanel { Spacing = 10 };
             stepStack.Children.Add(new TextBlock

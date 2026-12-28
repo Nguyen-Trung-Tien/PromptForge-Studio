@@ -22,7 +22,7 @@ flowchart LR
 ## Phase 1: Foundation, Storage, Security & Quality Gates
 - **Mục tiêu:** Dựng khung 5-project `.NET 10 LTS` Clean/Hexagonal Solution, cấu hình bảo mật chuỗi cung ứng, SQLite WAL/FTS5 + Single-Writer Queue, DPAPI Secret Vault và cổng `verify`.
 - **Hạng mục chính:**
-  - Khởi tạo `PromptForge.sln` (`Domain`, `Application`, `Infrastructure`, `App`, `Tests`), `Directory.Build.props` (`Nullable=enable`, `TreatWarningsAsErrors=true`, `NuGetAudit`), `Directory.Packages.props`.
+  - Khởi tạo `PromptForgeStudio.slnx` (`Domain`, `Application`, `Infrastructure`, `App`, `Tests`), `Directory.Build.props` (`Nullable=enable`, `TreatWarningsAsErrors=true`, `NuGetAudit`), `Directory.Packages.props`.
   - Triển khai `Result<T, AppError>`, `ErrorCodes`, `ISqliteWriteQueue` (`Channel<T>`), `0001_initial_schema.sql` (10 bảng + `prompt_blocks_fts` + triggers), `BackupRetentionManager` (max 5 bản), Idempotent Seed (Web Fullstack + Desktop Native).
   - Triển khai `WindowsDpapiSecretStore` (`ISecretStorePort`), `FileSystemGuard`, `LocalSettingsStore` (có `schemaVersion` + corrupt recovery), `NetArchTest` khóa biên giới `Domain`.
 - **Definition of Done (DoD):**
@@ -37,7 +37,7 @@ flowchart LR
 - **Hạng mục chính:**
   - `ConfigUpcasterPipeline` (`v1 -> vN`) và `LocalRepoScanner` (Read-only qua `FileSystemGuard`).
   - `JsonAstEvaluator` (`all`/`any`/`not`, `eq`, `neq`, `in`, `contains`, `exists`, `semver_lt`), `GraphValidator` (`RULE_CYCLE_DETECTED`), `RuleEngineService` (Topological Sort + Fail-fast `RULE_CONFLICT_AMBIGUOUS`), `DryRunSimulator`.
-  - `PromptCompilerService` (2-Layer Base/Override, cấm `if/else` -> `TEMPLATE_LOGIC_FORBIDDEN`), `CrossPhaseContractLinter` (`LINT_UNRESOLVED_VAR`, `LINT_CROSS_PHASE_MISMATCH`), `OfflineTokenCounterService` (`Microsoft.ML.Tokenizers` `o200k_base`/`cl100k_base`).
+  - `PromptCompilerService` (2-Layer Base/Override, cấm `if/else` -> `TEMPLATE_LOGIC_FORBIDDEN`), `CrossPhaseContractLinter` (`LINT_UNRESOLVED_VAR`, `LINT_CROSS_PHASE_MISMATCH`), `TiktokenCounterService` (`Microsoft.ML.Tokenizers` `o200k_base`/`cl100k_base`).
 - **Definition of Done (DoD):**
   - Benchmark biên dịch 5 Phases + Linter + Tokenize đạt `< 50ms` (P95) ở chế độ 100% offline.
   - 100% test coverage cho các ca lỗi `RULE_CYCLE_DETECTED`, `RULE_CONFLICT_AMBIGUOUS`, `TEMPLATE_LOGIC_FORBIDDEN`, `LINT_CROSS_PHASE_MISMATCH`, và độ chính xác token tiếng Việt có dấu.
@@ -54,7 +54,7 @@ flowchart LR
   - `DiagnosticBundleService` (log scrubbing + `.zip` export).
 - **Definition of Done (DoD):**
   - Kiểm thử mô phỏng Prompt Injection bị chặn ở cả Lớp 1 và Lớp 3; 0 bản ghi nào ghi thẳng vào DB chính nếu chưa duyệt Staging.
-  - Kiểm thử `DiagnosticLogScrubber` xác nhận 0 rò rỉ API key, token hay username trong `.zip`.
+  - Kiểm thử `DiagnosticBundleService` & `SecretScrubbingEnricher` xác nhận 0 rò rỉ API key, token hay username trong `.zip`.
 
 ---
 

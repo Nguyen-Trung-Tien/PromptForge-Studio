@@ -241,7 +241,8 @@ public sealed class DeterministicRuleEngine
                 return cmp;
             }
 
-            return string.Compare(byId[a].Slug, byId[b].Slug, StringComparison.Ordinal);
+            cmp = string.Compare(byId[a].Slug, byId[b].Slug, StringComparison.Ordinal);
+            return cmp != 0 ? cmp : StringComparer.Ordinal.Compare(a, b);
         });
 
         var ready = new SortedSet<string>(comparer);

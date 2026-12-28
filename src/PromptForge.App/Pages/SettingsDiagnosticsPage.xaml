@@ -120,6 +120,7 @@
                                 <Button x:Name="OpenBackupFolderBtn" Click="OnOpenBackupFolderClicked" />
                             </StackPanel>
                         </Grid>
+                        <TextBlock x:Name="BackupsEmptyText" Foreground="{ThemeResource AppTextMutedBrush}" Visibility="Collapsed" />
                         <StackPanel x:Name="BackupsListHost" Spacing="4" />
                     </StackPanel>
                 </Border>
@@ -139,7 +140,13 @@
                             </StackPanel>
                         </Grid>
 
-                        <controls:VirtualizedListPane x:Name="LogsListView" Height="220" />
+                        <TextBlock x:Name="LogsEmptyText" Foreground="{ThemeResource AppTextMutedBrush}" Visibility="Collapsed" />
+                        <StackPanel x:Name="LogsFilteredEmptyPanel" Orientation="Horizontal" Spacing="8" Visibility="Collapsed">
+                            <TextBlock x:Name="LogsFilteredEmptyText" Foreground="{ThemeResource AppTextMutedBrush}" VerticalAlignment="Center" />
+                            <Button x:Name="LogsResetFilterBtn" Click="OnLogsResetFilterClicked" />
+                        </StackPanel>
+                        <!-- Non-scrolling host inside outer ScrollViewer (0 nested double-scroll) -->
+                        <StackPanel x:Name="LogsListHost" Spacing="4" />
                     </StackPanel>
                 </Border>
             </StackPanel>

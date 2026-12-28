@@ -237,7 +237,8 @@ public sealed record ExportFileDiff(
     string RelativePath,
     ExportDiffKind Kind,
     string? ExistingSha256,
-    string NewSha256);
+    string NewSha256,
+    string? NewContent = null);
 
 public sealed record ExportDiffPreview(
     string RepoRootPath,
@@ -307,8 +308,19 @@ public sealed record BackgroundTaskProgress(
     string CurrentStep,
     BackgroundTaskStatus Status);
 
+public sealed record BackgroundTaskState(
+    string TaskId,
+    BackgroundTaskCategory Category,
+    int Percent,
+    string CurrentStep,
+    BackgroundTaskStatus Status);
+
 public interface IBackgroundTaskRunner : IDisposable
 {
+    event EventHandler<IReadOnlyList<BackgroundTaskState>>? ActiveTasksChanged;
+
+    IReadOnlyList<BackgroundTaskState> ActiveTasks { get; }
+
     Task<Result<T, AppError>> RunAsync<T>(
         string taskId,
         BackgroundTaskCategory category,
@@ -317,5 +329,6 @@ public interface IBackgroundTaskRunner : IDisposable
         CancellationToken externalCt = default);
 
     bool CancelTask(string taskId);
+    void CancelAll();
     IReadOnlyCollection<string> GetActiveTaskIds();
 }

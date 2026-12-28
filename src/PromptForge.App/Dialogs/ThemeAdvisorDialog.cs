@@ -1,5 +1,4 @@
 using System.Globalization;
-using Microsoft.UI;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
@@ -17,11 +16,13 @@ namespace PromptForge.App.Dialogs;
 public sealed class ThemeAdvisorDialog
 {
     private readonly ILocalizationService _loc;
+    private readonly DialogService _dialogs;
     private readonly IReadOnlyList<ThemePaletteSpec> _presets = ThemeContrastCalculator.GetDefaultPresets();
 
-    public ThemeAdvisorDialog(ILocalizationService loc)
+    public ThemeAdvisorDialog(ILocalizationService loc, DialogService dialogs)
     {
         _loc = loc;
+        _dialogs = dialogs;
     }
 
     public async Task<ThemePaletteSpec?> ShowAsync(XamlRoot xamlRoot)
@@ -119,7 +120,7 @@ public sealed class ThemeAdvisorDialog
             DefaultButton = ContentDialogButton.Primary
         };
 
-        var result = await dialog.ShowAsync();
+        var result = await _dialogs.ShowTrackedDialogAsync(dialog);
         return result == ContentDialogResult.Primary ? selected : null;
     }
 
@@ -166,7 +167,9 @@ public sealed class ThemeAdvisorDialog
                             Text = accentHex,
                             FontFamily = new FontFamily("Cascadia Code"),
                             FontSize = 11,
-                            Foreground = new SolidColorBrush(Colors.White)
+                            Foreground = ThemeBrushResolver.TryGetBrushForTheme("Dark", "AppTextOnAccentBrush", out var onAccent) && onAccent is not null
+                                ? onAccent
+                                : BrushFromHex("#FFFFFF")
                         }
                     }
                 }

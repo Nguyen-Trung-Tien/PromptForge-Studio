@@ -60,6 +60,7 @@ public sealed class ProgressBanner : UserControl
         Content = _border;
 
         Loaded += (_, _) => ApplyTheme();
+        ActualThemeChanged += (_, _) => ApplyTheme();
     }
 
     public void Show(string message, int? percent, string cancelLabel)
@@ -87,10 +88,10 @@ public sealed class ProgressBanner : UserControl
 
     private void ApplyTheme()
     {
-        if (Microsoft.UI.Xaml.Application.Current.Resources.TryGetValue("AppSurface1Brush", out var bg) && bg is Brush b)
-            _border.Background = b;
-        if (Microsoft.UI.Xaml.Application.Current.Resources.TryGetValue("AppInfoBrush", out var brd) && brd is Brush bb)
-            _border.BorderBrush = bb;
+        if (ThemeBrushResolver.TryGetBrush(this, "AppSurface1Brush", out var bg) && bg is not null)
+            _border.Background = bg;
+        if (ThemeBrushResolver.TryGetBrush(this, "AppInfoBrush", out var brd) && brd is not null)
+            _border.BorderBrush = brd;
     }
 }
 
@@ -150,6 +151,7 @@ public sealed class ErrorStatePanel : UserControl
         Content = _border;
 
         Loaded += (_, _) => ApplyTheme();
+        ActualThemeChanged += (_, _) => ApplyTheme();
     }
 
     public void ShowError(AppError error, ILocalizationService loc)
@@ -171,22 +173,24 @@ public sealed class ErrorStatePanel : UserControl
 
     private void ApplyTheme()
     {
-        if (Microsoft.UI.Xaml.Application.Current.Resources.TryGetValue("AppDangerSubtleBrush", out var bg) && bg is Brush b)
-            _border.Background = b;
-        if (Microsoft.UI.Xaml.Application.Current.Resources.TryGetValue("AppDangerBrush", out var brd) && brd is Brush bb)
+        if (ThemeBrushResolver.TryGetBrush(this, "AppDangerSubtleBrush", out var bg) && bg is not null)
+            _border.Background = bg;
+        if (ThemeBrushResolver.TryGetBrush(this, "AppDangerBrush", out var brd) && brd is not null)
         {
-            _border.BorderBrush = bb;
-            _codeBlock.Foreground = bb;
+            _border.BorderBrush = brd;
+            _codeBlock.Foreground = brd;
         }
     }
 }
 
 /// <summary>
-/// Floating toast notification host bound to ToastService.
+/// Floating toast notification host bound to ToastService (max 3 visible, deduplicated).
 /// </summary>
 public sealed class ToastHost : StackPanel
 {
+    private const int MaxVisibleToasts = 3;
     private ToastService? _service;
+    private readonly Dictionary<string, DateTimeOffset> _recentKeys = new(StringComparer.Ordinal);
 
     public ToastHost()
     {
@@ -221,12 +225,27 @@ public sealed class ToastHost : StackPanel
     {
         DispatcherQueue.TryEnqueue(() =>
         {
+            var dedupKey = $"{toast.Severity}:{toast.Title}:{toast.Message}";
+            var now = DateTimeOffset.UtcNow;
+            if (_recentKeys.TryGetValue(dedupKey, out var lastSeen) && (now - lastSeen) < TimeSpan.FromSeconds(2))
+            {
+                return;
+            }
+
+            _recentKeys[dedupKey] = now;
+            while (Children.Count >= MaxVisibleToasts)
+            {
+                Children.RemoveAt(0);
+            }
+
             var bar = new InfoBar
             {
                 Title = toast.Title,
                 Message = toast.Message,
                 IsOpen = true,
                 IsClosable = true,
+                CornerRadius = new CornerRadius(8),
+                BorderThickness = new Thickness(1),
                 Severity = toast.Severity switch
                 {
                     ToastSeverity.Success => InfoBarSeverity.Success,
@@ -235,6 +254,11 @@ public sealed class ToastHost : StackPanel
                     _ => InfoBarSeverity.Informational
                 }
             };
+
+            if (ThemeBrushResolver.TryGetBrush(this, "AppBorderBrush", out var borderBrush) && borderBrush is not null)
+            {
+                bar.BorderBrush = borderBrush;
+            }
 
             if (!string.IsNullOrWhiteSpace(toast.ActionLabel) && toast.ActionCallback is not null)
             {

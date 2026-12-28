@@ -81,7 +81,6 @@
                         <Button x:Name="ThemeAdvisorButton" Click="OnOpenThemeAdvisorClicked" />
                         <Button x:Name="ScanRepoButton" Click="OnScanRepoClicked" />
                     </StackPanel>
-                    <controls:ProgressBanner x:Name="StudioProgressBanner" />
                     <controls:ErrorStatePanel x:Name="StudioErrorPanel" />
                 </StackPanel>
 

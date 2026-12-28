@@ -42,7 +42,9 @@ public sealed partial class SettingsDiagnosticsViewModel : ObservableObject, IAc
     [ObservableProperty] public partial string SelectedTheme { get; set; } = "Dark";
     [ObservableProperty] public partial string SelectedLanguage { get; set; } = "vi-VN";
     [ObservableProperty] public partial string LogLevelFilter { get; set; } = "ALL";
+    [ObservableProperty] public partial bool IsLogsEmpty { get; set; }
     [ObservableProperty] public partial bool IsLogsFilteredEmpty { get; set; }
+    [ObservableProperty] public partial bool IsBackupsEmpty { get; set; }
 
     public ObservableCollection<BackupRecord> Backups { get; } = [];
     public ObservableCollection<LogLineEntry> FilteredLogs { get; } = [];
@@ -224,6 +226,7 @@ public sealed partial class SettingsDiagnosticsViewModel : ObservableObject, IAc
         FilteredLogs.Clear();
         var matches = _allLogs.Where(l => level == "ALL" || l.Level.Equals(level, StringComparison.OrdinalIgnoreCase)).ToList();
         foreach (var m in matches) FilteredLogs.Add(m);
+        IsLogsEmpty = _allLogs.Count == 0;
         IsLogsFilteredEmpty = _allLogs.Count > 0 && FilteredLogs.Count == 0;
     }
 
@@ -269,6 +272,8 @@ public sealed partial class SettingsDiagnosticsViewModel : ObservableObject, IAc
         {
             foreach (var b in res.Value) Backups.Add(b);
         }
+
+        IsBackupsEmpty = Backups.Count == 0;
     }
 
     private void LoadRecentLogs()

@@ -39,7 +39,7 @@ public sealed class BackupRetentionManager : IBackupRetentionManager
 
             var safeReason = SanitizeReason(reason);
             var timestamp = DateTimeOffset.UtcNow.ToString("yyyyMMdd_HHmmss_fff");
-            var fileName = $"promptforge_v{safeReason}_{timestamp}.db";
+            var fileName = $"promptforge_{timestamp}_v{safeReason}.db";
             var destinationPath = Path.Combine(_paths.BackupsDirectory, fileName);
 
             await using var sourceConn = await _connectionFactory.OpenConnectionAsync(readOnly: false, ct)
@@ -88,8 +88,9 @@ public sealed class BackupRetentionManager : IBackupRetentionManager
 
         var records = new DirectoryInfo(_paths.BackupsDirectory)
             .GetFiles("promptforge_*.db")
-            .OrderByDescending(f => f.Name, StringComparer.Ordinal)
-            .Select(f => new BackupRecord(f.Name, f.FullName, f.Length, f.CreationTimeUtc))
+            .OrderByDescending(f => f.LastWriteTimeUtc)
+            .ThenByDescending(f => f.Name, StringComparer.Ordinal)
+            .Select(f => new BackupRecord(f.Name, f.FullName, f.Length, f.LastWriteTimeUtc))
             .ToList();
 
         return Task.FromResult(Result<IReadOnlyList<BackupRecord>, AppError>.Ok(records));
@@ -99,7 +100,8 @@ public sealed class BackupRetentionManager : IBackupRetentionManager
     {
         var files = new DirectoryInfo(_paths.BackupsDirectory)
             .GetFiles("promptforge_*.db")
-            .OrderByDescending(f => f.Name, StringComparer.Ordinal)
+            .OrderByDescending(f => f.LastWriteTimeUtc)
+            .ThenByDescending(f => f.Name, StringComparer.Ordinal)
             .ToList();
 
         if (files.Count <= MaxRetainedBackups)
