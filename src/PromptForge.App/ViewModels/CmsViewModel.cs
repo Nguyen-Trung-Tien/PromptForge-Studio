@@ -28,6 +28,7 @@ public sealed partial class CmsViewModel : ObservableObject, INavigationGuard, I
     private long _searchSequenceId;
     private Action<Action> _dispatchToUi = static a => a();
     private string _activePackId = "pack_core_v1";
+    private string _baselineEditorMarkdown = string.Empty;
     private Dictionary<string, UserBlockOverride> _overrides = new(StringComparer.OrdinalIgnoreCase);
 
     [ObservableProperty] public partial bool IsLoading { get; set; } = true;
@@ -145,6 +146,7 @@ public sealed partial class CmsViewModel : ObservableObject, INavigationGuard, I
 
         if (hit is null)
         {
+            _baselineEditorMarkdown = string.Empty;
             EditorMarkdown = string.Empty;
             DetectedVariablesText = string.Empty;
             return;
@@ -154,20 +156,26 @@ public sealed partial class CmsViewModel : ObservableObject, INavigationGuard, I
             ? ovr.OverrideContentMd
             : hit.Block.ContentMd;
 
+        _baselineEditorMarkdown = content;
         EditorMarkdown = content;
-        ValidateEditorContent(content, markDirty: false);
+        ValidateEditorContent(content, isDirty: false);
     }
 
     public void OnEditorTextChanged(string text)
     {
         EditorMarkdown = text;
-        ValidateEditorContent(text, markDirty: true);
+        var isDirty = SelectedHit is not null &&
+                      !string.Equals(NormalizeLineEndings(text), NormalizeLineEndings(_baselineEditorMarkdown), StringComparison.Ordinal);
+        ValidateEditorContent(text, isDirty);
     }
 
-    private void ValidateEditorContent(string content, bool markDirty)
+    private static string NormalizeLineEndings(string value) =>
+        value.Replace("\r\n", "\n", StringComparison.Ordinal).Replace("\r", "\n", StringComparison.Ordinal);
+
+    private void ValidateEditorContent(string content, bool isDirty)
     {
         if (SelectedHit is null) return;
-        if (markDirty) HasUnsavedChanges = true;
+        HasUnsavedChanges = isDirty;
 
         var check = _templateValidator.Validate(content, SelectedHit.Block.Slug);
         TemplateValidationError = check.IsSuccess ? null : check.Error;
@@ -207,6 +215,7 @@ public sealed partial class CmsViewModel : ObservableObject, INavigationGuard, I
         }
 
         _overrides[block.Id] = ovr;
+        _baselineEditorMarkdown = EditorMarkdown;
         HasUnsavedChanges = false;
         _toast.Show(_loc.GetString("Cms_TabBlocks"), block.Slug, ToastSeverity.Success);
         await RunBlockSearchAsync(_pageCts?.Token ?? CancellationToken.None);
@@ -232,9 +241,10 @@ public sealed partial class CmsViewModel : ObservableObject, INavigationGuard, I
         }
 
         _overrides.Remove(SelectedHit.Block.Id);
+        _baselineEditorMarkdown = SelectedHit.Block.ContentMd;
         HasUnsavedChanges = false;
         EditorMarkdown = SelectedHit.Block.ContentMd;
-        ValidateEditorContent(EditorMarkdown, markDirty: false);
+        ValidateEditorContent(EditorMarkdown, isDirty: false);
         await RunBlockSearchAsync(_pageCts?.Token ?? CancellationToken.None);
     }
 

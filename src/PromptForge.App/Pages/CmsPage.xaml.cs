@@ -194,7 +194,7 @@ public sealed partial class CmsPage : Page
             var b = _vm.SelectedHit.Block;
             BlockMetaTitleText.Text = $"{b.Title} ({b.Slug})";
             BlockMetaHashText.Text = $"v{b.Version} | SHA-256: {b.ContentHash[..Math.Min(16, b.ContentHash.Length)]}...";
-            if (BlockEditorBox.Text != _vm.EditorMarkdown)
+            if (!string.Equals(NormalizeLineEndings(BlockEditorBox.Text), NormalizeLineEndings(_vm.EditorMarkdown), StringComparison.Ordinal))
             {
                 _suppressEditorChanged = true;
                 BlockEditorBox.Text = _vm.EditorMarkdown;
@@ -312,6 +312,9 @@ public sealed partial class CmsPage : Page
             RenderAll();
         }
     }
+
+    private static string NormalizeLineEndings(string value) =>
+        value.Replace("\r\n", "\n", StringComparison.Ordinal).Replace("\r", "\n", StringComparison.Ordinal);
 
     private void OnBlockEditorTextChanged(object sender, TextChangedEventArgs e)
     {

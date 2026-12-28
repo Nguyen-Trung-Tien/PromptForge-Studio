@@ -299,10 +299,17 @@ public sealed partial class PromptStudioPage : Page
 
                     combo.SelectedIndex = selectedIdx;
                     var capturedKey = field.Key;
+                    var lastComboVal = visibleOpts.Count > 0 ? visibleOpts[selectedIdx].Value : string.Empty;
                     combo.SelectionChanged += (_, _) =>
                     {
                         if (combo.SelectedItem is ComboBoxItem cbi && cbi.Tag is string val)
                         {
+                            if (string.Equals(val, lastComboVal, StringComparison.Ordinal))
+                            {
+                                return;
+                            }
+
+                            lastComboVal = val;
                             _vm.SetWizardValue(capturedKey, val);
                             if (capturedKey.Equals("platform", StringComparison.OrdinalIgnoreCase))
                             {
@@ -318,7 +325,17 @@ public sealed partial class PromptStudioPage : Page
                 {
                     var box = new TextBox { Text = currentVal };
                     var capturedKey = field.Key;
-                    box.TextChanged += (_, _) => _vm.SetWizardValue(capturedKey, box.Text);
+                    var lastTextVal = currentVal;
+                    box.TextChanged += (_, _) =>
+                    {
+                        if (string.Equals(box.Text, lastTextVal, StringComparison.Ordinal))
+                        {
+                            return;
+                        }
+
+                        lastTextVal = box.Text;
+                        _vm.SetWizardValue(capturedKey, box.Text);
+                    };
                     fieldPanel.Children.Add(labelRow);
                     fieldPanel.Children.Add(box);
                 }

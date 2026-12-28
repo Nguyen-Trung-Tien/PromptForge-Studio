@@ -35,6 +35,7 @@ public sealed partial class PromptStudioViewModel : ObservableObject, INavigatio
     private KnowledgePackManifest? _manifest;
     private ProjectRecord? _currentProject;
     private Dictionary<string, string> _wizardValues = new(StringComparer.OrdinalIgnoreCase);
+    private Dictionary<string, string> _savedWizardValues = new(StringComparer.OrdinalIgnoreCase);
 
     [ObservableProperty] public partial bool IsLoading { get; set; } = true;
     [ObservableProperty] public partial bool IsEmpty { get; set; }
@@ -153,10 +154,31 @@ public sealed partial class PromptStudioViewModel : ObservableObject, INavigatio
         _wizardValues[key] = value;
         if (markDirty)
         {
-            HasUnsavedChanges = true;
+            RecomputeDirtyState();
         }
 
         ScheduleDebouncedCompile();
+    }
+
+    private void RecomputeDirtyState()
+    {
+        if (_savedWizardValues.Count != _wizardValues.Count)
+        {
+            HasUnsavedChanges = true;
+            return;
+        }
+
+        foreach (var kv in _wizardValues)
+        {
+            if (!_savedWizardValues.TryGetValue(kv.Key, out var saved) ||
+                !string.Equals(saved, kv.Value, StringComparison.Ordinal))
+            {
+                HasUnsavedChanges = true;
+                return;
+            }
+        }
+
+        HasUnsavedChanges = false;
     }
 
     public void ApplyThemePalette(ThemePaletteSpec spec)
@@ -270,6 +292,7 @@ public sealed partial class PromptStudioViewModel : ObservableObject, INavigatio
                 return false;
             }
 
+            _savedWizardValues = new Dictionary<string, string>(_wizardValues, StringComparer.OrdinalIgnoreCase);
             HasUnsavedChanges = false;
             _toastService.Show(_loc.GetString("Studio_Title"), _loc.GetString("Studio_SnapshotSavedToast"), ToastSeverity.Success);
             return true;
@@ -358,6 +381,23 @@ public sealed partial class PromptStudioViewModel : ObservableObject, INavigatio
             _wizardValues["stack"] = parsed.Stack;
             _wizardValues["infraMode"] = parsed.InfraMode;
 
+            // Ensure manifest default values exist in baseline so initial render never marks state dirty.
+            foreach (var step in _manifest.WizardSteps)
+            {
+                foreach (var field in step.Fields)
+                {
+                    if (!_wizardValues.TryGetValue(field.Key, out var existing) || string.IsNullOrWhiteSpace(existing))
+                    {
+                        var fallback = field.DefaultValue ?? string.Empty;
+                        if (!string.IsNullOrEmpty(fallback))
+                        {
+                            _wizardValues[field.Key] = fallback;
+                        }
+                    }
+                }
+            }
+
+            _savedWizardValues = new Dictionary<string, string>(_wizardValues, StringComparer.OrdinalIgnoreCase);
             _appState.SetActiveProject(_currentProject.Id, _currentProject.Name);
             HasUnsavedChanges = false;
             WizardSchemaLoaded?.Invoke(this, EventArgs.Empty);
