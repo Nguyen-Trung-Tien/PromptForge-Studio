@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>PromptForge.Domain</RootNamespace>
+    <AssemblyName>PromptForge.Domain</AssemblyName>
+  </PropertyGroup>
+</Project>

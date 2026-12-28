@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ResourceDictionary
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <ResourceDictionary.ThemeDictionaries>
+        <!-- Dark Mode (Default) — WCAG 2.1 AA Verified -->
+        <ResourceDictionary x:Key="Dark">
+            <SolidColorBrush x:Key="AppCanvasBrush" Color="#0D1117" />
+            <SolidColorBrush x:Key="AppSurface1Brush" Color="#161B22" />
+            <SolidColorBrush x:Key="AppSurface2Brush" Color="#1C2128" />
+            <SolidColorBrush x:Key="AppSurface3Brush" Color="#262C36" />
+            <SolidColorBrush x:Key="AppInactiveWindowBrush" Color="#12161C" />
+            <SolidColorBrush x:Key="AppBorderBrush" Color="#30363D" />
+            <SolidColorBrush x:Key="AppTextPrimaryBrush" Color="#E6EDF3" />
+            <SolidColorBrush x:Key="AppTextMutedBrush" Color="#8B949E" />
+            <SolidColorBrush x:Key="AppBrandAccentBrush" Color="#3B82F6" />
+            <SolidColorBrush x:Key="AppBrandAccentHoverBrush" Color="#60A5FA" />
+            <SolidColorBrush x:Key="AppSuccessBrush" Color="#3FB950" />
+            <SolidColorBrush x:Key="AppWarningBrush" Color="#D29922" />
+            <SolidColorBrush x:Key="AppDangerBrush" Color="#F85149" />
+            <SolidColorBrush x:Key="AppInfoBrush" Color="#58A6FF" />
+        </ResourceDictionary>
+
+        <!-- Light Mode — WCAG 2.1 AA Verified -->
+        <ResourceDictionary x:Key="Light">
+            <SolidColorBrush x:Key="AppCanvasBrush" Color="#F6F8FA" />
+            <SolidColorBrush x:Key="AppSurface1Brush" Color="#FFFFFF" />
+            <SolidColorBrush x:Key="AppSurface2Brush" Color="#F0F3F6" />
+            <SolidColorBrush x:Key="AppSurface3Brush" Color="#FFFFFF" />
+            <SolidColorBrush x:Key="AppInactiveWindowBrush" Color="#EEF1F4" />
+            <SolidColorBrush x:Key="AppBorderBrush" Color="#D0D7DE" />
+            <SolidColorBrush x:Key="AppTextPrimaryBrush" Color="#1F2328" />
+            <SolidColorBrush x:Key="AppTextMutedBrush" Color="#59636E" />
+            <SolidColorBrush x:Key="AppBrandAccentBrush" Color="#0969DA" />
+            <SolidColorBrush x:Key="AppBrandAccentHoverBrush" Color="#0550AE" />
+            <SolidColorBrush x:Key="AppSuccessBrush" Color="#1A7F37" />
+            <SolidColorBrush x:Key="AppWarningBrush" Color="#9A6700" />
+            <SolidColorBrush x:Key="AppDangerBrush" Color="#CF222E" />
+            <SolidColorBrush x:Key="AppInfoBrush" Color="#0969DA" />
+        </ResourceDictionary>
+
+        <!-- High-Contrast Mode — System Brushes -->
+        <ResourceDictionary x:Key="HighContrast">
+            <SolidColorBrush x:Key="AppCanvasBrush" Color="{ThemeResource SystemColorWindowColor}" />
+            <SolidColorBrush x:Key="AppSurface1Brush" Color="{ThemeResource SystemColorWindowColor}" />
+            <SolidColorBrush x:Key="AppSurface2Brush" Color="{ThemeResource SystemColorWindowColor}" />
+            <SolidColorBrush x:Key="AppSurface3Brush" Color="{ThemeResource SystemColorWindowColor}" />
+            <SolidColorBrush x:Key="AppInactiveWindowBrush" Color="{ThemeResource SystemColorWindowColor}" />
+            <SolidColorBrush x:Key="AppBorderBrush" Color="{ThemeResource SystemColorWindowTextColor}" />
+            <SolidColorBrush x:Key="AppTextPrimaryBrush" Color="{ThemeResource SystemColorWindowTextColor}" />
+            <SolidColorBrush x:Key="AppTextMutedBrush" Color="{ThemeResource SystemColorGrayTextColor}" />
+            <SolidColorBrush x:Key="AppBrandAccentBrush" Color="{ThemeResource SystemColorHighlightColor}" />
+            <SolidColorBrush x:Key="AppBrandAccentHoverBrush" Color="{ThemeResource SystemColorHighlightColor}" />
+            <SolidColorBrush x:Key="AppSuccessBrush" Color="{ThemeResource SystemColorHighlightColor}" />
+            <SolidColorBrush x:Key="AppWarningBrush" Color="{ThemeResource SystemColorHighlightColor}" />
+            <SolidColorBrush x:Key="AppDangerBrush" Color="{ThemeResource SystemColorHighlightColor}" />
+            <SolidColorBrush x:Key="AppInfoBrush" Color="{ThemeResource SystemColorHighlightColor}" />
+        </ResourceDictionary>
+    </ResourceDictionary.ThemeDictionaries>
+
+    <FontFamily x:Key="AppUiFont">Segoe UI Variable</FontFamily>
+    <FontFamily x:Key="AppMonoFont">Cascadia Code</FontFamily>
+</ResourceDictionary>

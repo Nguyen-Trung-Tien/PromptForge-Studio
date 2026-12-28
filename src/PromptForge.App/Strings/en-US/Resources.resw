@@ -1,0 +1,130 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+
+  <!-- UI Shell Strings -->
+  <data name="App_Title" xml:space="preserve">
+    <value>PromptForge Studio</value>
+  </data>
+  <data name="Nav_PromptStudio" xml:space="preserve">
+    <value>Prompt Studio</value>
+  </data>
+  <data name="Nav_KnowledgeHub" xml:space="preserve">
+    <value>Knowledge Hub</value>
+  </data>
+  <data name="Nav_BlockRuleCms" xml:space="preserve">
+    <value>Block &amp; Rule CMS</value>
+  </data>
+  <data name="Nav_Projects" xml:space="preserve">
+    <value>Projects</value>
+  </data>
+  <data name="Nav_Settings" xml:space="preserve">
+    <value>Settings &amp; Diagnostics</value>
+  </data>
+  <data name="Action_CopyCorrelationId" xml:space="preserve">
+    <value>Copy Correlation ID</value>
+  </data>
+  <data name="Action_Retry" xml:space="preserve">
+    <value>Retry</value>
+  </data>
+  <data name="Action_Cancel" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
+
+  <!-- Error Dictionary (28 ErrorCodes — 1-to-1 parity) -->
+  <data name="Error_CONFIG_UPCAST_FAILED" xml:space="preserve">
+    <value>Unable to upgrade project configuration from an older schema version.</value>
+  </data>
+  <data name="Error_RULE_CYCLE_DETECTED" xml:space="preserve">
+    <value>A dependency cycle was detected in the logic rules DAG. Please review rule dependencies.</value>
+  </data>
+  <data name="Error_RULE_CONFLICT_AMBIGUOUS" xml:space="preserve">
+    <value>Two rules with identical priority both require and exclude the same block. Adjust rule priority.</value>
+  </data>
+  <data name="Error_TEMPLATE_LOGIC_FORBIDDEN" xml:space="preserve">
+    <value>Conditional or loop syntax is forbidden inside Markdown blocks. Only {{snake_case_var}} placeholders are allowed.</value>
+  </data>
+  <data name="Error_LINT_UNRESOLVED_VAR" xml:space="preserve">
+    <value>Unresolved template variables remain in the compiled output.</value>
+  </data>
+  <data name="Error_LINT_CROSS_PHASE_MISMATCH" xml:space="preserve">
+    <value>A technical contract mismatch was detected across phases.</value>
+  </data>
+  <data name="Error_SYNC_HASH_MISMATCH" xml:space="preserve">
+    <value>Knowledge Pack SHA-256 integrity verification failed.</value>
+  </data>
+  <data name="Error_SYNC_APP_VERSION_OUTDATED" xml:space="preserve">
+    <value>The current application version is older than the Knowledge Pack minimum requirement. Please update the app first.</value>
+  </data>
+  <data name="Error_SYNC_NETWORK_ERROR" xml:space="preserve">
+    <value>A network error occurred while downloading the Knowledge Pack. Check connectivity and try again.</value>
+  </data>
+  <data name="Error_PACK_ROLLBACK_FAILED" xml:space="preserve">
+    <value>Unable to restore the previous Knowledge Pack snapshot from history.</value>
+  </data>
+  <data name="Error_RADAR_FETCH_FAILED" xml:space="preserve">
+    <value>Unable to refresh Tech Radar online. Retaining the latest cached data.</value>
+  </data>
+  <data name="Error_AI_KEY_MISSING" xml:space="preserve">
+    <value>No API key is configured in Windows Secret Vault for the selected AI provider.</value>
+  </data>
+  <data name="Error_AI_QUOTA_EXCEEDED" xml:space="preserve">
+    <value>The AI provider reported a rate limit or quota exceeded error.</value>
+  </data>
+  <data name="Error_AI_FILE_TOO_LARGE" xml:space="preserve">
+    <value>The input document exceeds the maximum allowed size of 2MB.</value>
+  </data>
+  <data name="Error_AI_INJECTION_BLOCKED" xml:space="preserve">
+    <value>Content was blocked due to detected Prompt Injection patterns or unsafe control characters.</value>
+  </data>
+  <data name="Error_IO_PATH_DENIED" xml:space="preserve">
+    <value>Path access was denied because it escapes the allowed root directory or uses an unsafe link.</value>
+  </data>
+  <data name="Error_IO_FILE_LOCKED" xml:space="preserve">
+    <value>The target file is currently locked by another process. Close it and retry.</value>
+  </data>
+  <data name="Error_DB_BUSY_TIMEOUT" xml:space="preserve">
+    <value>The SQLite database exceeded the busy timeout limit.</value>
+  </data>
+  <data name="Error_DB_CONCURRENCY_CONFLICT" xml:space="preserve">
+    <value>The record was modified concurrently. Please reload before saving.</value>
+  </data>
+  <data name="Error_DB_MIGRATION_FAILED" xml:space="preserve">
+    <value>Database schema migration failed. Your pre-migration backup has been preserved.</value>
+  </data>
+  <data name="Error_DB_INTEGRITY_ERROR" xml:space="preserve">
+    <value>A database integrity constraint was violated.</value>
+  </data>
+  <data name="Error_VAULT_ACCESS_DENIED" xml:space="preserve">
+    <value>Access to Windows Secret Vault (DPAPI) was denied.</value>
+  </data>
+  <data name="Error_VAULT_DECRYPT_FAILED" xml:space="preserve">
+    <value>Failed to decrypt stored secret. Please re-enter your API key.</value>
+  </data>
+  <data name="Error_VALIDATION_REQUIRED_FIELD" xml:space="preserve">
+    <value>Please fill in all required fields.</value>
+  </data>
+  <data name="Error_VALIDATION_INVALID_SORT" xml:space="preserve">
+    <value>The requested sort column is not allowed.</value>
+  </data>
+  <data name="Error_VALIDATION_SCHEMA_FAILED" xml:space="preserve">
+    <value>JSON payload failed schema validation.</value>
+  </data>
+  <data name="Error_INTERNAL_UNEXPECTED" xml:space="preserve">
+    <value>An unexpected error occurred. Copy the correlation ID and inspect the diagnostic logs.</value>
+  </data>
+  <data name="Error_INTERNAL_CANCELLED" xml:space="preserve">
+    <value>The operation was cancelled.</value>
+  </data>
+</root>

@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>PromptForge.Application</RootNamespace>
+    <AssemblyName>PromptForge.Application</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\PromptForge.Domain\PromptForge.Domain.csproj" />
+  </ItemGroup>
+</Project>

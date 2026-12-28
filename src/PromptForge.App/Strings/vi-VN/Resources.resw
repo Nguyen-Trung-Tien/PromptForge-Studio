@@ -1,0 +1,130 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+
+  <!-- UI Shell Strings -->
+  <data name="App_Title" xml:space="preserve">
+    <value>PromptForge Studio</value>
+  </data>
+  <data name="Nav_PromptStudio" xml:space="preserve">
+    <value>Prompt Studio</value>
+  </data>
+  <data name="Nav_KnowledgeHub" xml:space="preserve">
+    <value>Knowledge Hub</value>
+  </data>
+  <data name="Nav_BlockRuleCms" xml:space="preserve">
+    <value>Quản lý Block &amp; Rule</value>
+  </data>
+  <data name="Nav_Projects" xml:space="preserve">
+    <value>Dự án</value>
+  </data>
+  <data name="Nav_Settings" xml:space="preserve">
+    <value>Cài đặt &amp; Chẩn đoán</value>
+  </data>
+  <data name="Action_CopyCorrelationId" xml:space="preserve">
+    <value>Sao chép mã đối chiếu</value>
+  </data>
+  <data name="Action_Retry" xml:space="preserve">
+    <value>Thử lại</value>
+  </data>
+  <data name="Action_Cancel" xml:space="preserve">
+    <value>Hủy</value>
+  </data>
+
+  <!-- Error Dictionary (28 ErrorCodes — 1-to-1 parity) -->
+  <data name="Error_CONFIG_UPCAST_FAILED" xml:space="preserve">
+    <value>Không thể nâng cấp cấu hình dự án từ phiên bản cũ lên phiên bản hiện tại.</value>
+  </data>
+  <data name="Error_RULE_CYCLE_DETECTED" xml:space="preserve">
+    <value>Phát hiện chu trình phụ thuộc trong bộ luật logic. Vui lòng kiểm tra lại cấu hình DAG.</value>
+  </data>
+  <data name="Error_RULE_CONFLICT_AMBIGUOUS" xml:space="preserve">
+    <value>Hai luật cùng mức ưu tiên vừa yêu cầu vừa loại trừ cùng một block. Vui lòng điều chỉnh độ ưu tiên.</value>
+  </data>
+  <data name="Error_TEMPLATE_LOGIC_FORBIDDEN" xml:space="preserve">
+    <value>Phát hiện cú pháp điều kiện hoặc vòng lặp trong nội dung Markdown. Chỉ hỗ trợ biến {{snake_case_var}}.</value>
+  </data>
+  <data name="Error_LINT_UNRESOLVED_VAR" xml:space="preserve">
+    <value>Còn biến mẫu chưa được điền giá trị trong bản biên dịch.</value>
+  </data>
+  <data name="Error_LINT_CROSS_PHASE_MISMATCH" xml:space="preserve">
+    <value>Phát hiện mâu thuẫn hợp đồng kỹ thuật giữa các Phase.</value>
+  </data>
+  <data name="Error_SYNC_HASH_MISMATCH" xml:space="preserve">
+    <value>Mã kiểm tra toàn vẹn SHA-256 của Knowledge Pack không khớp.</value>
+  </data>
+  <data name="Error_SYNC_APP_VERSION_OUTDATED" xml:space="preserve">
+    <value>Phiên bản ứng dụng hiện tại thấp hơn yêu cầu tối thiểu của Knowledge Pack. Vui lòng cập nhật ứng dụng trước.</value>
+  </data>
+  <data name="Error_SYNC_NETWORK_ERROR" xml:space="preserve">
+    <value>Không thể kết nối mạng để tải Knowledge Pack. Vui lòng kiểm tra kết nối và thử lại.</value>
+  </data>
+  <data name="Error_PACK_ROLLBACK_FAILED" xml:space="preserve">
+    <value>Không thể khôi phục phiên bản Knowledge Pack trước đó từ lịch sử.</value>
+  </data>
+  <data name="Error_RADAR_FETCH_FAILED" xml:space="preserve">
+    <value>Không thể cập nhật dữ liệu Tech Radar trực tuyến. Ứng dụng đang giữ lại dữ liệu bộ nhớ đệm gần nhất.</value>
+  </data>
+  <data name="Error_AI_KEY_MISSING" xml:space="preserve">
+    <value>Chưa cấu hình API Key trong Windows Secret Vault cho nhà cung cấp AI đang chọn.</value>
+  </data>
+  <data name="Error_AI_QUOTA_EXCEEDED" xml:space="preserve">
+    <value>Nhà cung cấp AI báo vượt hạn mức sử dụng hoặc giới hạn tốc độ.</value>
+  </data>
+  <data name="Error_AI_FILE_TOO_LARGE" xml:space="preserve">
+    <value>Tệp tài liệu đầu vào vượt quá giới hạn tối đa 2MB.</value>
+  </data>
+  <data name="Error_AI_INJECTION_BLOCKED" xml:space="preserve">
+    <value>Hệ thống phòng thủ đã chặn nội dung có dấu hiệu Prompt Injection hoặc ký tự điều khiển nguy hiểm.</value>
+  </data>
+  <data name="Error_IO_PATH_DENIED" xml:space="preserve">
+    <value>Đường dẫn bị từ chối vì nằm ngoài thư mục cho phép hoặc chứa liên kết không hợp lệ.</value>
+  </data>
+  <data name="Error_IO_FILE_LOCKED" xml:space="preserve">
+    <value>Tệp đích đang được tiến trình khác sử dụng. Vui lòng đóng tệp và thử lại.</value>
+  </data>
+  <data name="Error_DB_BUSY_TIMEOUT" xml:space="preserve">
+    <value>Cơ sở dữ liệu SQLite đang bận vượt quá thời gian chờ cho phép.</value>
+  </data>
+  <data name="Error_DB_CONCURRENCY_CONFLICT" xml:space="preserve">
+    <value>Dữ liệu đã được cập nhật ở nơi khác. Vui lòng tải lại trước khi lưu.</value>
+  </data>
+  <data name="Error_DB_MIGRATION_FAILED" xml:space="preserve">
+    <value>Không thể nâng cấp cấu trúc cơ sở dữ liệu. Bản sao lưu an toàn đã được giữ nguyên.</value>
+  </data>
+  <data name="Error_DB_INTEGRITY_ERROR" xml:space="preserve">
+    <value>Vi phạm ràng buộc toàn vẹn dữ liệu trong cơ sở dữ liệu.</value>
+  </data>
+  <data name="Error_VAULT_ACCESS_DENIED" xml:space="preserve">
+    <value>Không có quyền truy cập Windows Secret Vault (DPAPI).</value>
+  </data>
+  <data name="Error_VAULT_DECRYPT_FAILED" xml:space="preserve">
+    <value>Không thể giải mã khóa bí mật đã lưu. Vui lòng nhập lại API Key.</value>
+  </data>
+  <data name="Error_VALIDATION_REQUIRED_FIELD" xml:space="preserve">
+    <value>Vui lòng điền đầy đủ các trường bắt buộc.</value>
+  </data>
+  <data name="Error_VALIDATION_INVALID_SORT" xml:space="preserve">
+    <value>Tiêu chí sắp xếp không hợp lệ.</value>
+  </data>
+  <data name="Error_VALIDATION_SCHEMA_FAILED" xml:space="preserve">
+    <value>Dữ liệu JSON không tuân thủ lược đồ quy định.</value>
+  </data>
+  <data name="Error_INTERNAL_UNEXPECTED" xml:space="preserve">
+    <value>Đã xảy ra lỗi không mong đợi. Vui lòng sao chép mã đối chiếu và kiểm tra nhật ký.</value>
+  </data>
+  <data name="Error_INTERNAL_CANCELLED" xml:space="preserve">
+    <value>Tác vụ đã được hủy theo yêu cầu.</value>
+  </data>
+</root>
