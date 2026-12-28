@@ -660,7 +660,7 @@ public sealed partial class MainWindow : Window
 
     private async void OnCommandPaletteButtonClicked(object sender, RoutedEventArgs e)
     {
-        if (!_dialogService.IsDialogOpen && RootShellGrid.XamlRoot is not null)
+        if (!_commandPalette.IsOpen && !_dialogService.IsDialogOpen && RootShellGrid.XamlRoot is not null)
         {
             await _commandPalette.ShowAsync(RootShellGrid.XamlRoot, ExportDiagnosticsFromCommandPaletteAsync);
         }
@@ -668,12 +668,13 @@ public sealed partial class MainWindow : Window
 
     private async void OnShortcutCommandPalette(KeyboardAccelerator sender, KeyboardAcceleratorInvokedEventArgs args)
     {
-        if (_dialogService.IsDialogOpen) return;
         args.Handled = true;
-        if (RootShellGrid.XamlRoot is not null)
+        if (_commandPalette.IsOpen || _dialogService.IsDialogOpen || RootShellGrid.XamlRoot is null)
         {
-            await _commandPalette.ShowAsync(RootShellGrid.XamlRoot, ExportDiagnosticsFromCommandPaletteAsync);
+            return;
         }
+
+        await _commandPalette.ShowAsync(RootShellGrid.XamlRoot, ExportDiagnosticsFromCommandPaletteAsync);
     }
 
     private async void OnShortcutSave(KeyboardAccelerator sender, KeyboardAcceleratorInvokedEventArgs args)

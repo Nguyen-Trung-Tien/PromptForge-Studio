@@ -26,6 +26,10 @@ public sealed class CommandPaletteDialog
     private readonly DialogService _dialogs;
     private readonly IConfigService _configService;
 
+    private int _isOpen;
+
+    public bool IsOpen => Volatile.Read(ref _isOpen) == 1;
+
     public CommandPaletteDialog(
         ILocalizationService loc,
         IKnowledgeRepository repo,
@@ -43,6 +47,23 @@ public sealed class CommandPaletteDialog
     }
 
     public async Task ShowAsync(XamlRoot xamlRoot, Func<Task>? exportDiagnosticsAction = null)
+    {
+        if (Interlocked.CompareExchange(ref _isOpen, 1, 0) != 0)
+        {
+            return;
+        }
+
+        try
+        {
+            await ShowCoreAsync(xamlRoot, exportDiagnosticsAction);
+        }
+        finally
+        {
+            Interlocked.Exchange(ref _isOpen, 0);
+        }
+    }
+
+    private async Task ShowCoreAsync(XamlRoot xamlRoot, Func<Task>? exportDiagnosticsAction)
     {
         var navCat = _loc.GetString("CmdPalette_Cat_Nav");
         var actionCat = _loc.GetString("CmdPalette_Cat_Action");
@@ -162,15 +183,21 @@ public sealed class CommandPaletteDialog
             DefaultButton = ContentDialogButton.None
         };
 
+        var executed = false;
+
         void ExecuteSelected()
         {
+            if (executed) return;
             if (list.SelectedIndex >= 0 && list.SelectedIndex < currentMatches.Count)
             {
+                executed = true;
                 var cmd = currentMatches[list.SelectedIndex];
                 dialog.Hide();
                 cmd.Execute();
             }
         }
+
+        dialog.Opened += (_, _) => searchBox.Focus(FocusState.Programmatic);
 
         searchBox.TextChanged += async (_, _) =>
         {
