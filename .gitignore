@@ -1,0 +1,29 @@
+# .NET / WinUI 3 / Visual Studio
+bin/
+obj/
+.vs/
+*.user
+*.suo
+*.cache
+TestResults/
+artifacts/
+
+# Tier 4 Secrets & Certificates (Deny-All)
+.env
+.env.local
+.env.*.local
+*.pfx
+*.snk
+*.pem
+*.key
+
+# Local SQLite & Logs
+*.db
+*.db-wal
+*.db-shm
+*.log
+
+# OS
+Thumbs.db
+Desktop.ini
+.DS_Store

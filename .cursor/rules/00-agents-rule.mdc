@@ -1,0 +1,17 @@
+---
+description: PromptForge Studio unified AI governance ruleset (.agents/rules/)
+globs: ["**/*"]
+alwaysApply: true
+---
+
+# PromptForge Studio — Cursor Global Rule
+
+Mọi thay đổi trong workspace này bắt buộc tuân thủ hệ thống quản trị tại `AGENTS.md` và `.agents/rules/`:
+
+1. **Architecture:** Đọc `.agents/rules/00-architecture.md` (5-project Clean/Hexagonal, `Domain` 0 external deps, MVVM strict, `Result<T, AppError>`).
+2. **Code & Threading:** Đọc `.agents/rules/01-code-standards-threading.md` (`.NET 10 LTS`, `Nullable=enable`, `TreatWarningsAsErrors=true`, cấm `.Result`/`.Wait()`, Single-Writer SQLite Queue, 1 Pooled `WebView2`).
+3. **UI Anti-Slop:** Đọc `.agents/rules/02-desktop-ui-anti-slop.md` (Semantic ResourceDictionary Tokens, cấm hardcode HEX, 0 Emoji, Anti-double-scroll, Multi-DPI, 5 UI states).
+4. **Security & 4-Tier Matrix:** Đọc `.agents/rules/03-security-permissions.md` (DPAPI Vault, `FileSystemGuard`, SHA-256 + `minAppVersion`, WebView2 Sandbox, AI 3-Layer Anti-Injection, `NuGetAudit`, 4-Tier File Permissions).
+5. **Quality Gates:** Đọc `.agents/rules/04-git-quality-gates.md` (Conventional Commits + cổng `verify`).
+
+Khi làm việc theo chuyên môn, nạp skill tương ứng trong `.agents/skills/`.

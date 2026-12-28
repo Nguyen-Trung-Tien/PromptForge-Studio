@@ -1,0 +1,7 @@
+<!-- Example .resw entry for ERROR_CODES -->
+<data name="Error_RULE_CONFLICT_AMBIGUOUS" xml:space="preserve">
+  <value>Phát hiện xung đột luật cùng độ ưu tiên (REQUIRE và EXCLUDE) cho block '{0}'. Vui lòng phân tách độ ưu tiên.</value>
+</data>
+<data name="Error_SYNC_APP_VERSION_OUTDATED" xml:space="preserve">
+  <value>Knowledge Pack yêu cầu phiên bản ứng dụng tối thiểu {0}. Vui lòng cập nhật PromptForge Studio trước khi đồng bộ.</value>
+</data>

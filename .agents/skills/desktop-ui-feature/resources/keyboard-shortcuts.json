@@ -1,0 +1,12 @@
+{
+  "shortcuts": [
+    { "keys": "Ctrl+K", "action": "OpenCommandPalette" },
+    { "keys": "Ctrl+S", "action": "SaveCurrentWork" },
+    { "keys": "Ctrl+Shift+C", "action": "CopyActivePhaseMarkdown" },
+    { "keys": "Ctrl+E", "action": "OpenExportBridge" },
+    { "keys": "Ctrl+R", "action": "RecompileOrRefresh" },
+    { "keys": "F5", "action": "RecompileOrRefresh" },
+    { "keys": "Ctrl+,", "action": "OpenSettingsAndDiagnostics" },
+    { "keys": "Esc", "action": "CloseActiveOverlayOrCancelEdit" }
+  ]
+}
