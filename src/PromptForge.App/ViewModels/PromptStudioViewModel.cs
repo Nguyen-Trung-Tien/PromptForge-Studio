@@ -1,0 +1,478 @@
+using System.Collections.ObjectModel;
+using System.Diagnostics;
+using System.Text.Json;
+using CommunityToolkit.Mvvm.ComponentModel;
+using Microsoft.Extensions.Logging;
+using PromptForge.App.Services;
+using PromptForge.Application.Ports;
+using PromptForge.Domain.Common;
+using PromptForge.Domain.Entities;
+using PromptForge.Domain.Models;
+
+namespace PromptForge.App.ViewModels;
+
+public sealed partial class PromptStudioViewModel : ObservableObject, INavigationGuard, IActivatableViewModel
+{
+    private readonly IKnowledgeRepository _repo;
+    private readonly IRuleEngineService _ruleEngine;
+    private readonly IPromptCompilerService _compiler;
+    private readonly ICrossPhaseContractLinter _linter;
+    private readonly IConfigUpcaster _upcaster;
+    private readonly ILocalizationService _loc;
+    private readonly DialogService _dialogService;
+    private readonly ToastService _toastService;
+    private readonly AppStateService _appState;
+    private readonly ILogger<PromptStudioViewModel> _logger;
+
+    private CancellationTokenSource? _pageCts;
+    private CancellationTokenSource? _compileDebounceCts;
+    private long _compileSequenceId;
+    private Action<Action> _dispatchToUi = static a => a();
+
+    public void SetUiDispatcher(Action<Action> dispatcher) => _dispatchToUi = dispatcher;
+
+    private KnowledgePack? _activePack;
+    private KnowledgePackManifest? _manifest;
+    private ProjectRecord? _currentProject;
+    private Dictionary<string, string> _wizardValues = new(StringComparer.OrdinalIgnoreCase);
+
+    [ObservableProperty] public partial bool IsLoading { get; set; } = true;
+    [ObservableProperty] public partial bool IsEmpty { get; set; }
+    [ObservableProperty] public partial AppError? FatalError { get; set; }
+    [ObservableProperty] public partial bool IsExportLocked { get; set; }
+    [ObservableProperty] public partial string ExportLockReason { get; set; } = string.Empty;
+    [ObservableProperty] public partial bool IsRawMarkdownMode { get; set; }
+    [ObservableProperty] public partial bool HasUnsavedChanges { get; set; }
+    [ObservableProperty] public partial TokenizerEncoding SelectedEncoding { get; set; } = TokenizerEncoding.O200kBase;
+    [ObservableProperty] public partial int ActivePhaseIndex { get; set; }
+    [ObservableProperty] public partial string ActivePhaseMarkdown { get; set; } = string.Empty;
+    [ObservableProperty] public partial int ActivePhaseTokens { get; set; }
+    [ObservableProperty] public partial int TotalTokens { get; set; }
+    [ObservableProperty] public partial double LastCompileMs { get; set; }
+    [ObservableProperty] public partial bool IsSavingSnapshot { get; set; }
+
+    public CompiledPromptBundle? LatestBundle { get; private set; }
+    public LintReport? LatestLintReport { get; private set; }
+    public RuleEvaluationResult? LatestRuleEvaluation { get; private set; }
+    public KnowledgePackManifest? ActiveManifest => _manifest;
+    public ProjectRecord? CurrentProject => _currentProject;
+
+    public ObservableCollection<CompiledPhaseOutput> Phases { get; } = [];
+    public ObservableCollection<LintIssue> LintIssues { get; } = [];
+    public ObservableCollection<TechRadarItem> RadarItems { get; } = [];
+    public ObservableCollection<string> RuleAlerts { get; } = [];
+
+    public event EventHandler? WizardSchemaLoaded;
+    public event EventHandler<string>? PreviewContentUpdated;
+
+    public PromptStudioViewModel(
+        IKnowledgeRepository repo,
+        IRuleEngineService ruleEngine,
+        IPromptCompilerService compiler,
+        ICrossPhaseContractLinter linter,
+        IConfigUpcaster upcaster,
+        ILocalizationService loc,
+        DialogService dialogService,
+        ToastService toastService,
+        AppStateService appState,
+        ILogger<PromptStudioViewModel> logger)
+    {
+        _repo = repo;
+        _ruleEngine = ruleEngine;
+        _compiler = compiler;
+        _linter = linter;
+        _upcaster = upcaster;
+        _loc = loc;
+        _dialogService = dialogService;
+        _toastService = toastService;
+        _appState = appState;
+        _logger = logger;
+    }
+
+    public async Task ActivateAsync(CancellationToken ct = default)
+    {
+        Deactivate();
+        _pageCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        await LoadWorkspaceAsync(_pageCts.Token);
+    }
+
+    public void Deactivate()
+    {
+        _compileDebounceCts?.Cancel();
+        _compileDebounceCts?.Dispose();
+        _compileDebounceCts = null;
+
+        _pageCts?.Cancel();
+        _pageCts?.Dispose();
+        _pageCts = null;
+    }
+
+    public async Task RefreshAsync(CancellationToken ct = default)
+    {
+        await LoadWorkspaceAsync(ct);
+    }
+
+    public async Task<bool> CanLeaveAsync()
+    {
+        if (!HasUnsavedChanges)
+        {
+            return true;
+        }
+
+        var choice = await _dialogService.ShowDirtyGuardAsync();
+        if (choice == DirtyLeaveChoice.Stay)
+        {
+            return false;
+        }
+
+        if (choice == DirtyLeaveChoice.SaveAndLeave)
+        {
+            await SaveSnapshotAsync();
+        }
+
+        HasUnsavedChanges = false;
+        return true;
+    }
+
+    public string GetWizardValue(string key, string fallback = "")
+    {
+        return _wizardValues.TryGetValue(key, out var val) && !string.IsNullOrWhiteSpace(val) ? val : fallback;
+    }
+
+    public void SetWizardValue(string key, string value, bool markDirty = true)
+    {
+        if (_wizardValues.TryGetValue(key, out var existing) && string.Equals(existing, value, StringComparison.Ordinal))
+        {
+            return;
+        }
+
+        _wizardValues[key] = value;
+        if (markDirty)
+        {
+            HasUnsavedChanges = true;
+        }
+
+        ScheduleDebouncedCompile();
+    }
+
+    public void ApplyThemePalette(ThemePaletteSpec spec)
+    {
+        _wizardValues["theme_name"] = spec.Name;
+        _wizardValues["theme_backbone"] = spec.BackboneHex;
+        _wizardValues["theme_accent"] = spec.AccentHex;
+        HasUnsavedChanges = true;
+        ScheduleDebouncedCompile();
+        _toastService.Show(_loc.GetString("ThemeAdvisor_Title"), spec.Name, ToastSeverity.Success);
+    }
+
+    public void SelectPhase(int index)
+    {
+        if (index < 0 || index >= Phases.Count)
+        {
+            return;
+        }
+
+        ActivePhaseIndex = index;
+        var phase = Phases[index];
+        ActivePhaseMarkdown = phase.MarkdownContent;
+        ActivePhaseTokens = phase.TokenCount;
+        PreviewContentUpdated?.Invoke(this, ActivePhaseMarkdown);
+    }
+
+    public void SetTokenizerEncoding(TokenizerEncoding encoding)
+    {
+        if (SelectedEncoding == encoding)
+        {
+            return;
+        }
+
+        SelectedEncoding = encoding;
+        ScheduleDebouncedCompile(debounceMs: 10);
+    }
+
+    public async Task CreateDefaultProjectAsync()
+    {
+        var now = DateTimeOffset.UtcNow.ToString("O");
+        var id = $"proj_{Guid.NewGuid():N}"[..16];
+        var cfg = new ProjectConfig
+        {
+            ProjectName = "PromptForge Workspace",
+            Platform = "DESKTOP_NATIVE",
+            Stack = "DOTNET_10_WINUI3",
+            InfraMode = "LOCAL_EMBEDDED"
+        };
+        var json = JsonSerializer.Serialize(cfg, new JsonSerializerOptions { WriteIndented = true, PropertyNamingPolicy = JsonNamingPolicy.CamelCase });
+        var rec = new ProjectRecord(id, cfg.ProjectName, null, 1, json, 1, now, now);
+        var saved = await _repo.UpsertProjectAsync(rec);
+        if (saved.IsSuccess && saved.Value is not null)
+        {
+            _appState.SetActiveProject(saved.Value.Id, saved.Value.Name);
+            await LoadWorkspaceAsync(_pageCts?.Token ?? CancellationToken.None);
+        }
+    }
+
+    public async Task SaveSnapshotAsync()
+    {
+        if (_currentProject is null || LatestBundle is null || _activePack is null)
+        {
+            return;
+        }
+
+        IsSavingSnapshot = true;
+        try
+        {
+            var cfg = BuildCurrentProjectConfig();
+            var cfgJson = JsonSerializer.Serialize(cfg, new JsonSerializerOptions
+            {
+                WriteIndented = true,
+                PropertyNamingPolicy = JsonNamingPolicy.CamelCase
+            });
+
+            var updatedProj = _currentProject with
+            {
+                Name = string.IsNullOrWhiteSpace(cfg.ProjectName) ? _currentProject.Name : cfg.ProjectName,
+                ConfigJson = cfgJson
+            };
+
+            var projRes = await _repo.UpsertProjectAsync(updatedProj, expectedVersion: _currentProject.Version);
+            if (!projRes.IsSuccess || projRes.Value is null)
+            {
+                FatalError = projRes.Error;
+                return;
+            }
+
+            _currentProject = projRes.Value;
+            _appState.SetActiveProject(_currentProject.Id, _currentProject.Name);
+
+            var checklist = LatestBundle.Phases.Select(p => new PhaseChecklistItem(
+                $"chk_{p.PhaseKey}",
+                p.PhaseKey,
+                $"Verify {p.PhaseKey} deliverables ({p.BlockIds.Count} blocks)",
+                false)).ToList();
+
+            var run = new CompiledRunRecord(
+                Id: $"run_{Guid.NewGuid():N}"[..16],
+                ProjectId: _currentProject.Id,
+                PackVersion: _activePack.PackVersion,
+                PhasesSnapshotJson: JsonSerializer.Serialize(LatestBundle.Phases),
+                LintReportJson: JsonSerializer.Serialize(LatestLintReport ?? new LintReport(true, [])),
+                PhaseChecklistJson: JsonSerializer.Serialize(checklist),
+                CreatedAt: DateTimeOffset.UtcNow.ToString("O"));
+
+            var runRes = await _repo.SaveCompiledRunAsync(run);
+            if (!runRes.IsSuccess)
+            {
+                FatalError = runRes.Error;
+                return;
+            }
+
+            HasUnsavedChanges = false;
+            _toastService.Show(_loc.GetString("Studio_Title"), _loc.GetString("Studio_SnapshotSavedToast"), ToastSeverity.Success);
+        }
+        finally
+        {
+            IsSavingSnapshot = false;
+        }
+    }
+
+    public ProjectConfig BuildCurrentProjectConfig()
+    {
+        return new ProjectConfig
+        {
+            SchemaVersion = 1,
+            ProjectName = GetWizardValue("projectName", _currentProject?.Name ?? "PromptForge App"),
+            Platform = GetWizardValue("platform", "DESKTOP_NATIVE"),
+            Stack = GetWizardValue("stack", "DOTNET_10_WINUI3"),
+            InfraMode = GetWizardValue("infraMode", "LOCAL_EMBEDDED"),
+            DesktopTopology = GetWizardValue("infraMode", "LOCAL_EMBEDDED"),
+            Variables = new Dictionary<string, string>(_wizardValues, StringComparer.OrdinalIgnoreCase)
+        };
+    }
+
+    private async Task LoadWorkspaceAsync(CancellationToken ct)
+    {
+        IsLoading = true;
+        FatalError = null;
+        IsEmpty = false;
+
+        try
+        {
+            var packRes = await _repo.GetActivePackAsync(ct);
+            if (!packRes.IsSuccess || packRes.Value is null)
+            {
+                FatalError = packRes.Error ?? AppError.Create(ErrorCodes.InternalUnexpected, technicalDetail: "No active Knowledge Pack.");
+                return;
+            }
+
+            _activePack = packRes.Value;
+            _manifest = KnowledgePackManifest.Parse(_activePack.ManifestJson);
+
+            var radarRes = await _repo.GetTechRadarItemsAsync(ct);
+            RadarItems.Clear();
+            if (radarRes.IsSuccess && radarRes.Value is not null)
+            {
+                foreach (var item in radarRes.Value)
+                {
+                    RadarItems.Add(item);
+                }
+            }
+
+            var projectsRes = await _repo.GetProjectsAsync(ct);
+            if (!projectsRes.IsSuccess)
+            {
+                FatalError = projectsRes.Error;
+                return;
+            }
+
+            var projects = projectsRes.Value ?? [];
+            if (projects.Count == 0)
+            {
+                IsEmpty = true;
+                return;
+            }
+
+            _currentProject = (!string.IsNullOrWhiteSpace(_appState.ActiveProjectId)
+                ? projects.FirstOrDefault(p => p.Id == _appState.ActiveProjectId)
+                : null) ?? projects[0];
+
+            // Auto-upcast legacy config schema versions
+            var configJson = _currentProject.ConfigJson;
+            if (_currentProject.ConfigSchemaVersion < 1)
+            {
+                var up = _upcaster.Upcast(configJson, _currentProject.ConfigSchemaVersion, 1);
+                if (up.IsSuccess && up.Value is not null)
+                {
+                    configJson = up.Value.UpgradedJson;
+                }
+            }
+
+            var parsed = ProjectConfig.FromJson(configJson);
+            _wizardValues = new Dictionary<string, string>(parsed.ToLookupDictionary(), StringComparer.OrdinalIgnoreCase);
+            _wizardValues["projectName"] = string.IsNullOrWhiteSpace(parsed.ProjectName) ? _currentProject.Name : parsed.ProjectName;
+            _wizardValues["platform"] = parsed.Platform;
+            _wizardValues["stack"] = parsed.Stack;
+            _wizardValues["infraMode"] = parsed.InfraMode;
+
+            _appState.SetActiveProject(_currentProject.Id, _currentProject.Name);
+            HasUnsavedChanges = false;
+            WizardSchemaLoaded?.Invoke(this, EventArgs.Empty);
+
+            await ExecuteCompileAsync(Interlocked.Increment(ref _compileSequenceId), ct);
+        }
+        finally
+        {
+            IsLoading = false;
+        }
+    }
+
+    private void ScheduleDebouncedCompile(int debounceMs = 180)
+    {
+        _compileDebounceCts?.Cancel();
+        _compileDebounceCts?.Dispose();
+        _compileDebounceCts = _pageCts is not null
+            ? CancellationTokenSource.CreateLinkedTokenSource(_pageCts.Token)
+            : new CancellationTokenSource();
+
+        var localCt = _compileDebounceCts.Token;
+        var seqId = Interlocked.Increment(ref _compileSequenceId);
+
+        _ = Task.Run(async () =>
+        {
+            try
+            {
+                await Task.Delay(debounceMs, localCt);
+                await ExecuteCompileAsync(seqId, localCt);
+            }
+            catch (OperationCanceledException)
+            {
+                // Superseded by newer edit
+            }
+        }, localCt);
+    }
+
+    public async Task ExecuteCompileAsync(long sequenceId, CancellationToken ct)
+    {
+        if (_activePack is null)
+        {
+            return;
+        }
+
+        var sw = Stopwatch.StartNew();
+        var config = BuildCurrentProjectConfig();
+        var ruleRes = await _ruleEngine.EvaluateAsync(config, _activePack.Id, ct);
+        if (sequenceId != Volatile.Read(ref _compileSequenceId) || ct.IsCancellationRequested)
+        {
+            return;
+        }
+
+        if (!ruleRes.IsSuccess || ruleRes.Value is null)
+        {
+            var err = ruleRes.Error ?? AppError.Create(ErrorCodes.InternalUnexpected);
+            _dispatchToUi(() =>
+            {
+                IsExportLocked = err.Code is ErrorCodes.RuleCycleDetected or ErrorCodes.RuleConflictAmbiguous;
+                ExportLockReason = _loc.GetErrorMessage(err);
+                FatalError = err;
+            });
+            return;
+        }
+
+        var compileRes = await _compiler.CompileAsync(config, _activePack.Id, SelectedEncoding, ct);
+        if (sequenceId != Volatile.Read(ref _compileSequenceId) || ct.IsCancellationRequested)
+        {
+            return;
+        }
+
+        sw.Stop();
+        if (!compileRes.IsSuccess || compileRes.Value is null)
+        {
+            _dispatchToUi(() => FatalError = compileRes.Error);
+            return;
+        }
+
+        var bundle = compileRes.Value;
+        var lintRes = _linter.Lint(bundle);
+        var lintReport = lintRes.IsSuccess && lintRes.Value is not null
+            ? lintRes.Value
+            : new LintReport(true, []);
+
+        _dispatchToUi(() =>
+        {
+            FatalError = null;
+            IsExportLocked = false;
+            ExportLockReason = string.Empty;
+            LatestRuleEvaluation = ruleRes.Value;
+            LatestBundle = bundle;
+            LatestLintReport = lintReport;
+            LastCompileMs = Math.Round(sw.Elapsed.TotalMilliseconds, 1);
+            TotalTokens = bundle.TotalTokens;
+
+            Phases.Clear();
+            foreach (var phase in bundle.Phases)
+            {
+                Phases.Add(phase);
+            }
+
+            LintIssues.Clear();
+            foreach (var issue in lintReport.Issues)
+            {
+                LintIssues.Add(issue);
+            }
+
+            RuleAlerts.Clear();
+            foreach (var warn in ruleRes.Value.Warnings)
+            {
+                RuleAlerts.Add($"[WARN] {warn.RuleId}: {warn.ErrorCode ?? warn.TargetBlockId}");
+            }
+
+            if (Phases.Count > 0)
+            {
+                var targetIdx = Math.Clamp(ActivePhaseIndex, 0, Phases.Count - 1);
+                SelectPhase(targetIdx);
+            }
+        });
+
+        _logger.LogDebug("Compiled {PhaseCount} phases in {ElapsedMs}ms (seq={Seq}, tokens={Tokens}).",
+            bundle.Phases.Count, LastCompileMs, sequenceId, bundle.TotalTokens);
+    }
+}

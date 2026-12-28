@@ -1,0 +1,135 @@
+(function () {
+  'use strict';
+
+  const root = document.getElementById('root');
+
+  function escapeHtml(str) {
+    return String(str || '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  function formatInline(raw) {
+    let html = escapeHtml(raw);
+    html = html.replace(/`([^`]+)`/g, '<code class="pf-inline-code">$1</code>');
+    html = html.replace(/\{\{([a-zA-Z0-9_]+)\}\}/g, '<span class="pf-var-token">{{$1}}</span>');
+    html = html.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+    return html;
+  }
+
+  function renderMarkdown(markdown) {
+    const lines = String(markdown || '').replace(/\r\n/g, '\n').split('\n');
+    let inFence = false;
+    const parts = [];
+
+    for (let i = 0; i < lines.length; i++) {
+      const lineNo = i + 1;
+      const line = lines[i];
+      let contentHtml = '';
+      let extraClass = '';
+
+      if (line.trim().startsWith('```')) {
+        inFence = !inFence;
+        extraClass = 'pf-code-line';
+        contentHtml = escapeHtml(line);
+      } else if (inFence) {
+        extraClass = 'pf-code-line';
+        contentHtml = escapeHtml(line);
+      } else if (line.startsWith('### ')) {
+        contentHtml = '<div class="pf-h3">' + formatInline(line.slice(4)) + '</div>';
+      } else if (line.startsWith('## ')) {
+        contentHtml = '<div class="pf-h2">' + formatInline(line.slice(3)) + '</div>';
+      } else if (line.startsWith('# ')) {
+        contentHtml = '<div class="pf-h1">' + formatInline(line.slice(2)) + '</div>';
+      } else if (line.trim().length === 0) {
+        contentHtml = '&nbsp;';
+      } else {
+        contentHtml = formatInline(line);
+      }
+
+      parts.push(
+        '<div class="pf-md-line ' + extraClass + '" data-line="' + lineNo + '">' +
+        '<span class="pf-ln">' + lineNo + '</span>' +
+        '<div class="pf-content">' + contentHtml + '</div>' +
+        '</div>'
+      );
+    }
+
+    root.innerHTML = parts.join('');
+  }
+
+  function renderUnifiedDiff(title, oldText, newText) {
+    const oldLines = String(oldText || '').replace(/\r\n/g, '\n').split('\n');
+    const newLines = String(newText || '').replace(/\r\n/g, '\n').split('\n');
+    const maxLen = Math.max(oldLines.length, newLines.length);
+    const rows = [];
+
+    for (let i = 0; i < maxLen; i++) {
+      const o = i < oldLines.length ? oldLines[i] : null;
+      const n = i < newLines.length ? newLines[i] : null;
+      if (o === n) {
+        rows.push('<tr class="pf-diff-ctx"><td class="pf-diff-ln">' + (i + 1) + '</td><td>  ' + escapeHtml(n) + '</td></tr>');
+      } else {
+        if (o !== null) {
+          rows.push('<tr class="pf-diff-del"><td class="pf-diff-ln">' + (i + 1) + '</td><td>- ' + escapeHtml(o) + '</td></tr>');
+        }
+        if (n !== null) {
+          rows.push('<tr class="pf-diff-add"><td class="pf-diff-ln">' + (i + 1) + '</td><td>+ ' + escapeHtml(n) + '</td></tr>');
+        }
+      }
+    }
+
+    root.innerHTML =
+      '<div class="pf-diff-header"><span>' + escapeHtml(title || 'Diff') + '</span></div>' +
+      '<table class="pf-diff-table"><tbody>' + rows.join('') + '</tbody></table>';
+  }
+
+  function renderThreeWay(baseTitle, baseText, incomingTitle, incomingText, overrideTitle, overrideText) {
+    root.innerHTML =
+      '<div class="pf-three-way-grid">' +
+      '<section class="pf-pane"><div class="pf-pane-title">' + escapeHtml(baseTitle || 'Base Old') + '</div><pre>' + escapeHtml(baseText || '') + '</pre></section>' +
+      '<section class="pf-pane"><div class="pf-pane-title">' + escapeHtml(incomingTitle || 'Incoming New') + '</div><pre>' + escapeHtml(incomingText || '') + '</pre></section>' +
+      '<section class="pf-pane"><div class="pf-pane-title">' + escapeHtml(overrideTitle || 'User Override') + '</div><pre>' + escapeHtml(overrideText || '') + '</pre></section>' +
+      '</div>';
+  }
+
+  function jumpToLine(lineNo) {
+    const prev = root.querySelector('.pf-jump-highlight');
+    if (prev) prev.classList.remove('pf-jump-highlight');
+    const target = root.querySelector('[data-line="' + lineNo + '"]');
+    if (target) {
+      target.classList.add('pf-jump-highlight');
+      target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+  }
+
+  function handleMessage(msg) {
+    if (!msg || typeof msg !== 'object') return;
+    switch (msg.type) {
+      case 'SET_THEME':
+        document.documentElement.setAttribute('data-theme', msg.theme === 'light' ? 'light' : 'dark');
+        break;
+      case 'RENDER_MARKDOWN':
+        renderMarkdown(msg.markdown);
+        break;
+      case 'RENDER_DIFF':
+        renderUnifiedDiff(msg.title, msg.oldText, msg.newText);
+        break;
+      case 'RENDER_THREE_WAY':
+        renderThreeWay(msg.baseTitle, msg.baseText, msg.incomingTitle, msg.incomingText, msg.overrideTitle, msg.overrideText);
+        break;
+      case 'JUMP_TO_LINE':
+        jumpToLine(msg.lineNumber);
+        break;
+    }
+  }
+
+  if (window.chrome && window.chrome.webview) {
+    window.chrome.webview.addEventListener('message', function (ev) {
+      handleMessage(ev.data);
+    });
+    window.chrome.webview.postMessage({ type: 'VIEWER_READY' });
+  }
+})();

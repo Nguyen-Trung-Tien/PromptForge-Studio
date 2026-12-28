@@ -77,7 +77,93 @@ public sealed class DatabaseSeeder : IDatabaseSeeder
               "packVersion": "1.0.0",
               "minAppVersion": "1.0.0",
               "platforms": ["WEB_FULLSTACK", "DESKTOP_NATIVE"],
-              "phases": ["phase_0", "phase_1", "phase_2", "phase_3", "phase_4"]
+              "phases": ["phase_0", "phase_1", "phase_2", "phase_3", "phase_4"],
+              "wizardSteps": [
+                {
+                  "id": "core_identity",
+                  "labelKey": "Wizard_Step_Identity",
+                  "fields": [
+                    { "key": "projectName", "labelKey": "Wizard_Field_ProjectName", "fieldType": "text", "defaultValue": "PromptForge App" },
+                    {
+                      "key": "platform",
+                      "labelKey": "Wizard_Field_Platform",
+                      "fieldType": "select",
+                      "defaultValue": "DESKTOP_NATIVE",
+                      "options": [
+                        { "value": "DESKTOP_NATIVE", "labelKey": "Option_Platform_Desktop", "techRadarStackKey": "dotnet" },
+                        { "value": "WEB_FULLSTACK", "labelKey": "Option_Platform_Web", "techRadarStackKey": "nextjs" }
+                      ]
+                    },
+                    {
+                      "key": "repoMode",
+                      "labelKey": "Wizard_Field_RepoMode",
+                      "fieldType": "select",
+                      "defaultValue": "GREENFIELD",
+                      "options": [
+                        { "value": "GREENFIELD", "labelKey": "Option_RepoMode_Greenfield" },
+                        { "value": "BROWNFIELD_UPGRADE", "labelKey": "Option_RepoMode_Brownfield" }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "id": "topology_stack",
+                  "labelKey": "Wizard_Step_Stack",
+                  "fields": [
+                    {
+                      "key": "infraMode",
+                      "labelKey": "Wizard_Field_InfraMode",
+                      "fieldType": "select",
+                      "defaultValue": "LOCAL_EMBEDDED",
+                      "options": [
+                        { "value": "LOCAL_EMBEDDED", "labelKey": "Option_Infra_LocalEmbedded" },
+                        { "value": "DOCKER_COMPOSE", "labelKey": "Option_Infra_DockerCompose", "techRadarStackKey": "postgresql" }
+                      ]
+                    },
+                    {
+                      "key": "stack",
+                      "labelKey": "Wizard_Field_Stack",
+                      "fieldType": "select",
+                      "defaultValue": "DOTNET_10_WINUI3",
+                      "options": [
+                        { "value": "DOTNET_10_WINUI3", "labelKey": "Option_Stack_DotNetWinUI3", "techRadarStackKey": "dotnet", "platformScope": "DESKTOP_NATIVE" },
+                        { "value": "TAURI_RUST_REACT", "labelKey": "Option_Stack_Tauri", "platformScope": "DESKTOP_NATIVE" },
+                        { "value": "NEXTJS_NESTJS_DRIZZLE", "labelKey": "Option_Stack_NextNestDrizzle", "techRadarStackKey": "nextjs", "platformScope": "WEB_FULLSTACK" }
+                      ]
+                    },
+                    { "key": "database_port", "labelKey": "Wizard_Field_DatabasePort", "fieldType": "text", "defaultValue": "5433", "platformScope": "WEB_FULLSTACK" },
+                    { "key": "storage_engine", "labelKey": "Wizard_Field_StorageEngine", "fieldType": "text", "defaultValue": "SQLite WAL + FTS5", "platformScope": "DESKTOP_NATIVE" }
+                  ]
+                },
+                {
+                  "id": "roles_i18n_ui",
+                  "labelKey": "Wizard_Step_RolesUi",
+                  "fields": [
+                    { "key": "roles", "labelKey": "Wizard_Field_Roles", "fieldType": "text", "defaultValue": "Admin, Member" },
+                    {
+                      "key": "i18n_locale",
+                      "labelKey": "Wizard_Field_I18n",
+                      "fieldType": "select",
+                      "defaultValue": "vi-VN",
+                      "options": [
+                        { "value": "vi-VN", "labelKey": "Option_Lang_Vi" },
+                        { "value": "en-US", "labelKey": "Option_Lang_En" },
+                        { "value": "bilingual", "labelKey": "Option_Lang_Bilingual" }
+                      ]
+                    },
+                    {
+                      "key": "ui_style",
+                      "labelKey": "Wizard_Field_UiStyle",
+                      "fieldType": "select",
+                      "defaultValue": "FLUENT_MICA_ALT",
+                      "options": [
+                        { "value": "FLUENT_MICA_ALT", "labelKey": "Option_UiStyle_FluentMica" },
+                        { "value": "LINEAR_SOLID", "labelKey": "Option_UiStyle_LinearSolid" }
+                      ]
+                    }
+                  ]
+                }
+              ]
             }
             """;
 

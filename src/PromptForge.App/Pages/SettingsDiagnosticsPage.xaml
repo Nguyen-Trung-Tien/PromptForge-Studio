@@ -1,0 +1,148 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Page
+    x:Class="PromptForge.App.Pages.SettingsDiagnosticsPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="using:PromptForge.App.Controls"
+    NavigationCacheMode="Required"
+    Background="{ThemeResource AppCanvasBrush}">
+
+    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Padding="20">
+        <StackPanel Spacing="16" MaxWidth="980" HorizontalAlignment="Stretch">
+            <TextBlock x:Name="SettingsTitleText" FontSize="18" FontWeight="SemiBold" Foreground="{ThemeResource AppTextPrimaryBrush}" />
+            <controls:ErrorStatePanel x:Name="SettingsErrorPanel" />
+
+            <!-- Loading Skeleton -->
+            <StackPanel x:Name="LoadingSkeletonPanel" Spacing="12" Visibility="Collapsed">
+                <controls:SkeletonBlock Height="130" />
+                <controls:SkeletonBlock Height="130" />
+                <controls:SkeletonBlock Height="180" />
+            </StackPanel>
+
+            <StackPanel x:Name="PopulatedPanel" Spacing="16">
+                <!-- Section 1: OS Secret Vault (Windows DPAPI) -->
+                <Border Background="{ThemeResource AppSurface1Brush}" BorderBrush="{ThemeResource AppBorderBrush}" BorderThickness="1" CornerRadius="8" Padding="16">
+                    <StackPanel Spacing="12">
+                        <TextBlock x:Name="VaultSectionTitle" FontSize="15" FontWeight="SemiBold" Foreground="{ThemeResource AppTextPrimaryBrush}" />
+
+                        <!-- OpenAI Key -->
+                        <Grid ColumnSpacing="8">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="120" />
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock x:Name="OpenAiLabel" Grid.Column="0" VerticalAlignment="Center" />
+                            <controls:StatusBadge x:Name="OpenAiStatusBadge" Grid.Column="1" />
+                            <PasswordBox x:Name="OpenAiKeyBox" Grid.Column="2" />
+                            <Button x:Name="SaveOpenAiBtn" Grid.Column="3" Click="OnSaveOpenAiClicked" />
+                            <Button x:Name="TestOpenAiBtn" Grid.Column="4" Click="OnTestOpenAiClicked" />
+                            <Button x:Name="ClearOpenAiBtn" Grid.Column="5" Click="OnClearOpenAiClicked" />
+                        </Grid>
+
+                        <!-- Gemini Key -->
+                        <Grid ColumnSpacing="8">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="120" />
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock x:Name="GeminiLabel" Grid.Column="0" VerticalAlignment="Center" />
+                            <controls:StatusBadge x:Name="GeminiStatusBadge" Grid.Column="1" />
+                            <PasswordBox x:Name="GeminiKeyBox" Grid.Column="2" />
+                            <Button x:Name="SaveGeminiBtn" Grid.Column="3" Click="OnSaveGeminiClicked" />
+                            <Button x:Name="TestGeminiBtn" Grid.Column="4" Click="OnTestGeminiClicked" />
+                            <Button x:Name="ClearGeminiBtn" Grid.Column="5" Click="OnClearGeminiClicked" />
+                        </Grid>
+
+                        <!-- GitHub Token -->
+                        <Grid ColumnSpacing="8">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="120" />
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock x:Name="GitHubLabel" Grid.Column="0" VerticalAlignment="Center" />
+                            <controls:StatusBadge x:Name="GitHubStatusBadge" Grid.Column="1" />
+                            <PasswordBox x:Name="GitHubKeyBox" Grid.Column="2" />
+                            <Button x:Name="SaveGitHubBtn" Grid.Column="3" Click="OnSaveGitHubClicked" />
+                            <Button x:Name="ClearGitHubBtn" Grid.Column="4" Click="OnClearGitHubClicked" />
+                        </Grid>
+
+                        <!-- Local Ollama / LM Studio -->
+                        <Grid ColumnSpacing="8">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="120" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="180" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock x:Name="OllamaLabel" Grid.Column="0" VerticalAlignment="Center" />
+                            <TextBox x:Name="OllamaEndpointBox" Grid.Column="1" />
+                            <TextBox x:Name="OllamaModelBox" Grid.Column="2" />
+                            <controls:AppButton x:Name="TestOllamaBtn" Grid.Column="3" Click="OnTestOllamaClicked" />
+                        </Grid>
+                    </StackPanel>
+                </Border>
+
+                <!-- Section 2: Pack Registry, Theme & Language -->
+                <Border Background="{ThemeResource AppSurface1Brush}" BorderBrush="{ThemeResource AppBorderBrush}" BorderThickness="1" CornerRadius="8" Padding="16">
+                    <StackPanel Spacing="12">
+                        <TextBlock x:Name="RegistryThemeTitle" FontSize="15" FontWeight="SemiBold" Foreground="{ThemeResource AppTextPrimaryBrush}" />
+                        <TextBox x:Name="PackRegistryUrlBox" />
+                        <StackPanel Orientation="Horizontal" Spacing="12">
+                            <ComboBox x:Name="ThemeComboBox" MinWidth="160" SelectionChanged="OnThemeSelectionChanged" />
+                            <ComboBox x:Name="LanguageComboBox" MinWidth="180" SelectionChanged="OnLanguageSelectionChanged" />
+                            <Button x:Name="SavePrefsButton" Style="{StaticResource AccentButtonStyle}" Click="OnSavePreferencesClicked" />
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+
+                <!-- Section 3: Backup Retention Manager (Max 5 SQLite backups) -->
+                <Border Background="{ThemeResource AppSurface1Brush}" BorderBrush="{ThemeResource AppBorderBrush}" BorderThickness="1" CornerRadius="8" Padding="16">
+                    <StackPanel Spacing="10">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock x:Name="BackupsSectionTitle" Grid.Column="0" FontSize="15" FontWeight="SemiBold" Foreground="{ThemeResource AppTextPrimaryBrush}" />
+                            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8">
+                                <Button x:Name="CreateBackupBtn" Click="OnCreateBackupClicked" />
+                                <Button x:Name="OpenBackupFolderBtn" Click="OnOpenBackupFolderClicked" />
+                            </StackPanel>
+                        </Grid>
+                        <StackPanel x:Name="BackupsListHost" Spacing="4" />
+                    </StackPanel>
+                </Border>
+
+                <!-- Section 4: Diagnostics, Serilog Viewer & Scrubbed Bundle Export -->
+                <Border Background="{ThemeResource AppSurface1Brush}" BorderBrush="{ThemeResource AppBorderBrush}" BorderThickness="1" CornerRadius="8" Padding="16">
+                    <StackPanel Spacing="10">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock x:Name="DiagnosticsSectionTitle" Grid.Column="0" FontSize="15" FontWeight="SemiBold" Foreground="{ThemeResource AppTextPrimaryBrush}" />
+                            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8">
+                                <ComboBox x:Name="LogLevelCombo" MinWidth="120" SelectionChanged="OnLogLevelChanged" />
+                                <Button x:Name="ExportBundleBtn" Style="{StaticResource AccentButtonStyle}" Click="OnExportBundleClicked" />
+                            </StackPanel>
+                        </Grid>
+
+                        <controls:VirtualizedListPane x:Name="LogsListView" Height="220" />
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+        </StackPanel>
+    </ScrollViewer>
+</Page>

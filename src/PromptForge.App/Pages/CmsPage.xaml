@@ -1,0 +1,182 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Page
+    x:Class="PromptForge.App.Pages.CmsPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="using:PromptForge.App.Controls"
+    NavigationCacheMode="Required"
+    Background="{ThemeResource AppCanvasBrush}">
+
+    <Grid Padding="18" RowSpacing="12">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <StackPanel Grid.Row="0" Spacing="8">
+            <TextBlock x:Name="CmsTitleText" FontSize="18" FontWeight="SemiBold" Foreground="{ThemeResource AppTextPrimaryBrush}" />
+            <controls:ErrorStatePanel x:Name="CmsErrorPanel" />
+        </StackPanel>
+
+        <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="8">
+            <Button x:Name="TabBlocksButton" Click="OnSelectTabBlocks" />
+            <Button x:Name="TabRulesButton" Click="OnSelectTabRules" />
+        </StackPanel>
+
+        <!-- Loading Skeleton -->
+        <StackPanel x:Name="LoadingSkeletonPanel" Grid.Row="2" Spacing="12" Visibility="Collapsed">
+            <controls:SkeletonBlock Height="44" />
+            <controls:SkeletonBlock Height="340" />
+        </StackPanel>
+
+        <!-- TAB 1: Atomic Blocks (FTS5 + Base/Override Editor) -->
+        <Grid x:Name="TabBlocksPanel" Grid.Row="2" ColumnSpacing="14">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="35*" MinWidth="300" />
+                <ColumnDefinition Width="65*" />
+            </Grid.ColumnDefinitions>
+
+            <!-- Left 35%: FTS5 Search + Virtualized Block List -->
+            <Border Grid.Column="0" Background="{ThemeResource AppSurface1Brush}" BorderBrush="{ThemeResource AppBorderBrush}" BorderThickness="1" CornerRadius="8" Padding="12">
+                <Grid RowSpacing="8">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                    </Grid.RowDefinitions>
+
+                    <TextBox x:Name="FtsSearchBox" Grid.Row="0" TextChanged="OnFtsSearchChanged" />
+                    <Grid Grid.Row="1" ColumnSpacing="8">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <ComboBox x:Name="BlockPlatformCombo" Grid.Column="0" HorizontalAlignment="Stretch" SelectionChanged="OnBlockFilterChanged" />
+                        <ComboBox x:Name="BlockPhaseCombo" Grid.Column="1" HorizontalAlignment="Stretch" SelectionChanged="OnBlockFilterChanged" />
+                    </Grid>
+
+                    <StackPanel x:Name="BlocksFilteredEmptyPanel" Grid.Row="2" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="8" Visibility="Collapsed">
+                        <TextBlock x:Name="BlocksFilteredEmptyText" Foreground="{ThemeResource AppTextMutedBrush}" TextWrapping="Wrap" TextAlignment="Center" />
+                        <Button x:Name="BlocksResetFilterBtn" Click="OnResetFiltersClicked" HorizontalAlignment="Center" />
+                    </StackPanel>
+
+                    <controls:VirtualizedListPane x:Name="BlocksListView" Grid.Row="2" SelectionChanged="OnBlockSelectionChanged" />
+                </Grid>
+            </Border>
+
+            <!-- Right 65%: Block Editor (User Override Layer + TemplateValidator) -->
+            <Border Grid.Column="1" Background="{ThemeResource AppSurface1Brush}" BorderBrush="{ThemeResource AppBorderBrush}" BorderThickness="1" CornerRadius="8" Padding="14">
+                <Grid RowSpacing="10">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+
+                    <Grid Grid.Row="0" ColumnSpacing="8">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="0" Spacing="2">
+                            <TextBlock x:Name="BlockMetaTitleText" FontSize="15" FontWeight="SemiBold" Foreground="{ThemeResource AppTextPrimaryBrush}" />
+                            <TextBlock x:Name="BlockMetaHashText" FontFamily="{StaticResource AppMonoFont}" FontSize="11.5" Foreground="{ThemeResource AppTextMutedBrush}" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8">
+                            <Button x:Name="SaveOverrideButton" Style="{StaticResource AccentButtonStyle}" Click="OnSaveOverrideClicked" />
+                            <Button x:Name="ResetBaseButton" Click="OnResetToBaseClicked" />
+                        </StackPanel>
+                    </Grid>
+
+                    <InfoBar x:Name="TemplateValidationBar" Grid.Row="1" Severity="Error" IsOpen="False" IsClosable="False" />
+
+                    <TextBox
+                        x:Name="BlockEditorBox"
+                        Grid.Row="2"
+                        AcceptsReturn="True"
+                        TextWrapping="Wrap"
+                        FontFamily="{StaticResource AppMonoFont}"
+                        FontSize="12.5"
+                        ScrollViewer.VerticalScrollBarVisibility="Auto"
+                        TextChanged="OnBlockEditorTextChanged" />
+
+                    <StackPanel Grid.Row="3" Orientation="Horizontal" Spacing="8">
+                        <TextBlock x:Name="DetectedVarsLabel" FontSize="12" FontWeight="SemiBold" Foreground="{ThemeResource AppTextMutedBrush}" />
+                        <TextBlock x:Name="DetectedVarsValue" FontFamily="{StaticResource AppMonoFont}" FontSize="12" Foreground="{ThemeResource AppInfoBrush}" TextWrapping="Wrap" />
+                    </StackPanel>
+                </Grid>
+            </Border>
+        </Grid>
+
+        <!-- TAB 2: Logic Rules Manager + Dry-Run Simulator -->
+        <Grid x:Name="TabRulesPanel" Grid.Row="2" ColumnSpacing="14" Visibility="Collapsed">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="42*" />
+                <ColumnDefinition Width="58*" />
+            </Grid.ColumnDefinitions>
+
+            <!-- Left: Logic Rules List & Editor -->
+            <Border Grid.Column="0" Background="{ThemeResource AppSurface1Brush}" BorderBrush="{ThemeResource AppBorderBrush}" BorderThickness="1" CornerRadius="8" Padding="14">
+                <Grid RowSpacing="10">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="*" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+
+                    <controls:VirtualizedListPane x:Name="RulesListView" Grid.Row="0" SelectionChanged="OnRuleSelectionChanged" />
+
+                    <StackPanel Grid.Row="1" Spacing="8">
+                        <Grid ColumnSpacing="8">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="90" />
+                                <ColumnDefinition Width="120" />
+                            </Grid.ColumnDefinitions>
+                            <TextBox x:Name="RuleIdBox" Grid.Column="0" />
+                            <TextBox x:Name="RulePriorityBox" Grid.Column="1" />
+                            <ComboBox x:Name="RuleActionCombo" Grid.Column="2" HorizontalAlignment="Stretch" />
+                        </Grid>
+                        <TextBox x:Name="RuleTargetBlockBox" />
+                        <TextBox x:Name="RuleDependsOnBox" />
+                        <TextBox x:Name="RuleExprBox" FontFamily="{StaticResource AppMonoFont}" FontSize="12" />
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <Button x:Name="SaveRuleButton" Style="{StaticResource AccentButtonStyle}" Click="OnSaveRuleClicked" />
+                            <Button x:Name="DeleteRuleButton" Click="OnDeleteRuleClicked" />
+                        </StackPanel>
+                    </StackPanel>
+                </Grid>
+            </Border>
+
+            <!-- Right: Dry-Run Rule Simulator -->
+            <Border Grid.Column="1" Background="{ThemeResource AppSurface1Brush}" BorderBrush="{ThemeResource AppBorderBrush}" BorderThickness="1" CornerRadius="8" Padding="14">
+                <Grid RowSpacing="10">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                    </Grid.RowDefinitions>
+
+                    <StackPanel Grid.Row="0" Orientation="Horizontal" Spacing="8">
+                        <ComboBox x:Name="SimPlatformCombo" MinWidth="150" />
+                        <ComboBox x:Name="SimInfraCombo" MinWidth="150" />
+                        <Button x:Name="RunSimButton" Style="{StaticResource AccentButtonStyle}" Click="OnRunSimulationClicked" />
+                    </StackPanel>
+
+                    <TextBlock
+                        x:Name="SimSummaryText"
+                        Grid.Row="1"
+                        FontFamily="{StaticResource AppMonoFont}"
+                        Typography.NumeralAlignment="Tabular"
+                        FontSize="12"
+                        Foreground="{ThemeResource AppInfoBrush}" />
+
+                    <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                        <StackPanel x:Name="SimTraceHost" Spacing="6" />
+                    </ScrollViewer>
+                </Grid>
+            </Border>
+        </Grid>
+    </Grid>
+</Page>

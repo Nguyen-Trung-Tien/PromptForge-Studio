@@ -1,6 +1,8 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.UI.Xaml;
+using PromptForge.App.Dialogs;
+using PromptForge.App.Services;
 using PromptForge.App.ViewModels;
 using PromptForge.Infrastructure.Database;
 using PromptForge.Infrastructure.DependencyInjection;
@@ -61,7 +63,28 @@ public partial class App : Microsoft.UI.Xaml.Application
         });
 
         services.AddPromptForgeInfrastructure();
+
+        // App Shell & UI Services
+        services.AddSingleton<ILocalizationService, ReswLocalizationService>();
+        services.AddSingleton<WebView2HostService>();
+        services.AddSingleton<ThemeService>();
+        services.AddSingleton<ToastService>();
+        services.AddSingleton<DialogService>();
+        services.AddSingleton<AppStateService>();
+
+        // Dialogs
+        services.AddSingleton<ThemeAdvisorDialog>();
+        services.AddSingleton<CommandPaletteDialog>();
+        services.AddSingleton<ExportDiffConfirmDialog>();
+        services.AddSingleton<ThreeWayMergeDialog>();
+
+        // ViewModels
         services.AddSingleton<MainViewModel>();
+        services.AddSingleton<PromptStudioViewModel>();
+        services.AddSingleton<ProjectsViewModel>();
+        services.AddSingleton<KnowledgeHubViewModel>();
+        services.AddSingleton<CmsViewModel>();
+        services.AddSingleton<SettingsDiagnosticsViewModel>();
         services.AddSingleton<MainWindow>();
 
         _serviceProvider = services.BuildServiceProvider();
@@ -115,10 +138,22 @@ public partial class App : Microsoft.UI.Xaml.Application
 
     private async Task InitializeFoundationAsync(string correlationId)
     {
-        var viewModel = Services.GetRequiredService<MainViewModel>();
         using (LogContext.PushProperty("CorrelationId", correlationId))
         {
-            await viewModel.InitializeAsync(CancellationToken.None);
+            if (_mainWindow is not null)
+            {
+                await _mainWindow.InitializeShellAsync();
+
+                var cmdArgs = Environment.GetCommandLineArgs();
+                if (cmdArgs.Any(a => a.Equals("--qa-soak", StringComparison.OrdinalIgnoreCase)))
+                {
+                    var reportIdx = Array.FindIndex(cmdArgs, a => a.Equals("--qa-report", StringComparison.OrdinalIgnoreCase));
+                    var reportPath = reportIdx >= 0 && reportIdx + 1 < cmdArgs.Length
+                        ? cmdArgs[reportIdx + 1]
+                        : Path.Combine(Path.GetTempPath(), "promptforge_qa_soak.json");
+                    await _mainWindow.RunQaSoakAsync(reportPath);
+                }
+            }
         }
     }
 

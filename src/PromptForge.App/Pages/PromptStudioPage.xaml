@@ -1,0 +1,226 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Page
+    x:Class="PromptForge.App.Pages.PromptStudioPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="using:PromptForge.App.Controls"
+    NavigationCacheMode="Required"
+    Background="{ThemeResource AppCanvasBrush}">
+
+    <Grid>
+        <!-- State 1: Loading Skeleton -->
+        <Grid x:Name="LoadingSkeletonPanel" Padding="20" ColumnSpacing="16" Visibility="Collapsed">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="35*" />
+                <ColumnDefinition Width="65*" />
+            </Grid.ColumnDefinitions>
+            <StackPanel Grid.Column="0" Spacing="12">
+                <controls:SkeletonBlock Height="28" />
+                <controls:SkeletonBlock Height="56" />
+                <controls:SkeletonBlock Height="56" />
+                <controls:SkeletonBlock Height="56" />
+                <controls:SkeletonBlock Height="110" />
+            </StackPanel>
+            <StackPanel Grid.Column="1" Spacing="12">
+                <controls:SkeletonBlock Height="36" />
+                <controls:SkeletonBlock Height="420" />
+                <controls:SkeletonBlock Height="48" />
+            </StackPanel>
+        </Grid>
+
+        <!-- State 2: Empty State -->
+        <StackPanel
+            x:Name="EmptyStatePanel"
+            HorizontalAlignment="Center"
+            VerticalAlignment="Center"
+            Spacing="12"
+            MaxWidth="420"
+            Visibility="Collapsed">
+            <FontIcon Glyph="&#xE943;" FontSize="40" Foreground="{ThemeResource AppBrandAccentBrush}" HorizontalAlignment="Center" />
+            <TextBlock
+                x:Name="EmptyTitleText"
+                FontSize="18"
+                FontWeight="SemiBold"
+                Foreground="{ThemeResource AppTextPrimaryBrush}"
+                HorizontalAlignment="Center" />
+            <TextBlock
+                x:Name="EmptyDescText"
+                FontSize="13"
+                Foreground="{ThemeResource AppTextMutedBrush}"
+                TextWrapping="Wrap"
+                TextAlignment="Center" />
+            <Button
+                x:Name="EmptyCreateButton"
+                Style="{StaticResource AccentButtonStyle}"
+                HorizontalAlignment="Center"
+                Click="OnCreateProjectClicked" />
+        </StackPanel>
+
+        <!-- State 4 & 5: Split-Pane 35% / 65% (2 Independent Vertical Scroll Owners, 0 Double Scroll) -->
+        <Grid x:Name="PopulatedGrid" ColumnSpacing="0">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="35*" MinWidth="320" />
+                <ColumnDefinition Width="1" />
+                <ColumnDefinition Width="65*" MinWidth="480" />
+            </Grid.ColumnDefinitions>
+
+            <!-- LEFT PANE (35%) — Data-Driven Smart Wizard & Alerts -->
+            <Grid Grid.Column="0" Background="{ThemeResource AppSurface1Brush}">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                </Grid.RowDefinitions>
+
+                <StackPanel Grid.Row="0" Padding="16,14,16,10" Spacing="8">
+                    <TextBlock
+                        x:Name="WizardHeaderText"
+                        FontSize="15"
+                        FontWeight="SemiBold"
+                        Foreground="{ThemeResource AppTextPrimaryBrush}" />
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <Button x:Name="ThemeAdvisorButton" Click="OnOpenThemeAdvisorClicked" />
+                        <Button x:Name="ScanRepoButton" Click="OnScanRepoClicked" />
+                    </StackPanel>
+                    <controls:ProgressBanner x:Name="StudioProgressBanner" />
+                    <controls:ErrorStatePanel x:Name="StudioErrorPanel" />
+                </StackPanel>
+
+                <ScrollViewer
+                    Grid.Row="1"
+                    VerticalScrollBarVisibility="Auto"
+                    HorizontalScrollBarVisibility="Disabled"
+                    Padding="16,4,16,20">
+                    <StackPanel Spacing="16">
+                        <!-- Dynamically populated from manifest.WizardSteps -->
+                        <StackPanel x:Name="WizardFormHost" Spacing="14" />
+
+                        <!-- Alerts & Tech Radar Panel -->
+                        <Border
+                            Background="{ThemeResource AppSurface2Brush}"
+                            BorderBrush="{ThemeResource AppBorderBrush}"
+                            BorderThickness="1"
+                            CornerRadius="8"
+                            Padding="12">
+                            <StackPanel Spacing="6">
+                                <TextBlock
+                                    x:Name="AlertsHeaderText"
+                                    FontSize="12"
+                                    FontWeight="SemiBold"
+                                    Foreground="{ThemeResource AppTextPrimaryBrush}" />
+                                <StackPanel x:Name="AlertsListHost" Spacing="4" />
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </ScrollViewer>
+            </Grid>
+
+            <!-- Vertical Divider -->
+            <Border Grid.Column="1" Background="{ThemeResource AppBorderBrush}" />
+
+            <!-- RIGHT PANE (65%) — Dynamic Phase Studio & Cross-Phase Linter -->
+            <Grid Grid.Column="2" Background="{ThemeResource AppCanvasBrush}">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+
+                <!-- Dynamic Phase TabBar + Toolbar -->
+                <Grid Grid.Row="0" Padding="14,10" Background="{ThemeResource AppSurface1Brush}" BorderBrush="{ThemeResource AppBorderBrush}" BorderThickness="0,0,0,1">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+
+                    <ScrollViewer Grid.Column="0" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
+                        <StackPanel x:Name="PhaseTabsHost" Orientation="Horizontal" Spacing="6" />
+                    </ScrollViewer>
+
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" Margin="10,0,0,0">
+                        <ToggleButton x:Name="RawModeToggle" Click="OnToggleRawModeClicked" />
+                        <Button x:Name="CopyPhaseButton" Click="OnCopyPhaseClicked" />
+                        <controls:AppButton x:Name="SaveSnapshotButton" Click="OnSaveSnapshotClicked" />
+                        <Button x:Name="ExportBridgeButton" Style="{StaticResource AccentButtonStyle}" Click="OnExportBridgeClicked" />
+                    </StackPanel>
+                </Grid>
+
+                <!-- Rule Conflict Lock Banner -->
+                <InfoBar
+                    x:Name="ExportLockInfoBar"
+                    Grid.Row="1"
+                    Severity="Error"
+                    IsOpen="False"
+                    IsClosable="False"
+                    Margin="14,8,14,0" />
+
+                <!-- Compiled Preview Surface (Pooled WebView2 or Raw Monospace) -->
+                <Grid Grid.Row="2" Padding="14,10">
+                    <Border
+                        Background="{ThemeResource AppSurface1Brush}"
+                        BorderBrush="{ThemeResource AppBorderBrush}"
+                        BorderThickness="1"
+                        CornerRadius="8">
+                        <Grid>
+                            <controls:PooledWebViewHost x:Name="MarkdownWebViewHost" />
+                            <ScrollViewer
+                                x:Name="RawMarkdownScroll"
+                                Visibility="Collapsed"
+                                VerticalScrollBarVisibility="Auto"
+                                HorizontalScrollBarVisibility="Disabled"
+                                Padding="16">
+                                <TextBlock
+                                    x:Name="RawMarkdownText"
+                                    FontFamily="{StaticResource AppMonoFont}"
+                                    FontSize="12.5"
+                                    Foreground="{ThemeResource AppTextPrimaryBrush}"
+                                    TextWrapping="Wrap"
+                                    IsTextSelectionEnabled="True" />
+                            </ScrollViewer>
+                        </Grid>
+                    </Border>
+                </Grid>
+
+                <!-- Bottom Status Bar: Offline Tokens (Tabular) + Cross-Phase Linter -->
+                <Border
+                    Grid.Row="3"
+                    Background="{ThemeResource AppSurface1Brush}"
+                    BorderBrush="{ThemeResource AppBorderBrush}"
+                    BorderThickness="0,1,0,0"
+                    Padding="14,10">
+                    <StackPanel Spacing="8">
+                        <Grid ColumnSpacing="12">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+
+                            <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="12" VerticalAlignment="Center">
+                                <TextBlock
+                                    x:Name="TokenBudgetText"
+                                    FontFamily="{StaticResource AppMonoFont}"
+                                    Typography.NumeralAlignment="Tabular"
+                                    FontSize="12"
+                                    Foreground="{ThemeResource AppTextPrimaryBrush}" />
+                                <TextBlock
+                                    x:Name="CompileLatencyText"
+                                    FontFamily="{StaticResource AppMonoFont}"
+                                    Typography.NumeralAlignment="Tabular"
+                                    FontSize="12"
+                                    Foreground="{ThemeResource AppTextMutedBrush}" />
+                            </StackPanel>
+
+                            <ComboBox
+                                x:Name="TokenizerComboBox"
+                                Grid.Column="1"
+                                MinWidth="136"
+                                SelectionChanged="OnTokenizerChanged" />
+                        </Grid>
+
+                        <StackPanel x:Name="LinterIssuesHost" Spacing="4" />
+                    </StackPanel>
+                </Border>
+            </Grid>
+        </Grid>
+    </Grid>
+</Page>

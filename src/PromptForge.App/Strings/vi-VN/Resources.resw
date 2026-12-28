@@ -13,130 +13,228 @@
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
 
-  <!-- UI Shell Strings -->
-  <data name="App_Title" xml:space="preserve">
-    <value>PromptForge Studio</value>
-  </data>
-  <data name="Nav_PromptStudio" xml:space="preserve">
-    <value>Prompt Studio</value>
-  </data>
-  <data name="Nav_KnowledgeHub" xml:space="preserve">
-    <value>Knowledge Hub</value>
-  </data>
-  <data name="Nav_BlockRuleCms" xml:space="preserve">
-    <value>Quản lý Block &amp; Rule</value>
-  </data>
-  <data name="Nav_Projects" xml:space="preserve">
-    <value>Dự án</value>
-  </data>
-  <data name="Nav_Settings" xml:space="preserve">
-    <value>Cài đặt &amp; Chẩn đoán</value>
-  </data>
-  <data name="Action_CopyCorrelationId" xml:space="preserve">
-    <value>Sao chép mã đối chiếu</value>
-  </data>
-  <data name="Action_Retry" xml:space="preserve">
-    <value>Thử lại</value>
-  </data>
-  <data name="Action_Cancel" xml:space="preserve">
-    <value>Hủy</value>
-  </data>
+  <!-- UI Shell & Common Actions -->
+  <data name="App_Title" xml:space="preserve"><value>PromptForge Studio</value></data>
+  <data name="Nav_PromptStudio" xml:space="preserve"><value>Prompt Studio</value></data>
+  <data name="Nav_KnowledgeHub" xml:space="preserve"><value>Knowledge Hub</value></data>
+  <data name="Nav_BlockRuleCms" xml:space="preserve"><value>Quản lý Block &amp; Rule</value></data>
+  <data name="Nav_Projects" xml:space="preserve"><value>Dự án</value></data>
+  <data name="Nav_Settings" xml:space="preserve"><value>Cài đặt &amp; Chẩn đoán</value></data>
+  <data name="TitleBar_CommandPalettePlaceholder" xml:space="preserve"><value>Tìm nhanh lệnh, dự án, block... (Ctrl+K)</value></data>
+  <data name="TitleBar_NoActiveProject" xml:space="preserve"><value>Chưa chọn dự án</value></data>
+  <data name="TitleBar_StatusReady" xml:space="preserve"><value>Ngoại tuyến sẵn sàng</value></data>
+
+  <data name="Action_CopyCorrelationId" xml:space="preserve"><value>Sao chép mã đối chiếu</value></data>
+  <data name="Action_Retry" xml:space="preserve"><value>Thử lại</value></data>
+  <data name="Action_Cancel" xml:space="preserve"><value>Hủy</value></data>
+  <data name="Action_Save" xml:space="preserve"><value>Lưu</value></data>
+  <data name="Action_Delete" xml:space="preserve"><value>Xóa</value></data>
+  <data name="Action_Close" xml:space="preserve"><value>Đóng</value></data>
+  <data name="Action_Refresh" xml:space="preserve"><value>Làm mới</value></data>
+  <data name="Action_ResetFilters" xml:space="preserve"><value>Xóa bộ lọc</value></data>
+  <data name="Action_OpenInExplorer" xml:space="preserve"><value>Mở trong Explorer</value></data>
+  <data name="Action_OpenSettings" xml:space="preserve"><value>Mở Cài đặt</value></data>
+  <data name="Action_Apply" xml:space="preserve"><value>Áp dụng</value></data>
+
+  <!-- Dirty State Guard -->
+  <data name="DirtyGuard_Title" xml:space="preserve"><value>Có thay đổi chưa lưu</value></data>
+  <data name="DirtyGuard_Message" xml:space="preserve"><value>Bạn có thay đổi chưa được lưu. Bạn muốn lưu lại, bỏ thay đổi hay ở lại trang hiện tại?</value></data>
+  <data name="DirtyGuard_SaveAndContinue" xml:space="preserve"><value>Lưu và tiếp tục</value></data>
+  <data name="DirtyGuard_Discard" xml:space="preserve"><value>Bỏ thay đổi</value></data>
+  <data name="DirtyGuard_Stay" xml:space="preserve"><value>Ở lại</value></data>
+
+  <!-- Command Palette -->
+  <data name="CmdPalette_Title" xml:space="preserve"><value>Bảng lệnh nhanh (Command Palette)</value></data>
+  <data name="CmdPalette_Placeholder" xml:space="preserve"><value>Gõ tên màn hình, dự án, block FTS5 hoặc hành động...</value></data>
+  <data name="CmdPalette_Empty" xml:space="preserve"><value>Không tìm thấy lệnh hoặc tài nguyên phù hợp.</value></data>
+  <data name="CmdPalette_Action_ToggleTheme" xml:space="preserve"><value>Chuyển đổi giao diện Sáng / Tối</value></data>
+  <data name="CmdPalette_Action_ToggleLanguage" xml:space="preserve"><value>Chuyển đổi ngôn ngữ Tiếng Việt / English</value></data>
+  <data name="CmdPalette_Action_ExportDiagnostics" xml:space="preserve"><value>Xuất gói chẩn đoán (.zip)</value></data>
+
+  <!-- Prompt Studio (Batch 1) -->
+  <data name="Studio_Title" xml:space="preserve"><value>Prompt Studio</value></data>
+  <data name="Studio_WizardHeader" xml:space="preserve"><value>Cấu hình Wizard (Data-Driven)</value></data>
+  <data name="Studio_ThemeAdvisorBtn" xml:space="preserve"><value>Theme Advisor (Bước 0.5)</value></data>
+  <data name="Studio_ScanRepoBtn" xml:space="preserve"><value>Quét Repo Local</value></data>
+  <data name="Studio_PreviewRendered" xml:space="preserve"><value>Xem trước Markdown</value></data>
+  <data name="Studio_PreviewRaw" xml:space="preserve"><value>Mã nguồn thô</value></data>
+  <data name="Studio_CopyPhase" xml:space="preserve"><value>Sao chép Phase (Ctrl+Shift+C)</value></data>
+  <data name="Studio_SaveSnapshot" xml:space="preserve"><value>Lưu Snapshot (Ctrl+S)</value></data>
+  <data name="Studio_ExportBridge" xml:space="preserve"><value>Xuất gói (Ctrl+E)</value></data>
+  <data name="Studio_TokenBudget" xml:space="preserve"><value>Token ngoại tuyến</value></data>
+  <data name="Studio_CompileLatency" xml:space="preserve"><value>Biên dịch</value></data>
+  <data name="Studio_LinterHeader" xml:space="preserve"><value>Kiểm tra hợp đồng chéo Phase</value></data>
+  <data name="Studio_LinterClean" xml:space="preserve"><value>Hợp đồng chéo Phase hợp lệ (0 lỗi).</value></data>
+  <data name="Studio_AlertsHeader" xml:space="preserve"><value>Cảnh báo luật &amp; Tech Radar</value></data>
+  <data name="Studio_EmptyTitle" xml:space="preserve"><value>Chưa có dự án nào được nạp</value></data>
+  <data name="Studio_EmptyDesc" xml:space="preserve"><value>Tạo dự án mới hoặc quét một thư mục mã nguồn cục bộ để bắt đầu biên dịch chuỗi Phase.</value></data>
+  <data name="Studio_CreateProjectCta" xml:space="preserve"><value>Tạo dự án mới</value></data>
+  <data name="Studio_CopiedToast" xml:space="preserve"><value>Đã sao chép nội dung Phase vào Clipboard.</value></data>
+  <data name="Studio_SnapshotSavedToast" xml:space="preserve"><value>Đã lưu bản chụp Snapshot và cấu hình dự án.</value></data>
+  <data name="Studio_RuleConflictBlocked" xml:space="preserve"><value>Đã khóa Export do xung đột hoặc chu trình luật DAG.</value></data>
+
+  <!-- Wizard Fields & Options -->
+  <data name="Wizard_Step_Identity" xml:space="preserve"><value>1. Định danh &amp; Nền tảng</value></data>
+  <data name="Wizard_Step_Stack" xml:space="preserve"><value>2. Hạ tầng &amp; Công nghệ</value></data>
+  <data name="Wizard_Step_RolesUi" xml:space="preserve"><value>3. Vai trò, Ngôn ngữ &amp; Giao diện</value></data>
+  <data name="Wizard_Field_ProjectName" xml:space="preserve"><value>Tên dự án</value></data>
+  <data name="Wizard_Field_Platform" xml:space="preserve"><value>Nền tảng mục tiêu</value></data>
+  <data name="Wizard_Field_RepoMode" xml:space="preserve"><value>Chế độ kho mã nguồn</value></data>
+  <data name="Wizard_Field_InfraMode" xml:space="preserve"><value>Mô hình hạ tầng</value></data>
+  <data name="Wizard_Field_Stack" xml:space="preserve"><value>Ngăn xếp công nghệ</value></data>
+  <data name="Wizard_Field_DatabasePort" xml:space="preserve"><value>Cổng cơ sở dữ liệu</value></data>
+  <data name="Wizard_Field_StorageEngine" xml:space="preserve"><value>Động cơ lưu trữ</value></data>
+  <data name="Wizard_Field_Roles" xml:space="preserve"><value>Vai trò người dùng</value></data>
+  <data name="Wizard_Field_I18n" xml:space="preserve"><value>Ngôn ngữ sản phẩm</value></data>
+  <data name="Wizard_Field_UiStyle" xml:space="preserve"><value>Phong cách giao diện</value></data>
+  <data name="Option_Platform_Desktop" xml:space="preserve"><value>Desktop Native (.NET 10 WinUI 3 / Tauri)</value></data>
+  <data name="Option_Platform_Web" xml:space="preserve"><value>Web Fullstack (Next.js + NestJS + PostgreSQL)</value></data>
+  <data name="Option_RepoMode_Greenfield" xml:space="preserve"><value>Dự án mới (Greenfield)</value></data>
+  <data name="Option_RepoMode_Brownfield" xml:space="preserve"><value>Nâng cấp mã nguồn sẵn có (Brownfield)</value></data>
+  <data name="Option_Infra_LocalEmbedded" xml:space="preserve"><value>Nội bộ nhúng (SQLite WAL + FTS5)</value></data>
+  <data name="Option_Infra_DockerCompose" xml:space="preserve"><value>Docker Compose (PostgreSQL 5433)</value></data>
+  <data name="Option_Stack_DotNetWinUI3" xml:space="preserve"><value>.NET 10 LTS + WinUI 3 Unpackaged</value></data>
+  <data name="Option_Stack_Tauri" xml:space="preserve"><value>Tauri v2 + Rust + React</value></data>
+  <data name="Option_Stack_NextNestDrizzle" xml:space="preserve"><value>Next.js 15 + NestJS + Drizzle ORM</value></data>
+  <data name="Option_Lang_Vi" xml:space="preserve"><value>Tiếng Việt (vi-VN)</value></data>
+  <data name="Option_Lang_En" xml:space="preserve"><value>Tiếng Anh (en-US)</value></data>
+  <data name="Option_Lang_Bilingual" xml:space="preserve"><value>Song ngữ (vi-VN + en-US)</value></data>
+  <data name="Option_UiStyle_FluentMica" xml:space="preserve"><value>Fluent 2 + Mica Alt + Solid Canvas</value></data>
+  <data name="Option_UiStyle_LinearSolid" xml:space="preserve"><value>Linear Precision Solid Dark</value></data>
+
+  <!-- Theme Advisor Dialog -->
+  <data name="ThemeAdvisor_Title" xml:space="preserve"><value>Theme Advisor — Bước 0.5 (1 Backbone + 1 Accent)</value></data>
+  <data name="ThemeAdvisor_Subtitle" xml:space="preserve"><value>Chọn phương án bảng màu đạt chuẩn tương phản WCAG 2.1 AA (&gt;= 4.5:1) để khóa vào Phase 0.</value></data>
+  <data name="ThemeAdvisor_DarkPreview" xml:space="preserve"><value>Xem trước Dark Mode</value></data>
+  <data name="ThemeAdvisor_LightPreview" xml:space="preserve"><value>Xem trước Light Mode</value></data>
+  <data name="ThemeAdvisor_WcagPass" xml:space="preserve"><value>Đạt chuẩn WCAG 2.1 AA</value></data>
+  <data name="ThemeAdvisor_WcagFail" xml:space="preserve"><value>Chưa đạt tương phản WCAG AA</value></data>
+  <data name="ThemeAdvisor_ApplyPhase0" xml:space="preserve"><value>Áp dụng vào Phase 0</value></data>
+
+  <!-- Projects & Export Bridge (Batch 2) -->
+  <data name="Projects_Title" xml:space="preserve"><value>Dự án &amp; Theo dõi tiến độ Phase</value></data>
+  <data name="Projects_SearchPlaceholder" xml:space="preserve"><value>Tìm kiếm dự án...</value></data>
+  <data name="Projects_NewProject" xml:space="preserve"><value>Tạo dự án mới (Ctrl+N)</value></data>
+  <data name="Projects_ScanBrownfield" xml:space="preserve"><value>Quét Repo Local (Brownfield)</value></data>
+  <data name="Projects_OpenInStudio" xml:space="preserve"><value>Mở trong Studio</value></data>
+  <data name="Projects_Duplicate" xml:space="preserve"><value>Nhân bản</value></data>
+  <data name="Projects_DeleteConfirmTitle" xml:space="preserve"><value>Xác nhận xóa dự án</value></data>
+  <data name="Projects_DeleteConfirmMsg" xml:space="preserve"><value>Hành động này sẽ xóa vĩnh viễn dự án và toàn bộ lịch sử Snapshot liên quan.</value></data>
+  <data name="Projects_EmptyTitle" xml:space="preserve"><value>Chưa có dự án nào</value></data>
+  <data name="Projects_EmptyDesc" xml:space="preserve"><value>Tạo dự án đầu tiên hoặc quét một thư mục mã nguồn có sẵn trên máy.</value></data>
+  <data name="Projects_FilteredEmptyTitle" xml:space="preserve"><value>Không tìm thấy dự án khớp bộ lọc</value></data>
+  <data name="Projects_DodHeader" xml:space="preserve"><value>Danh sách nghiệm thu Definition of Done (DoD)</value></data>
+  <data name="Projects_SnapshotsHeader" xml:space="preserve"><value>Lịch sử bản chụp (Compiled Runs)</value></data>
+  <data name="Projects_RestoreSnapshot" xml:space="preserve"><value>Khôi phục Snapshot</value></data>
+  <data name="Projects_ScanResultHeader" xml:space="preserve"><value>Kết quả nhận diện Stack từ Repo Local</value></data>
+  <data name="Projects_ApplyScanResult" xml:space="preserve"><value>Áp dụng cấu hình quét vào dự án</value></data>
+  <data name="Projects_LockNextPhase" xml:space="preserve"><value>Nhắc nhở hoàn tất DoD trước khi chuyển Phase kế tiếp</value></data>
+
+  <!-- Export Diff Confirm Dialog -->
+  <data name="Export_Title" xml:space="preserve"><value>Cầu nối Xuất gói (Export Bridge)</value></data>
+  <data name="Export_ModeZip" xml:space="preserve"><value>Xuất gói nén (.zip)</value></data>
+  <data name="Export_ModeLocalRepo" xml:space="preserve"><value>Ghi trực tiếp vào Repo Local</value></data>
+  <data name="Export_ChooseTarget" xml:space="preserve"><value>Chọn vị trí đích</value></data>
+  <data name="Export_ConfirmDiffCheck" xml:space="preserve"><value>Tôi đã xem danh sách tệp thay đổi (Diff) và xác nhận ghi đè an toàn.</value></data>
+  <data name="Export_ConfirmWrite" xml:space="preserve"><value>Xác nhận xuất tệp</value></data>
+  <data name="Export_SuccessToast" xml:space="preserve"><value>Đã xuất thành công gói prompt ra vị trí đích.</value></data>
+
+  <!-- Knowledge Hub (Batch 3) -->
+  <data name="Hub_Title" xml:space="preserve"><value>Knowledge Hub — Cập nhật tri thức 3 tầng</value></data>
+  <data name="Hub_TabSync" xml:space="preserve"><value>Đồng bộ Pack &amp; Rollback</value></data>
+  <data name="Hub_TabRadar" xml:space="preserve"><value>Tech Radar (LTS/EOL/CVE)</value></data>
+  <data name="Hub_TabStaging" xml:space="preserve"><value>AI Ingestion &amp; Hàng chờ Staging</value></data>
+  <data name="Hub_CheckUpdates" xml:space="preserve"><value>Kiểm tra cập nhật</value></data>
+  <data name="Hub_ImportLocalZip" xml:space="preserve"><value>Nhập gói .zip cục bộ</value></data>
+  <data name="Hub_RollbackBtn" xml:space="preserve"><value>Rollback 1 chạm</value></data>
+  <data name="Hub_RollbackConfirmTitle" xml:space="preserve"><value>Xác nhận Rollback Knowledge Pack</value></data>
+  <data name="Hub_RollbackConfirmMsg" xml:space="preserve"><value>Hệ thống sẽ tạo bản sao lưu cơ sở dữ liệu trước khi khôi phục toàn bộ Pack về phiên bản lịch sử này.</value></data>
+  <data name="Hub_RadarForceRefresh" xml:space="preserve"><value>Làm mới Radar (Force)</value></data>
+  <data name="Hub_RadarFilterAll" xml:space="preserve"><value>Tất cả</value></data>
+  <data name="Hub_RadarFilterSafe" xml:space="preserve"><value>An toàn</value></data>
+  <data name="Hub_RadarFilterEol" xml:space="preserve"><value>Sắp EOL</value></data>
+  <data name="Hub_RadarFilterCve" xml:space="preserve"><value>Có CVE</value></data>
+  <data name="Hub_RadarCreateProposal" xml:space="preserve"><value>Đưa vào Staging</value></data>
+  <data name="Hub_AiDropHint" xml:space="preserve"><value>Kéo thả hoặc chọn tệp tài liệu (.md, .txt, .json — tối đa 2MB)</value></data>
+  <data name="Hub_AiPickFile" xml:space="preserve"><value>Chọn tệp tài liệu</value></data>
+  <data name="Hub_ApproveMerge" xml:space="preserve"><value>Duyệt &amp; Hợp nhất</value></data>
+  <data name="Hub_Reject" xml:space="preserve"><value>Từ chối</value></data>
+  <data name="Hub_OpenThreeWay" xml:space="preserve"><value>Mở hộp thoại Hợp nhất 3 chiều</value></data>
+  <data name="Hub_EmptyStagingTitle" xml:space="preserve"><value>Hàng chờ Staging đang trống</value></data>
+  <data name="Hub_EmptyStagingDesc" xml:space="preserve"><value>Chưa có đề xuất nào cần duyệt. Bạn có thể kiểm tra cập nhật Pack hoặc nạp tài liệu qua AI.</value></data>
+
+  <!-- Three-Way Merge Dialog -->
+  <data name="Merge_Title" xml:space="preserve"><value>Giải quyết xung đột 3 chiều (3-Way Merge)</value></data>
+  <data name="Merge_KeepUser" xml:space="preserve"><value>Giữ bản cá nhân</value></data>
+  <data name="Merge_TakeIncoming" xml:space="preserve"><value>Nhận bản Pack mới</value></data>
+  <data name="Merge_CustomEdit" xml:space="preserve"><value>Hợp nhất tùy chỉnh</value></data>
+  <data name="Merge_ConfirmApprove" xml:space="preserve"><value>Xác nhận Hợp nhất &amp; Lưu</value></data>
+
+  <!-- CMS & Dry-Run (Batch 4) -->
+  <data name="Cms_Title" xml:space="preserve"><value>Quản lý Atomic Blocks &amp; Logic Rules</value></data>
+  <data name="Cms_TabBlocks" xml:space="preserve"><value>Atomic Blocks (FTS5)</value></data>
+  <data name="Cms_TabRules" xml:space="preserve"><value>Logic Rules &amp; Dry-Run Simulator</value></data>
+  <data name="Cms_SearchPlaceholder" xml:space="preserve"><value>Tìm toàn văn FTS5 (hỗ trợ .NET, C#, dấu tiếng Việt)...</value></data>
+  <data name="Cms_SaveOverride" xml:space="preserve"><value>Lưu bản Override (Ctrl+S)</value></data>
+  <data name="Cms_ResetToBase" xml:space="preserve"><value>Đặt lại về Base gốc</value></data>
+  <data name="Cms_ResetConfirmTitle" xml:space="preserve"><value>Đặt lại Block về bản gốc</value></data>
+  <data name="Cms_ResetConfirmMsg" xml:space="preserve"><value>Bản chỉnh sửa cá nhân (User Override) của block này sẽ bị xóa và khôi phục về Base của Pack.</value></data>
+  <data name="Cms_VariablesDetected" xml:space="preserve"><value>Biến mẫu phát hiện</value></data>
+  <data name="Cms_NewRule" xml:space="preserve"><value>Thêm luật mới</value></data>
+  <data name="Cms_SaveRule" xml:space="preserve"><value>Lưu luật (Kiểm tra DAG)</value></data>
+  <data name="Cms_DeleteRule" xml:space="preserve"><value>Xóa luật</value></data>
+  <data name="Cms_RunSimulation" xml:space="preserve"><value>Chạy mô phỏng Dry-Run</value></data>
+  <data name="Cms_EmptyFilteredTitle" xml:space="preserve"><value>Không tìm thấy Block khớp truy vấn FTS5</value></data>
+
+  <!-- Settings & Diagnostics (Batch 4) -->
+  <data name="Settings_Title" xml:space="preserve"><value>Cài đặt hệ thống &amp; Chẩn đoán</value></data>
+  <data name="Settings_VaultSection" xml:space="preserve"><value>Kho bí mật hệ điều hành (Windows DPAPI Vault)</value></data>
+  <data name="Settings_Configured" xml:space="preserve"><value>Đã cấu hình</value></data>
+  <data name="Settings_NotSet" xml:space="preserve"><value>Chưa thiết lập</value></data>
+  <data name="Settings_SaveKey" xml:space="preserve"><value>Lưu vào Vault</value></data>
+  <data name="Settings_ClearKey" xml:space="preserve"><value>Xóa khóa</value></data>
+  <data name="Settings_TestConnection" xml:space="preserve"><value>Kiểm tra kết nối (10s)</value></data>
+  <data name="Settings_RegistryThemeSection" xml:space="preserve"><value>Pack Registry, Giao diện &amp; Ngôn ngữ</value></data>
+  <data name="Settings_ThemeLabel" xml:space="preserve"><value>Chủ đề giao diện</value></data>
+  <data name="Settings_LanguageLabel" xml:space="preserve"><value>Ngôn ngữ hiển thị</value></data>
+  <data name="Settings_BackupsSection" xml:space="preserve"><value>Quản lý sao lưu SQLite (Tối đa 5 bản)</value></data>
+  <data name="Settings_CreateBackup" xml:space="preserve"><value>Tạo bản sao lưu ngay</value></data>
+  <data name="Settings_OpenBackupFolder" xml:space="preserve"><value>Mở thư mục sao lưu</value></data>
+  <data name="Settings_DiagnosticsSection" xml:space="preserve"><value>Nhật ký hệ thống (Serilog) &amp; Gói chẩn đoán</value></data>
+  <data name="Settings_ExportBundle" xml:space="preserve"><value>Xuất gói chẩn đoán (.zip)</value></data>
+  <data name="Settings_BundleExportedToast" xml:space="preserve"><value>Đã xuất gói chẩn đoán đã làm sạch toàn bộ dữ liệu nhạy cảm.</value></data>
 
   <!-- Error Dictionary (28 ErrorCodes — 1-to-1 parity) -->
-  <data name="Error_CONFIG_UPCAST_FAILED" xml:space="preserve">
-    <value>Không thể nâng cấp cấu hình dự án từ phiên bản cũ lên phiên bản hiện tại.</value>
-  </data>
-  <data name="Error_RULE_CYCLE_DETECTED" xml:space="preserve">
-    <value>Phát hiện chu trình phụ thuộc trong bộ luật logic. Vui lòng kiểm tra lại cấu hình DAG.</value>
-  </data>
-  <data name="Error_RULE_CONFLICT_AMBIGUOUS" xml:space="preserve">
-    <value>Hai luật cùng mức ưu tiên vừa yêu cầu vừa loại trừ cùng một block. Vui lòng điều chỉnh độ ưu tiên.</value>
-  </data>
-  <data name="Error_TEMPLATE_LOGIC_FORBIDDEN" xml:space="preserve">
-    <value>Phát hiện cú pháp điều kiện hoặc vòng lặp trong nội dung Markdown. Chỉ hỗ trợ biến {{snake_case_var}}.</value>
-  </data>
-  <data name="Error_LINT_UNRESOLVED_VAR" xml:space="preserve">
-    <value>Còn biến mẫu chưa được điền giá trị trong bản biên dịch.</value>
-  </data>
-  <data name="Error_LINT_CROSS_PHASE_MISMATCH" xml:space="preserve">
-    <value>Phát hiện mâu thuẫn hợp đồng kỹ thuật giữa các Phase.</value>
-  </data>
-  <data name="Error_SYNC_HASH_MISMATCH" xml:space="preserve">
-    <value>Mã kiểm tra toàn vẹn SHA-256 của Knowledge Pack không khớp.</value>
-  </data>
-  <data name="Error_SYNC_APP_VERSION_OUTDATED" xml:space="preserve">
-    <value>Phiên bản ứng dụng hiện tại thấp hơn yêu cầu tối thiểu của Knowledge Pack. Vui lòng cập nhật ứng dụng trước.</value>
-  </data>
-  <data name="Error_SYNC_NETWORK_ERROR" xml:space="preserve">
-    <value>Không thể kết nối mạng để tải Knowledge Pack. Vui lòng kiểm tra kết nối và thử lại.</value>
-  </data>
-  <data name="Error_PACK_ROLLBACK_FAILED" xml:space="preserve">
-    <value>Không thể khôi phục phiên bản Knowledge Pack trước đó từ lịch sử.</value>
-  </data>
-  <data name="Error_RADAR_FETCH_FAILED" xml:space="preserve">
-    <value>Không thể cập nhật dữ liệu Tech Radar trực tuyến. Ứng dụng đang giữ lại dữ liệu bộ nhớ đệm gần nhất.</value>
-  </data>
-  <data name="Error_AI_KEY_MISSING" xml:space="preserve">
-    <value>Chưa cấu hình API Key trong Windows Secret Vault cho nhà cung cấp AI đang chọn.</value>
-  </data>
-  <data name="Error_AI_QUOTA_EXCEEDED" xml:space="preserve">
-    <value>Nhà cung cấp AI báo vượt hạn mức sử dụng hoặc giới hạn tốc độ.</value>
-  </data>
-  <data name="Error_AI_FILE_TOO_LARGE" xml:space="preserve">
-    <value>Tệp tài liệu đầu vào vượt quá giới hạn tối đa 2MB.</value>
-  </data>
-  <data name="Error_AI_INJECTION_BLOCKED" xml:space="preserve">
-    <value>Hệ thống phòng thủ đã chặn nội dung có dấu hiệu Prompt Injection hoặc ký tự điều khiển nguy hiểm.</value>
-  </data>
-  <data name="Error_IO_PATH_DENIED" xml:space="preserve">
-    <value>Đường dẫn bị từ chối vì nằm ngoài thư mục cho phép hoặc chứa liên kết không hợp lệ.</value>
-  </data>
-  <data name="Error_IO_FILE_LOCKED" xml:space="preserve">
-    <value>Tệp đích đang được tiến trình khác sử dụng. Vui lòng đóng tệp và thử lại.</value>
-  </data>
-  <data name="Error_DB_BUSY_TIMEOUT" xml:space="preserve">
-    <value>Cơ sở dữ liệu SQLite đang bận vượt quá thời gian chờ cho phép.</value>
-  </data>
-  <data name="Error_DB_CONCURRENCY_CONFLICT" xml:space="preserve">
-    <value>Dữ liệu đã được cập nhật ở nơi khác. Vui lòng tải lại trước khi lưu.</value>
-  </data>
-  <data name="Error_DB_MIGRATION_FAILED" xml:space="preserve">
-    <value>Không thể nâng cấp cấu trúc cơ sở dữ liệu. Bản sao lưu an toàn đã được giữ nguyên.</value>
-  </data>
-  <data name="Error_DB_INTEGRITY_ERROR" xml:space="preserve">
-    <value>Vi phạm ràng buộc toàn vẹn dữ liệu trong cơ sở dữ liệu.</value>
-  </data>
-  <data name="Error_VAULT_ACCESS_DENIED" xml:space="preserve">
-    <value>Không có quyền truy cập Windows Secret Vault (DPAPI).</value>
-  </data>
-  <data name="Error_VAULT_DECRYPT_FAILED" xml:space="preserve">
-    <value>Không thể giải mã khóa bí mật đã lưu. Vui lòng nhập lại API Key.</value>
-  </data>
-  <data name="Error_VALIDATION_REQUIRED_FIELD" xml:space="preserve">
-    <value>Vui lòng điền đầy đủ các trường bắt buộc.</value>
-  </data>
-  <data name="Error_VALIDATION_INVALID_SORT" xml:space="preserve">
-    <value>Tiêu chí sắp xếp không hợp lệ.</value>
-  </data>
-  <data name="Error_VALIDATION_SCHEMA_FAILED" xml:space="preserve">
-    <value>Dữ liệu JSON không tuân thủ lược đồ quy định.</value>
-  </data>
-  <data name="Error_INTERNAL_UNEXPECTED" xml:space="preserve">
-    <value>Đã xảy ra lỗi không mong đợi. Vui lòng sao chép mã đối chiếu và kiểm tra nhật ký.</value>
-  </data>
-  <data name="Error_INTERNAL_CANCELLED" xml:space="preserve">
-    <value>Tác vụ đã được hủy theo yêu cầu.</value>
-  </data>
-  <data name="Error_IO_SYMLINK_BLOCKED" xml:space="preserve">
-    <value>Liên kết tượng trưng (symlink/junction) trỏ ra ngoài thư mục cho phép đã bị chặn.</value>
-  </data>
-  <data name="Error_VAULT_ENCRYPT_FAILED" xml:space="preserve">
-    <value>Không thể mã hóa và lưu trữ khóa bí mật vào Windows Secret Vault (DPAPI).</value>
-  </data>
-  <data name="Error_VALIDATION_FAILED" xml:space="preserve">
-    <value>Dữ liệu đầu vào không hợp lệ. Vui lòng kiểm tra lại các trường thông tin.</value>
-  </data>
-  <data name="Error_INTERNAL_ERROR" xml:space="preserve">
-    <value>Đã xảy ra lỗi hệ thống nội bộ. Vui lòng sao chép mã đối chiếu và kiểm tra nhật ký.</value>
-  </data>
+  <data name="Error_CONFIG_UPCAST_FAILED" xml:space="preserve"><value>Không thể nâng cấp cấu hình dự án từ phiên bản cũ lên phiên bản hiện tại.</value></data>
+  <data name="Error_RULE_CYCLE_DETECTED" xml:space="preserve"><value>Phát hiện chu trình phụ thuộc trong bộ luật logic. Vui lòng kiểm tra lại cấu hình DAG.</value></data>
+  <data name="Error_RULE_CONFLICT_AMBIGUOUS" xml:space="preserve"><value>Hai luật cùng mức ưu tiên vừa yêu cầu vừa loại trừ cùng một block. Vui lòng điều chỉnh độ ưu tiên.</value></data>
+  <data name="Error_TEMPLATE_LOGIC_FORBIDDEN" xml:space="preserve"><value>Phát hiện cú pháp điều kiện hoặc vòng lặp trong nội dung Markdown. Chỉ hỗ trợ biến {{snake_case_var}}.</value></data>
+  <data name="Error_LINT_UNRESOLVED_VAR" xml:space="preserve"><value>Còn biến mẫu chưa được điền giá trị trong bản biên dịch.</value></data>
+  <data name="Error_LINT_CROSS_PHASE_MISMATCH" xml:space="preserve"><value>Phát hiện mâu thuẫn hợp đồng kỹ thuật giữa các Phase.</value></data>
+  <data name="Error_SYNC_HASH_MISMATCH" xml:space="preserve"><value>Mã kiểm tra toàn vẹn SHA-256 của Knowledge Pack không khớp.</value></data>
+  <data name="Error_SYNC_APP_VERSION_OUTDATED" xml:space="preserve"><value>Phiên bản ứng dụng hiện tại thấp hơn yêu cầu tối thiểu của Knowledge Pack. Vui lòng cập nhật ứng dụng trước.</value></data>
+  <data name="Error_SYNC_NETWORK_ERROR" xml:space="preserve"><value>Không thể kết nối mạng để tải Knowledge Pack. Vui lòng kiểm tra kết nối và thử lại.</value></data>
+  <data name="Error_PACK_ROLLBACK_FAILED" xml:space="preserve"><value>Không thể khôi phục phiên bản Knowledge Pack trước đó từ lịch sử.</value></data>
+  <data name="Error_RADAR_FETCH_FAILED" xml:space="preserve"><value>Không thể cập nhật dữ liệu Tech Radar trực tuyến. Ứng dụng đang giữ lại dữ liệu bộ nhớ đệm gần nhất.</value></data>
+  <data name="Error_AI_KEY_MISSING" xml:space="preserve"><value>Chưa cấu hình API Key trong Windows Secret Vault cho nhà cung cấp AI đang chọn.</value></data>
+  <data name="Error_AI_QUOTA_EXCEEDED" xml:space="preserve"><value>Nhà cung cấp AI báo vượt hạn mức sử dụng hoặc giới hạn tốc độ.</value></data>
+  <data name="Error_AI_FILE_TOO_LARGE" xml:space="preserve"><value>Tệp tài liệu đầu vào vượt quá giới hạn tối đa 2MB.</value></data>
+  <data name="Error_AI_INJECTION_BLOCKED" xml:space="preserve"><value>Hệ thống phòng thủ đã chặn nội dung có dấu hiệu Prompt Injection hoặc ký tự điều khiển nguy hiểm.</value></data>
+  <data name="Error_IO_PATH_DENIED" xml:space="preserve"><value>Đường dẫn bị từ chối vì nằm ngoài thư mục cho phép hoặc chứa liên kết không hợp lệ.</value></data>
+  <data name="Error_IO_FILE_LOCKED" xml:space="preserve"><value>Tệp đích đang được tiến trình khác sử dụng. Vui lòng đóng tệp và thử lại.</value></data>
+  <data name="Error_DB_BUSY_TIMEOUT" xml:space="preserve"><value>Cơ sở dữ liệu SQLite đang bận vượt quá thời gian chờ cho phép.</value></data>
+  <data name="Error_DB_CONCURRENCY_CONFLICT" xml:space="preserve"><value>Dữ liệu đã được cập nhật ở nơi khác. Vui lòng tải lại trước khi lưu.</value></data>
+  <data name="Error_DB_MIGRATION_FAILED" xml:space="preserve"><value>Không thể nâng cấp cấu trúc cơ sở dữ liệu. Bản sao lưu an toàn đã được giữ nguyên.</value></data>
+  <data name="Error_DB_INTEGRITY_ERROR" xml:space="preserve"><value>Vi phạm ràng buộc toàn vẹn dữ liệu trong cơ sở dữ liệu.</value></data>
+  <data name="Error_VAULT_ACCESS_DENIED" xml:space="preserve"><value>Không có quyền truy cập Windows Secret Vault (DPAPI).</value></data>
+  <data name="Error_VAULT_DECRYPT_FAILED" xml:space="preserve"><value>Không thể giải mã khóa bí mật đã lưu. Vui lòng nhập lại API Key.</value></data>
+  <data name="Error_VALIDATION_REQUIRED_FIELD" xml:space="preserve"><value>Vui lòng điền đầy đủ các trường bắt buộc.</value></data>
+  <data name="Error_VALIDATION_INVALID_SORT" xml:space="preserve"><value>Tiêu chí sắp xếp không hợp lệ.</value></data>
+  <data name="Error_VALIDATION_SCHEMA_FAILED" xml:space="preserve"><value>Dữ liệu JSON không tuân thủ lược đồ quy định.</value></data>
+  <data name="Error_INTERNAL_UNEXPECTED" xml:space="preserve"><value>Đã xảy ra lỗi không mong đợi. Vui lòng sao chép mã đối chiếu và kiểm tra nhật ký.</value></data>
+  <data name="Error_INTERNAL_CANCELLED" xml:space="preserve"><value>Tác vụ đã được hủy theo yêu cầu.</value></data>
+  <data name="Error_IO_SYMLINK_BLOCKED" xml:space="preserve"><value>Liên kết tượng trưng (symlink/junction) trỏ ra ngoài thư mục cho phép đã bị chặn.</value></data>
+  <data name="Error_VAULT_ENCRYPT_FAILED" xml:space="preserve"><value>Không thể mã hóa và lưu trữ khóa bí mật vào Windows Secret Vault (DPAPI).</value></data>
+  <data name="Error_VALIDATION_FAILED" xml:space="preserve"><value>Dữ liệu đầu vào không hợp lệ. Vui lòng kiểm tra lại các trường thông tin.</value></data>
+  <data name="Error_INTERNAL_ERROR" xml:space="preserve"><value>Đã xảy ra lỗi hệ thống nội bộ. Vui lòng sao chép mã đối chiếu và kiểm tra nhật ký.</value></data>
 </root>

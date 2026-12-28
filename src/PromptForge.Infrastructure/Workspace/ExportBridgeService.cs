@@ -144,6 +144,30 @@ public sealed class ExportBridgeService : IExportBridgeService
         var entries = BuildExportEntries(bundle, additionalAgentFiles);
         var writtenRelPaths = new List<string>(entries.Count);
         var auditFiles = new List<object>(entries.Count);
+        var priorBackups = new List<(string Path, byte[]? OriginalBytes)>(entries.Count);
+
+        void RollbackBatch()
+        {
+            for (var i = priorBackups.Count - 1; i >= 0; i--)
+            {
+                var (path, origBytes) = priorBackups[i];
+                try
+                {
+                    if (origBytes is null)
+                    {
+                        if (File.Exists(path)) File.Delete(path);
+                    }
+                    else
+                    {
+                        File.WriteAllBytes(path, origBytes);
+                    }
+                }
+                catch
+                {
+                    // Best-effort rollback
+                }
+            }
+        }
 
         foreach (var entry in entries)
         {
@@ -152,6 +176,7 @@ public sealed class ExportBridgeService : IExportBridgeService
             var pathCheck = _guard.ValidatePath(normalizedRoot, entry.RelativePath);
             if (pathCheck.IsFailure)
             {
+                RollbackBatch();
                 return Result<ExportWriteSummary, AppError>.Fail(pathCheck.Error!);
             }
 
@@ -165,26 +190,31 @@ public sealed class ExportBridgeService : IExportBridgeService
             var normalizedContent = MarkdownNormalizer.NormalizeToLf(entry.Content);
             var newHash = MarkdownNormalizer.ComputeSha256Lf(normalizedContent);
             string? oldHash = null;
-            if (File.Exists(targetPath))
-            {
-                var oldText = await File.ReadAllTextAsync(targetPath, Encoding.UTF8, ct).ConfigureAwait(false);
-                oldHash = MarkdownNormalizer.ComputeSha256Lf(oldText);
-            }
-
+            byte[]? originalBytes = null;
             var tmpPath = $"{targetPath}.{Guid.NewGuid():N}.tmp";
+
             try
             {
+                if (File.Exists(targetPath))
+                {
+                    originalBytes = await File.ReadAllBytesAsync(targetPath, ct).ConfigureAwait(false);
+                    oldHash = MarkdownNormalizer.ComputeSha256Lf(Encoding.UTF8.GetString(originalBytes));
+                }
+
                 await File.WriteAllTextAsync(tmpPath, normalizedContent, new UTF8Encoding(false), ct).ConfigureAwait(false);
                 File.Move(tmpPath, targetPath, overwrite: true);
+                priorBackups.Add((targetPath, originalBytes));
             }
             catch (OperationCanceledException)
             {
                 TryDeleteQuietly(tmpPath);
+                RollbackBatch();
                 return Result<ExportWriteSummary, AppError>.Fail(AppError.Create(ErrorCodes.InternalCancelled, correlationId));
             }
             catch (IOException ex)
             {
                 TryDeleteQuietly(tmpPath);
+                RollbackBatch();
                 return Result<ExportWriteSummary, AppError>.Fail(
                     AppError.Create(ErrorCodes.IoFileLocked, correlationId, technicalDetail: ex.Message));
             }

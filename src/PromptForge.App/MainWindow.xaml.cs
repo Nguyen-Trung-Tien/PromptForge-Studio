@@ -2,7 +2,13 @@ using System.Runtime.InteropServices;
 using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Input;
+using PromptForge.App.Dialogs;
+using PromptForge.App.Pages;
+using PromptForge.App.Services;
 using PromptForge.App.ViewModels;
+using PromptForge.Application.Ports;
+using PromptForge.Domain.Entities;
 using Windows.Graphics;
 using WinRT.Interop;
 
@@ -12,17 +18,87 @@ public sealed partial class MainWindow : Window
 {
     private const int SwRestore = 9;
 
+    private readonly ILocalizationService _loc;
+    private readonly ThemeService _themeService;
+    private readonly DialogService _dialogService;
+    private readonly ToastService _toastService;
+    private readonly AppStateService _appState;
+    private readonly CommandPaletteDialog _commandPalette;
+    private readonly IConfigService _configService;
+    private readonly IKnowledgeRepository _repo;
+    private readonly WebView2HostService _webViewHost;
+    private readonly System.Diagnostics.Stopwatch _coldStartStopwatch = System.Diagnostics.Stopwatch.StartNew();
+
+    private string _currentTag = "studio";
+    private bool _suppressSelectionChanged;
+    private bool _allowCloseWithoutGuard;
+
     public MainViewModel ViewModel { get; }
 
-    public MainWindow(MainViewModel viewModel)
+    public MainWindow(
+        MainViewModel viewModel,
+        ILocalizationService loc,
+        ThemeService themeService,
+        DialogService dialogService,
+        ToastService toastService,
+        AppStateService appState,
+        CommandPaletteDialog commandPalette,
+        IConfigService configService,
+        IKnowledgeRepository repo,
+        WebView2HostService webViewHost)
     {
         ViewModel = viewModel;
+        _loc = loc;
+        _themeService = themeService;
+        _dialogService = dialogService;
+        _toastService = toastService;
+        _appState = appState;
+        _commandPalette = commandPalette;
+        _configService = configService;
+        _repo = repo;
+        _webViewHost = webViewHost;
+
         InitializeComponent();
 
         ExtendsContentIntoTitleBar = true;
         SetTitleBar(AppTitleBar);
 
         ConfigureWindowSizing();
+        ApplyLocalizedShellText();
+
+        AppToastHost.Bind(_toastService);
+        _loc.LanguageChanged += OnLanguageChanged;
+        _appState.ActiveProjectChanged += OnActiveProjectChanged;
+        _appState.PendingStagingCountChanged += OnPendingStagingCountChanged;
+        _appState.NavigationRequested += OnNavigationRequested;
+
+        RootShellGrid.Loaded += OnRootLoaded;
+        AppWindow.Closing += OnAppWindowClosing;
+    }
+
+    public async Task InitializeShellAsync()
+    {
+        await ViewModel.InitializeAsync(CancellationToken.None);
+        var cfgRes = await _configService.LoadAsync();
+        if (cfgRes.IsSuccess && cfgRes.Value is not null)
+        {
+            var cfg = cfgRes.Value.Config;
+            _loc.SetLanguage(cfg.Language);
+            _themeService.ApplyTheme(cfg.ThemeMode);
+            RestoreWindowBoundsSafely(cfg.WindowBounds);
+        }
+
+        await RefreshPendingStagingBadgeAsync();
+        await NavigateToTagAsync("studio", bypassGuard: true);
+    }
+
+    public async Task RefreshPendingStagingBadgeAsync()
+    {
+        var pending = await _repo.GetStagingItemsAsync("PENDING");
+        if (pending.IsSuccess && pending.Value is not null)
+        {
+            _appState.UpdatePendingStagingCount(pending.Value.Count);
+        }
     }
 
     public void BringToForeground()
@@ -41,6 +117,181 @@ public sealed partial class MainWindow : Window
         });
     }
 
+    public async Task<bool> NavigateToTagAsync(string tag, bool bypassGuard = false)
+    {
+        if (!bypassGuard && ContentFrame.Content is Page currentPage && GetPageGuard(currentPage) is { } guard)
+        {
+            var canLeave = await guard.CanLeaveAsync();
+            if (!canLeave)
+            {
+                SelectNavItemByTag(_currentTag);
+                return false;
+            }
+        }
+
+        var targetType = ResolvePageType(tag);
+        if (targetType is null)
+        {
+            return false;
+        }
+
+        _currentTag = tag;
+        SelectNavItemByTag(tag);
+        ContentFrame.Navigate(targetType);
+        ContentFrame.BackStack.Clear();
+        return true;
+    }
+
+    private Type? ResolvePageType(string tag) => tag switch
+    {
+        "studio" => typeof(PromptStudioPage),
+        "hub" => typeof(KnowledgeHubPage),
+        "cms" => typeof(CmsPage),
+        "projects" => typeof(ProjectsPage),
+        "settings" => typeof(SettingsDiagnosticsPage),
+        _ => typeof(PromptStudioPage)
+    };
+
+    private static INavigationGuard? GetPageGuard(Page page) => page switch
+    {
+        PromptStudioPage studio => studio.ViewModel,
+        CmsPage cms => cms.ViewModel,
+        _ => null
+    };
+
+    public async Task RunQaSoakAsync(string reportJsonPath)
+    {
+        _coldStartStopwatch.Stop();
+        var coldStartMs = Math.Round(_coldStartStopwatch.Elapsed.TotalMilliseconds, 1);
+
+        var tags = new[] { "studio", "hub", "cms", "projects", "settings" };
+        var samplesMb = new List<double>();
+
+        for (var cycle = 0; cycle < 30; cycle++)
+        {
+            var tag = tags[cycle % tags.Length];
+            await NavigateToTagAsync(tag, bypassGuard: true);
+            await Task.Delay(80);
+            var proc = System.Diagnostics.Process.GetCurrentProcess();
+            proc.Refresh();
+            samplesMb.Add(Math.Round(proc.WorkingSet64 / (1024.0 * 1024.0), 1));
+        }
+
+        GC.Collect();
+        GC.WaitForPendingFinalizers();
+        var finalProc = System.Diagnostics.Process.GetCurrentProcess();
+        finalProc.Refresh();
+        var steadyRamMb = Math.Round(finalProc.WorkingSet64 / (1024.0 * 1024.0), 1);
+        var peakRamMb = samplesMb.Count > 0 ? samplesMb.Max() : steadyRamMb;
+
+        var report = System.Text.Json.JsonSerializer.Serialize(new
+        {
+            coldStartMs,
+            cycles = 30,
+            peakRamMb,
+            steadyRamMb,
+            webView2InstanceCount = _webViewHost.CreatedInstanceCount,
+            appBaseDirectory = AppContext.BaseDirectory,
+            samplesMb
+        }, new System.Text.Json.JsonSerializerOptions { WriteIndented = true });
+
+        Directory.CreateDirectory(Path.GetDirectoryName(reportJsonPath) ?? Path.GetTempPath());
+        await File.WriteAllTextAsync(reportJsonPath, report);
+
+        _allowCloseWithoutGuard = true;
+        Close();
+    }
+
+    private void SelectNavItemByTag(string tag)
+    {
+        _suppressSelectionChanged = true;
+        try
+        {
+            NavigationViewItem? target = tag switch
+            {
+                "studio" => NavStudioItem,
+                "hub" => NavHubItem,
+                "cms" => NavCmsItem,
+                "projects" => NavProjectsItem,
+                "settings" => NavSettingsItem,
+                _ => NavStudioItem
+            };
+            RootNavView.SelectedItem = target;
+        }
+        finally
+        {
+            _suppressSelectionChanged = false;
+        }
+    }
+
+    private void OnRootLoaded(object sender, RoutedEventArgs e)
+    {
+        _themeService.AttachRoot(RootShellGrid);
+        if (RootShellGrid.XamlRoot is not null)
+        {
+            _dialogService.AttachXamlRoot(RootShellGrid.XamlRoot);
+        }
+    }
+
+    private async void OnAppWindowClosing(AppWindow sender, AppWindowClosingEventArgs args)
+    {
+        if (_allowCloseWithoutGuard)
+        {
+            return;
+        }
+
+        if (ContentFrame.Content is Page currentPage && GetPageGuard(currentPage) is { HasUnsavedChanges: true } guard)
+        {
+            args.Cancel = true;
+            var canLeave = await guard.CanLeaveAsync();
+            if (canLeave)
+            {
+                _allowCloseWithoutGuard = true;
+                await SaveWindowBoundsAsync();
+                Close();
+            }
+
+            return;
+        }
+
+        await SaveWindowBoundsAsync();
+    }
+
+    private async Task SaveWindowBoundsAsync()
+    {
+        try
+        {
+            var cfgRes = await _configService.LoadAsync();
+            if (cfgRes.IsSuccess && cfgRes.Value is not null)
+            {
+                var pos = AppWindow.Position;
+                var size = AppWindow.Size;
+                var isMax = AppWindow.Presenter is OverlappedPresenter p && p.State == OverlappedPresenterState.Maximized;
+                var updated = cfgRes.Value.Config with
+                {
+                    WindowBounds = new WindowBounds(pos.X, pos.Y, Math.Max(1024, size.Width), Math.Max(680, size.Height), isMax)
+                };
+                await _configService.SaveAsync(updated);
+            }
+        }
+        catch
+        {
+            // Non-fatal on window close
+        }
+    }
+
+    private void RestoreWindowBoundsSafely(WindowBounds bounds)
+    {
+        var rect = new RectInt32(bounds.X, bounds.Y, Math.Max(1024, bounds.Width), Math.Max(680, bounds.Height));
+        var displayArea = DisplayArea.GetFromRect(rect, DisplayAreaFallback.Primary);
+        var work = displayArea.WorkArea;
+        var safeW = Math.Min(rect.Width, work.Width);
+        var safeH = Math.Min(rect.Height, work.Height);
+        var safeX = Math.Clamp(rect.X, work.X, Math.Max(work.X, work.X + work.Width - safeW));
+        var safeY = Math.Clamp(rect.Y, work.Y, Math.Max(work.Y, work.Y + work.Height - safeH));
+        AppWindow.MoveAndResize(new RectInt32(safeX, safeY, safeW, safeH));
+    }
+
     private void ConfigureWindowSizing()
     {
         if (AppWindow.Presenter is OverlappedPresenter presenter)
@@ -49,15 +300,124 @@ public sealed partial class MainWindow : Window
             presenter.PreferredMinimumHeight = 680;
         }
 
-        AppWindow.Resize(new SizeInt32(1280, 800));
+        AppWindow.Resize(new SizeInt32(1320, 820));
     }
 
-    private void OnNavigationSelectionChanged(NavigationView sender, NavigationViewSelectionChangedEventArgs args)
+    private void ApplyLocalizedShellText()
     {
-        if (args.SelectedItemContainer?.Tag is string sectionTitle)
+        Title = _loc.GetString("App_Title");
+        TitleBarAppName.Text = _loc.GetString("App_Title");
+        NavStudioItem.Content = _loc.GetString("Nav_PromptStudio");
+        NavHubItem.Content = _loc.GetString("Nav_KnowledgeHub");
+        NavCmsItem.Content = _loc.GetString("Nav_BlockRuleCms");
+        NavProjectsItem.Content = _loc.GetString("Nav_Projects");
+        NavSettingsItem.Content = _loc.GetString("Nav_Settings");
+        CommandPaletteTrigger.Content = _loc.GetString("TitleBar_CommandPalettePlaceholder");
+        ActiveProjectBadge.Text = string.IsNullOrWhiteSpace(_appState.ActiveProjectName)
+            ? _loc.GetString("TitleBar_NoActiveProject")
+            : _appState.ActiveProjectName;
+        SyncStatusBadge.Text = _loc.GetString("TitleBar_StatusReady");
+    }
+
+    private void OnLanguageChanged(object? sender, string lang) =>
+        DispatcherQueue.TryEnqueue(ApplyLocalizedShellText);
+
+    private void OnActiveProjectChanged(object? sender, EventArgs e) =>
+        DispatcherQueue.TryEnqueue(() =>
         {
-            ViewModel.SelectSection(sectionTitle);
+            ActiveProjectBadge.Text = string.IsNullOrWhiteSpace(_appState.ActiveProjectName)
+                ? _loc.GetString("TitleBar_NoActiveProject")
+                : _appState.ActiveProjectName;
+        });
+
+    private void OnPendingStagingCountChanged(object? sender, int count) =>
+        DispatcherQueue.TryEnqueue(() =>
+        {
+            PendingStagingBadge.Value = count;
+            PendingStagingBadge.Visibility = count > 0 ? Visibility.Visible : Visibility.Collapsed;
+        });
+
+    private void OnNavigationRequested(object? sender, string tag) =>
+        DispatcherQueue.TryEnqueue(async () => await NavigateToTagAsync(tag));
+
+    private async void OnNavigationSelectionChanged(NavigationView sender, NavigationViewSelectionChangedEventArgs args)
+    {
+        if (_suppressSelectionChanged)
+        {
+            return;
         }
+
+        if (args.SelectedItemContainer?.Tag is string tag && tag != _currentTag)
+        {
+            await NavigateToTagAsync(tag);
+        }
+    }
+
+    private async void OnCommandPaletteButtonClicked(object sender, RoutedEventArgs e)
+    {
+        if (RootShellGrid.XamlRoot is not null)
+        {
+            await _commandPalette.ShowAsync(RootShellGrid.XamlRoot);
+        }
+    }
+
+    private async void OnShortcutCommandPalette(KeyboardAccelerator sender, KeyboardAcceleratorInvokedEventArgs args)
+    {
+        args.Handled = true;
+        if (RootShellGrid.XamlRoot is not null)
+        {
+            await _commandPalette.ShowAsync(RootShellGrid.XamlRoot);
+        }
+    }
+
+    private async void OnShortcutSave(KeyboardAccelerator sender, KeyboardAcceleratorInvokedEventArgs args)
+    {
+        args.Handled = true;
+        if (ContentFrame.Content is PromptStudioPage studio)
+        {
+            await studio.SaveSnapshotAsync();
+        }
+        else if (ContentFrame.Content is CmsPage cms)
+        {
+            await cms.SaveCurrentOverrideAsync();
+        }
+    }
+
+    private async void OnShortcutCopyPhase(KeyboardAccelerator sender, KeyboardAcceleratorInvokedEventArgs args)
+    {
+        args.Handled = true;
+        if (ContentFrame.Content is PromptStudioPage studio)
+        {
+            await studio.CopyActivePhaseAsync();
+        }
+    }
+
+    private async void OnShortcutExport(KeyboardAccelerator sender, KeyboardAcceleratorInvokedEventArgs args)
+    {
+        args.Handled = true;
+        if (ContentFrame.Content is PromptStudioPage studio)
+        {
+            await studio.OpenExportBridgeAsync();
+        }
+    }
+
+    private async void OnShortcutNewProject(KeyboardAccelerator sender, KeyboardAcceleratorInvokedEventArgs args)
+    {
+        args.Handled = true;
+        if (ContentFrame.Content is PromptStudioPage studio)
+        {
+            await studio.ViewModel.CreateDefaultProjectAsync();
+        }
+    }
+
+    private async void OnShortcutRefresh(KeyboardAccelerator sender, KeyboardAcceleratorInvokedEventArgs args)
+    {
+        args.Handled = true;
+        if (ContentFrame.Content is PromptStudioPage studio) await studio.ViewModel.RefreshAsync();
+        else if (ContentFrame.Content is ProjectsPage projects) await projects.ViewModel.RefreshAsync();
+        else if (ContentFrame.Content is KnowledgeHubPage hub) await hub.ViewModel.RefreshAsync();
+        else if (ContentFrame.Content is CmsPage cms) await cms.ViewModel.RefreshAsync();
+        else if (ContentFrame.Content is SettingsDiagnosticsPage settings) await settings.ViewModel.RefreshAsync();
     }
 
     [DllImport("user32.dll")]

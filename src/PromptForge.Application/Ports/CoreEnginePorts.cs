@@ -15,8 +15,42 @@ public interface IKnowledgeRepository
     Task<Result<IReadOnlyList<TechRadarItem>, AppError>> GetTechRadarItemsAsync(CancellationToken ct = default);
     Task<Result<IReadOnlyList<KnowledgeStagingItem>, AppError>> GetStagingItemsAsync(string? status = null, CancellationToken ct = default);
     Task<Result<IReadOnlyList<AuditLogEntry>, AppError>> GetAuditLogsAsync(int limit = 50, CancellationToken ct = default);
+    Task<Result<IReadOnlyList<PackHistoryRecord>, AppError>> GetPackHistoryListAsync(string packId, CancellationToken ct = default);
+    Task<Result<IReadOnlyList<FtsBlockSearchHit>, AppError>> SearchBlocksFtsAsync(
+        string packId,
+        string? rawQuery,
+        string? platformKey = null,
+        string? phaseKey = null,
+        bool? overriddenOnly = null,
+        CancellationToken ct = default);
 
     Task<Result<Unit, AppError>> UpsertUserOverrideAsync(UserBlockOverride userOverride, CancellationToken ct = default);
+    Task<Result<Unit, AppError>> DeleteUserOverrideAsync(string blockId, CancellationToken ct = default);
+    Task<Result<Unit, AppError>> UpsertLogicRuleAsync(LogicRule rule, CancellationToken ct = default);
+    Task<Result<Unit, AppError>> DeleteLogicRuleAsync(string ruleId, CancellationToken ct = default);
+    Task<Result<Unit, AppError>> ResolveStagingItemAsync(
+        string stagingId,
+        string resolutionStatus,
+        string? mergedContentMd,
+        string? reviewNote,
+        int? expectedBaseVersion,
+        AuditLogEntry auditLog,
+        CancellationToken ct = default);
+
+    Task<Result<IReadOnlyList<ProjectRecord>, AppError>> GetProjectsAsync(CancellationToken ct = default);
+    Task<Result<ProjectRecord?, AppError>> GetProjectByIdAsync(string projectId, CancellationToken ct = default);
+    Task<Result<ProjectRecord, AppError>> UpsertProjectAsync(
+        ProjectRecord project,
+        int? expectedVersion = null,
+        CancellationToken ct = default);
+    Task<Result<Unit, AppError>> DeleteProjectAsync(string projectId, CancellationToken ct = default);
+
+    Task<Result<IReadOnlyList<CompiledRunRecord>, AppError>> GetCompiledRunsAsync(string projectId, CancellationToken ct = default);
+    Task<Result<Unit, AppError>> SaveCompiledRunAsync(CompiledRunRecord run, CancellationToken ct = default);
+    Task<Result<Unit, AppError>> UpdateCompiledRunChecklistAsync(
+        string runId,
+        string phaseChecklistJson,
+        CancellationToken ct = default);
     Task<Result<Unit, AppError>> SavePackHistoryAsync(PackHistoryRecord history, CancellationToken ct = default);
     Task<Result<Unit, AppError>> ApplyPackUpdateAsync(
         KnowledgePack updatedPack,

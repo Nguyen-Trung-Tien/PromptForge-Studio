@@ -124,6 +124,25 @@ public sealed record ProjectConfig
 
 public sealed record ManifestPhase(string Key, int Order, string LabelKey);
 
+public sealed record ManifestWizardOption(
+    string Value,
+    string LabelKey,
+    string? TechRadarStackKey = null,
+    string? PlatformScope = null);
+
+public sealed record ManifestWizardField(
+    string Key,
+    string LabelKey,
+    string FieldType, // "select" | "text"
+    string? DefaultValue = null,
+    string? PlatformScope = null,
+    IReadOnlyList<ManifestWizardOption>? Options = null);
+
+public sealed record ManifestWizardStep(
+    string Id,
+    string LabelKey,
+    IReadOnlyList<ManifestWizardField> Fields);
+
 public sealed record KnowledgePackManifest
 {
     public string ManifestVersion { get; init; } = "1.0.0";
@@ -135,6 +154,7 @@ public sealed record KnowledgePackManifest
     public string Sha256 { get; init; } = string.Empty;
     public IReadOnlyList<string> Platforms { get; init; } = [];
     public IReadOnlyList<ManifestPhase> Phases { get; init; } = [];
+    public IReadOnlyList<ManifestWizardStep> WizardSteps { get; init; } = [];
 
     public static KnowledgePackManifest Parse(string manifestJson)
     {
@@ -186,6 +206,8 @@ public sealed record KnowledgePackManifest
             }
         }
 
+        var wizardSteps = ParseWizardSteps(root);
+
         return new KnowledgePackManifest
         {
             ManifestVersion = GetProp(root, "manifestVersion") ?? "1.0.0",
@@ -196,8 +218,169 @@ public sealed record KnowledgePackManifest
             PublishedAt = GetProp(root, "publishedAt") ?? string.Empty,
             Sha256 = GetProp(root, "sha256") ?? string.Empty,
             Platforms = platforms,
-            Phases = phases.OrderBy(p => p.Order).ToList()
+            Phases = phases.OrderBy(p => p.Order).ToList(),
+            WizardSteps = wizardSteps.Count > 0 ? wizardSteps : GetDefaultWizardSteps()
         };
+    }
+
+    public static IReadOnlyList<ManifestWizardStep> GetDefaultWizardSteps() =>
+    [
+        new ManifestWizardStep(
+            "core_identity",
+            "Wizard_Step_Identity",
+            [
+                new ManifestWizardField("projectName", "Wizard_Field_ProjectName", "text", "PromptForge App"),
+                new ManifestWizardField(
+                    "platform",
+                    "Wizard_Field_Platform",
+                    "select",
+                    "DESKTOP_NATIVE",
+                    Options:
+                    [
+                        new ManifestWizardOption("DESKTOP_NATIVE", "Option_Platform_Desktop", "dotnet"),
+                        new ManifestWizardOption("WEB_FULLSTACK", "Option_Platform_Web", "nextjs")
+                    ]),
+                new ManifestWizardField(
+                    "repoMode",
+                    "Wizard_Field_RepoMode",
+                    "select",
+                    "GREENFIELD",
+                    Options:
+                    [
+                        new ManifestWizardOption("GREENFIELD", "Option_RepoMode_Greenfield"),
+                        new ManifestWizardOption("BROWNFIELD_UPGRADE", "Option_RepoMode_Brownfield")
+                    ])
+            ]),
+        new ManifestWizardStep(
+            "topology_stack",
+            "Wizard_Step_Stack",
+            [
+                new ManifestWizardField(
+                    "infraMode",
+                    "Wizard_Field_InfraMode",
+                    "select",
+                    "LOCAL_EMBEDDED",
+                    Options:
+                    [
+                        new ManifestWizardOption("LOCAL_EMBEDDED", "Option_Infra_LocalEmbedded"),
+                        new ManifestWizardOption("DOCKER_COMPOSE", "Option_Infra_DockerCompose", "postgresql")
+                    ]),
+                new ManifestWizardField(
+                    "stack",
+                    "Wizard_Field_Stack",
+                    "select",
+                    "DOTNET_10_WINUI3",
+                    Options:
+                    [
+                        new ManifestWizardOption("DOTNET_10_WINUI3", "Option_Stack_DotNetWinUI3", "dotnet", "DESKTOP_NATIVE"),
+                        new ManifestWizardOption("TAURI_RUST_REACT", "Option_Stack_Tauri", null, "DESKTOP_NATIVE"),
+                        new ManifestWizardOption("NEXTJS_NESTJS_DRIZZLE", "Option_Stack_NextNestDrizzle", "nextjs", "WEB_FULLSTACK")
+                    ]),
+                new ManifestWizardField("database_port", "Wizard_Field_DatabasePort", "text", "5433", "WEB_FULLSTACK"),
+                new ManifestWizardField("storage_engine", "Wizard_Field_StorageEngine", "text", "SQLite WAL + FTS5", "DESKTOP_NATIVE")
+            ]),
+        new ManifestWizardStep(
+            "roles_i18n_ui",
+            "Wizard_Step_RolesUi",
+            [
+                new ManifestWizardField("roles", "Wizard_Field_Roles", "text", "Admin, Member"),
+                new ManifestWizardField(
+                    "i18n_locale",
+                    "Wizard_Field_I18n",
+                    "select",
+                    "vi-VN",
+                    Options:
+                    [
+                        new ManifestWizardOption("vi-VN", "Option_Lang_Vi"),
+                        new ManifestWizardOption("en-US", "Option_Lang_En"),
+                        new ManifestWizardOption("bilingual", "Option_Lang_Bilingual")
+                    ]),
+                new ManifestWizardField(
+                    "ui_style",
+                    "Wizard_Field_UiStyle",
+                    "select",
+                    "FLUENT_MICA_ALT",
+                    Options:
+                    [
+                        new ManifestWizardOption("FLUENT_MICA_ALT", "Option_UiStyle_FluentMica"),
+                        new ManifestWizardOption("LINEAR_SOLID", "Option_UiStyle_LinearSolid")
+                    ])
+            ])
+    ];
+
+    private static List<ManifestWizardStep> ParseWizardSteps(JsonElement root)
+    {
+        var steps = new List<ManifestWizardStep>();
+        if (!root.TryGetProperty("wizardSteps", out var stepsElem) || stepsElem.ValueKind != JsonValueKind.Array)
+        {
+            return steps;
+        }
+
+        foreach (var stepEl in stepsElem.EnumerateArray())
+        {
+            if (stepEl.ValueKind != JsonValueKind.Object)
+            {
+                continue;
+            }
+
+            var stepId = GetProp(stepEl, "id") ?? $"step_{steps.Count}";
+            var stepLabel = GetProp(stepEl, "labelKey") ?? stepId;
+            var fields = new List<ManifestWizardField>();
+
+            if (stepEl.TryGetProperty("fields", out var fieldsEl) && fieldsEl.ValueKind == JsonValueKind.Array)
+            {
+                foreach (var fieldEl in fieldsEl.EnumerateArray())
+                {
+                    if (fieldEl.ValueKind != JsonValueKind.Object)
+                    {
+                        continue;
+                    }
+
+                    var key = GetProp(fieldEl, "key");
+                    if (string.IsNullOrWhiteSpace(key))
+                    {
+                        continue;
+                    }
+
+                    var labelKey = GetProp(fieldEl, "labelKey") ?? key;
+                    var fieldType = GetProp(fieldEl, "fieldType") ?? "text";
+                    var defaultValue = GetProp(fieldEl, "defaultValue");
+                    var platformScope = GetProp(fieldEl, "platformScope");
+                    List<ManifestWizardOption>? options = null;
+
+                    if (fieldEl.TryGetProperty("options", out var optsEl) && optsEl.ValueKind == JsonValueKind.Array)
+                    {
+                        options = [];
+                        foreach (var optEl in optsEl.EnumerateArray())
+                        {
+                            if (optEl.ValueKind == JsonValueKind.String && !string.IsNullOrWhiteSpace(optEl.GetString()))
+                            {
+                                var v = optEl.GetString()!;
+                                options.Add(new ManifestWizardOption(v, v));
+                            }
+                            else if (optEl.ValueKind == JsonValueKind.Object)
+                            {
+                                var v = GetProp(optEl, "value");
+                                if (!string.IsNullOrWhiteSpace(v))
+                                {
+                                    options.Add(new ManifestWizardOption(
+                                        v,
+                                        GetProp(optEl, "labelKey") ?? v,
+                                        GetProp(optEl, "techRadarStackKey"),
+                                        GetProp(optEl, "platformScope")));
+                                }
+                            }
+                        }
+                    }
+
+                    fields.Add(new ManifestWizardField(key, labelKey, fieldType, defaultValue, platformScope, options));
+                }
+            }
+
+            steps.Add(new ManifestWizardStep(stepId, stepLabel, fields));
+        }
+
+        return steps;
     }
 
     private static string? GetProp(JsonElement root, string name) =>
@@ -411,3 +594,23 @@ public sealed record ProposedRuleDto(
     [property: JsonPropertyName("targetBlockId")] string TargetBlockId,
     [property: JsonPropertyName("dependsOnBlockId")] string? DependsOnBlockId,
     [property: JsonPropertyName("errorCode")] string? ErrorCode);
+
+public sealed record CompiledRunRecord(
+    string Id,
+    string ProjectId,
+    string PackVersion,
+    string PhasesSnapshotJson,
+    string LintReportJson,
+    string PhaseChecklistJson,
+    string CreatedAt);
+
+public sealed record PhaseChecklistItem(
+    string Id,
+    string PhaseKey,
+    string Title,
+    bool IsCompleted);
+
+public sealed record FtsBlockSearchHit(
+    PromptBlock Block,
+    bool IsOverridden,
+    double Rank);

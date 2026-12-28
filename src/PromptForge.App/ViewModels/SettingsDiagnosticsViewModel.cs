@@ -1,0 +1,317 @@
+using System.Collections.ObjectModel;
+using System.Diagnostics;
+using CommunityToolkit.Mvvm.ComponentModel;
+using PromptForge.App.Services;
+using PromptForge.Application.Ports;
+using PromptForge.Domain.Common;
+using PromptForge.Domain.Entities;
+using PromptForge.Infrastructure.Storage;
+
+namespace PromptForge.App.ViewModels;
+
+public sealed record LogLineEntry(string Level, string Timestamp, string CorrelationId, string RawLine);
+
+public sealed partial class SettingsDiagnosticsViewModel : ObservableObject, IActivatableViewModel
+{
+    private readonly ISecretStorePort _secretStore;
+    private readonly IConfigService _configService;
+    private readonly IBackupRetentionManager _backupManager;
+    private readonly IDiagnosticBundleService _diagnosticBundle;
+    private readonly IEnumerable<ILlmProviderPort> _llmProviders;
+    private readonly AppPaths _paths;
+    private readonly ILocalizationService _loc;
+    private readonly ThemeService _themeService;
+    private readonly DialogService _dialogs;
+    private readonly ToastService _toast;
+
+    private CancellationTokenSource? _pageCts;
+    private List<LogLineEntry> _allLogs = [];
+    private AppConfig _currentConfig = AppConfig.CreateDefault();
+
+    [ObservableProperty] public partial bool IsLoading { get; set; } = true;
+    [ObservableProperty] public partial AppError? FatalError { get; set; }
+    [ObservableProperty] public partial bool IsTestingConnection { get; set; }
+
+    [ObservableProperty] public partial bool HasOpenAiKey { get; set; }
+    [ObservableProperty] public partial bool HasGeminiKey { get; set; }
+    [ObservableProperty] public partial bool HasGitHubToken { get; set; }
+
+    [ObservableProperty] public partial string OllamaEndpoint { get; set; } = "http://localhost:11434/v1";
+    [ObservableProperty] public partial string OllamaModel { get; set; } = "qwen2.5-coder:7b";
+    [ObservableProperty] public partial string PackRegistryUrl { get; set; } = string.Empty;
+    [ObservableProperty] public partial string SelectedTheme { get; set; } = "Dark";
+    [ObservableProperty] public partial string SelectedLanguage { get; set; } = "vi-VN";
+    [ObservableProperty] public partial string LogLevelFilter { get; set; } = "ALL";
+    [ObservableProperty] public partial bool IsLogsFilteredEmpty { get; set; }
+
+    public ObservableCollection<BackupRecord> Backups { get; } = [];
+    public ObservableCollection<LogLineEntry> FilteredLogs { get; } = [];
+
+    public SettingsDiagnosticsViewModel(
+        ISecretStorePort secretStore,
+        IConfigService configService,
+        IBackupRetentionManager backupManager,
+        IDiagnosticBundleService diagnosticBundle,
+        IEnumerable<ILlmProviderPort> llmProviders,
+        AppPaths paths,
+        ILocalizationService loc,
+        ThemeService themeService,
+        DialogService dialogs,
+        ToastService toast)
+    {
+        _secretStore = secretStore;
+        _configService = configService;
+        _backupManager = backupManager;
+        _diagnosticBundle = diagnosticBundle;
+        _llmProviders = llmProviders;
+        _paths = paths;
+        _loc = loc;
+        _themeService = themeService;
+        _dialogs = dialogs;
+        _toast = toast;
+    }
+
+    public async Task ActivateAsync(CancellationToken ct = default)
+    {
+        Deactivate();
+        _pageCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        await LoadAllAsync(_pageCts.Token);
+    }
+
+    public void Deactivate()
+    {
+        _pageCts?.Cancel();
+        _pageCts?.Dispose();
+        _pageCts = null;
+    }
+
+    public Task RefreshAsync(CancellationToken ct = default) => LoadAllAsync(ct);
+
+    public async Task SaveSecretAsync(string keyName, string plaintext)
+    {
+        if (string.IsNullOrWhiteSpace(plaintext)) return;
+        var res = await _secretStore.SetSecretAsync(keyName, plaintext.Trim());
+        if (!res.IsSuccess)
+        {
+            FatalError = res.Error;
+            return;
+        }
+
+        await RefreshSecretFlagsAsync();
+        _toast.Show(_loc.GetString("Settings_VaultSection"), $"{keyName}: {_loc.GetString("Settings_Configured")}", ToastSeverity.Success);
+    }
+
+    public async Task ClearSecretAsync(string keyName)
+    {
+        var confirmed = await _dialogs.ShowConfirmAsync(
+            _loc.GetString("Settings_ClearKey"),
+            keyName,
+            _loc.GetString("Action_Delete"),
+            isDanger: true);
+        if (!confirmed) return;
+
+        var res = await _secretStore.DeleteSecretAsync(keyName);
+        if (!res.IsSuccess)
+        {
+            FatalError = res.Error;
+            return;
+        }
+
+        await RefreshSecretFlagsAsync();
+    }
+
+    public async Task TestLlmConnectionAsync(string providerKey)
+    {
+        IsTestingConnection = true;
+        FatalError = null;
+        try
+        {
+            var provider = _llmProviders.FirstOrDefault(p => p.ProviderKey.Equals(providerKey, StringComparison.OrdinalIgnoreCase));
+            if (provider is null) return;
+
+            using var timeoutCts = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+            var opts = new LlmRequestOptions(
+                Model: OllamaModel,
+                BaseUrl: providerKey == "ollama-compatible" ? OllamaEndpoint : null,
+                SecretKeyName: providerKey switch
+                {
+                    "openai" => "openai_api_key",
+                    "gemini" => "gemini_api_key",
+                    _ => null
+                });
+
+            var res = await provider.ListAvailableModelsAsync(opts, timeoutCts.Token);
+            if (!res.IsSuccess || res.Value is null)
+            {
+                FatalError = res.Error;
+                return;
+            }
+
+            _toast.Show(providerKey, $"Connected ({res.Value.Count} models)", ToastSeverity.Success);
+        }
+        finally
+        {
+            IsTestingConnection = false;
+        }
+    }
+
+    public async Task SavePreferencesAsync()
+    {
+        _currentConfig = _currentConfig with
+        {
+            ThemeMode = SelectedTheme,
+            Language = SelectedLanguage,
+            ActivePackRegistryUrl = PackRegistryUrl.Trim(),
+            LlmEndpoint = OllamaEndpoint.Trim(),
+            LlmModel = OllamaModel.Trim()
+        };
+
+        var res = await _configService.SaveAsync(_currentConfig);
+        if (!res.IsSuccess)
+        {
+            FatalError = res.Error;
+            return;
+        }
+
+        _themeService.ApplyTheme(SelectedTheme);
+        _loc.SetLanguage(SelectedLanguage);
+        _toast.Show(_loc.GetString("Settings_Title"), _loc.GetString("Action_Save"), ToastSeverity.Success);
+    }
+
+    public async Task CreateManualBackupAsync()
+    {
+        var res = await _backupManager.CreateBackupAsync("manual_settings");
+        if (!res.IsSuccess)
+        {
+            FatalError = res.Error;
+            return;
+        }
+
+        await LoadBackupsAsync();
+        _toast.Show(_loc.GetString("Settings_BackupsSection"), res.Value!.FileName, ToastSeverity.Success);
+    }
+
+    public void OpenBackupFolder()
+    {
+        Directory.CreateDirectory(_paths.BackupsDirectory);
+        Process.Start(new ProcessStartInfo("explorer.exe", $"\"{_paths.BackupsDirectory}\"") { UseShellExecute = true });
+    }
+
+    public async Task ExportDiagnosticBundleAsync(int dpiScalePercent = 100)
+    {
+        var outDir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "PromptForgeDiagnostics");
+        Directory.CreateDirectory(outDir);
+
+        var res = await _diagnosticBundle.ExportBundleAsync(outDir, KnowledgeHubViewModel.CurrentAppVersion, dpiScalePercent);
+        if (!res.IsSuccess || string.IsNullOrWhiteSpace(res.Value))
+        {
+            FatalError = res.Error;
+            return;
+        }
+
+        var zipPath = res.Value;
+        _toast.Show(
+            _loc.GetString("Settings_DiagnosticsSection"),
+            _loc.GetString("Settings_BundleExportedToast"),
+            ToastSeverity.Success,
+            _loc.GetString("Action_OpenInExplorer"),
+            () => Process.Start(new ProcessStartInfo("explorer.exe", $"/select,\"{zipPath}\"") { UseShellExecute = true }));
+    }
+
+    public void ApplyLogFilter(string level)
+    {
+        LogLevelFilter = level;
+        FilteredLogs.Clear();
+        var matches = _allLogs.Where(l => level == "ALL" || l.Level.Equals(level, StringComparison.OrdinalIgnoreCase)).ToList();
+        foreach (var m in matches) FilteredLogs.Add(m);
+        IsLogsFilteredEmpty = _allLogs.Count > 0 && FilteredLogs.Count == 0;
+    }
+
+    private async Task LoadAllAsync(CancellationToken ct)
+    {
+        IsLoading = true;
+        FatalError = null;
+        try
+        {
+            var cfgRes = await _configService.LoadAsync(ct);
+            if (cfgRes.IsSuccess && cfgRes.Value is not null)
+            {
+                _currentConfig = cfgRes.Value.Config;
+                SelectedTheme = _currentConfig.ThemeMode;
+                SelectedLanguage = _currentConfig.Language;
+                PackRegistryUrl = _currentConfig.ActivePackRegistryUrl;
+                OllamaEndpoint = _currentConfig.LlmEndpoint;
+                OllamaModel = _currentConfig.LlmModel;
+            }
+
+            await RefreshSecretFlagsAsync();
+            await LoadBackupsAsync();
+            LoadRecentLogs();
+        }
+        finally
+        {
+            IsLoading = false;
+        }
+    }
+
+    private async Task RefreshSecretFlagsAsync()
+    {
+        HasOpenAiKey = (await _secretStore.HasSecretAsync("openai_api_key")).Value;
+        HasGeminiKey = (await _secretStore.HasSecretAsync("gemini_api_key")).Value;
+        HasGitHubToken = (await _secretStore.HasSecretAsync("github_token")).Value;
+    }
+
+    private async Task LoadBackupsAsync()
+    {
+        Backups.Clear();
+        var res = await _backupManager.ListBackupsAsync();
+        if (res.IsSuccess && res.Value is not null)
+        {
+            foreach (var b in res.Value) Backups.Add(b);
+        }
+    }
+
+    private void LoadRecentLogs()
+    {
+        _allLogs.Clear();
+        if (!Directory.Exists(_paths.LogsDirectory)) return;
+
+        var latestLog = Directory.GetFiles(_paths.LogsDirectory, "*.log")
+            .OrderByDescending(File.GetLastWriteTimeUtc)
+            .FirstOrDefault();
+        if (latestLog is null) return;
+
+        try
+        {
+            using var fs = new FileStream(latestLog, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
+            using var sr = new StreamReader(fs);
+            var lines = new List<string>();
+            while (sr.ReadLine() is { } line) lines.Add(line);
+
+            foreach (var line in lines.TakeLast(120).Reverse())
+            {
+                var level = line.Contains("[ERR]", StringComparison.OrdinalIgnoreCase) || line.Contains("[FTL]", StringComparison.OrdinalIgnoreCase)
+                    ? "ERROR"
+                    : line.Contains("[WRN]", StringComparison.OrdinalIgnoreCase)
+                        ? "WARNING"
+                        : "INFO";
+                _allLogs.Add(new LogLineEntry(level, string.Empty, ExtractCorrelationId(line), line));
+            }
+        }
+        catch
+        {
+            // Non-fatal log read error
+        }
+
+        ApplyLogFilter(LogLevelFilter);
+    }
+
+    private static string ExtractCorrelationId(string line)
+    {
+        var idx = line.IndexOf("CorrelationId=", StringComparison.OrdinalIgnoreCase);
+        if (idx < 0) return string.Empty;
+        var rest = line[(idx + "CorrelationId=".Length)..];
+        var end = rest.IndexOfAny([' ', ',', ']', ')']);
+        return end > 0 ? rest[..end] : rest;
+    }
+}

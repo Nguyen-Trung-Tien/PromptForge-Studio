@@ -1,0 +1,492 @@
+using System.Collections.ObjectModel;
+using System.Text.Json;
+using CommunityToolkit.Mvvm.ComponentModel;
+using PromptForge.App.Services;
+using PromptForge.Application.Ports;
+using PromptForge.Domain.Common;
+using PromptForge.Domain.Entities;
+using PromptForge.Domain.Models;
+
+namespace PromptForge.App.ViewModels;
+
+public sealed partial class KnowledgeHubViewModel : ObservableObject, IActivatableViewModel
+{
+    public const string CurrentAppVersion = "1.0.0";
+    private const long MaxAiFileBytes = 2L * 1024 * 1024;
+
+    private readonly IKnowledgeRepository _repo;
+    private readonly IKnowledgeSyncService _syncService;
+    private readonly ITechRadarService _radarService;
+    private readonly IAiKnowledgeIngestionService _aiService;
+    private readonly IBackupRetentionManager _backupManager;
+    private readonly IConfigService _configService;
+    private readonly IBackgroundTaskRunner _taskRunner;
+    private readonly ILocalizationService _loc;
+    private readonly DialogService _dialogs;
+    private readonly ToastService _toast;
+    private readonly AppStateService _appState;
+
+    private CancellationTokenSource? _pageCts;
+    private string? _activeTaskId;
+    private List<TechRadarItem> _allRadarItems = [];
+    private List<KnowledgeStagingItem> _allStagingItems = [];
+
+    [ObservableProperty] public partial bool IsLoading { get; set; } = true;
+    [ObservableProperty] public partial AppError? FatalError { get; set; }
+    [ObservableProperty] public partial bool IsBusy { get; set; }
+    [ObservableProperty] public partial string BusyStatusText { get; set; } = string.Empty;
+    [ObservableProperty] public partial int? BusyPercent { get; set; }
+
+    [ObservableProperty] public partial KnowledgePack? ActivePack { get; set; }
+    [ObservableProperty] public partial string SyncSourceUrl { get; set; } = string.Empty;
+    [ObservableProperty] public partial string LastSyncSummaryText { get; set; } = string.Empty;
+
+    [ObservableProperty] public partial string RadarFilter { get; set; } = "ALL";
+    [ObservableProperty] public partial bool IsRadarFilteredEmpty { get; set; }
+
+    [ObservableProperty] public partial string StagingStatusFilter { get; set; } = "PENDING";
+    [ObservableProperty] public partial bool IsStagingEmpty { get; set; }
+    [ObservableProperty] public partial bool IsStagingFilteredEmpty { get; set; }
+    [ObservableProperty] public partial KnowledgeStagingItem? SelectedStagingItem { get; set; }
+    [ObservableProperty] public partial string SelectedAiProvider { get; set; } = "ollama-compatible";
+    [ObservableProperty] public partial string SelectedAiModel { get; set; } = "qwen2.5-coder:7b";
+
+    public ObservableCollection<PackHistoryRecord> PackHistory { get; } = [];
+    public ObservableCollection<TechRadarItem> FilteredRadarItems { get; } = [];
+    public ObservableCollection<KnowledgeStagingItem> FilteredStagingItems { get; } = [];
+
+    public KnowledgeHubViewModel(
+        IKnowledgeRepository repo,
+        IKnowledgeSyncService syncService,
+        ITechRadarService radarService,
+        IAiKnowledgeIngestionService aiService,
+        IBackupRetentionManager backupManager,
+        IConfigService configService,
+        IBackgroundTaskRunner taskRunner,
+        ILocalizationService loc,
+        DialogService dialogs,
+        ToastService toast,
+        AppStateService appState)
+    {
+        _repo = repo;
+        _syncService = syncService;
+        _radarService = radarService;
+        _aiService = aiService;
+        _backupManager = backupManager;
+        _configService = configService;
+        _taskRunner = taskRunner;
+        _loc = loc;
+        _dialogs = dialogs;
+        _toast = toast;
+        _appState = appState;
+    }
+
+    public async Task ActivateAsync(CancellationToken ct = default)
+    {
+        Deactivate();
+        _pageCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        await LoadAllAsync(_pageCts.Token);
+    }
+
+    public void Deactivate()
+    {
+        CancelActiveTask();
+        _pageCts?.Cancel();
+        _pageCts?.Dispose();
+        _pageCts = null;
+    }
+
+    public Task RefreshAsync(CancellationToken ct = default) => LoadAllAsync(ct);
+
+    public void CancelActiveTask()
+    {
+        if (!string.IsNullOrEmpty(_activeTaskId))
+        {
+            _taskRunner.CancelTask(_activeTaskId);
+            _activeTaskId = null;
+        }
+    }
+
+    public async Task CheckPackUpdatesAsync(string? overrideSourcePath = null)
+    {
+        var source = string.IsNullOrWhiteSpace(overrideSourcePath) ? SyncSourceUrl.Trim() : overrideSourcePath.Trim();
+        if (string.IsNullOrWhiteSpace(source)) return;
+
+        FatalError = null;
+        IsBusy = true;
+        BusyStatusText = _loc.GetString("Hub_CheckUpdates");
+        BusyPercent = null;
+        _activeTaskId = $"pack_sync_{Guid.NewGuid():N}";
+
+        try
+        {
+            var res = await _taskRunner.RunAsync(
+                _activeTaskId,
+                BackgroundTaskCategory.Network,
+                async (progress, ct) =>
+                {
+                    progress.Report(new BackgroundTaskProgress(_activeTaskId, 25, source, BackgroundTaskStatus.Running));
+                    var r = await _syncService.SyncPackAsync(source, CurrentAppVersion, ct);
+                    progress.Report(new BackgroundTaskProgress(_activeTaskId, 100, source, BackgroundTaskStatus.Completed));
+                    return r;
+                },
+                externalCt: _pageCts?.Token ?? CancellationToken.None);
+
+            if (!res.IsSuccess || res.Value is null)
+            {
+                FatalError = res.Error;
+                return;
+            }
+
+            var s = res.Value;
+            LastSyncSummaryText = $"{s.OldVersion} -> {s.NewVersion} | Blocks: {s.UpdatedBlocks} | AutoMerged: {s.AutoMergedOverrides} | Conflicts: {s.StagedConflicts}";
+            _toast.Show(_loc.GetString("Hub_TabSync"), LastSyncSummaryText, ToastSeverity.Success);
+            await LoadAllAsync(_pageCts?.Token ?? CancellationToken.None);
+        }
+        finally
+        {
+            IsBusy = false;
+            _activeTaskId = null;
+        }
+    }
+
+    public async Task RollbackPackAsync(PackHistoryRecord history)
+    {
+        var confirmed = await _dialogs.ShowConfirmAsync(
+            _loc.GetString("Hub_RollbackConfirmTitle"),
+            _loc.GetString("Hub_RollbackConfirmMsg"),
+            _loc.GetString("Hub_RollbackBtn"),
+            isDanger: true);
+
+        if (!confirmed) return;
+
+        FatalError = null;
+        IsBusy = true;
+        BusyStatusText = _loc.GetString("Hub_RollbackBtn");
+        try
+        {
+            await _backupManager.CreateBackupAsync("pre_pack_rollback", _pageCts?.Token ?? CancellationToken.None);
+            var res = await _syncService.RollbackPackAsync(history.Id, _pageCts?.Token ?? CancellationToken.None);
+            if (!res.IsSuccess || res.Value is null)
+            {
+                FatalError = res.Error;
+                return;
+            }
+
+            _toast.Show(_loc.GetString("Hub_TabSync"), $"Restored v{res.Value.RestoredVersion}", ToastSeverity.Success);
+            await LoadAllAsync(_pageCts?.Token ?? CancellationToken.None);
+        }
+        finally
+        {
+            IsBusy = false;
+        }
+    }
+
+    public async Task ForceRefreshRadarAsync()
+    {
+        FatalError = null;
+        IsBusy = true;
+        BusyStatusText = _loc.GetString("Hub_RadarForceRefresh");
+        BusyPercent = 0;
+        _activeTaskId = $"radar_{Guid.NewGuid():N}";
+
+        try
+        {
+            var res = await _taskRunner.RunAsync(
+                _activeTaskId,
+                BackgroundTaskCategory.Network,
+                async (progress, ct) =>
+                {
+                    var radarProgress = new Progress<RadarScanProgress>(p =>
+                    {
+                        var pct = p.TotalCount > 0 ? p.CompletedCount * 100 / p.TotalCount : 0;
+                        BusyPercent = pct;
+                        BusyStatusText = $"{p.CurrentStackKey} ({p.CompletedCount}/{p.TotalCount})";
+                    });
+                    return await _radarService.RefreshRadarAsync(forceRefresh: true, radarProgress, ct);
+                },
+                externalCt: _pageCts?.Token ?? CancellationToken.None);
+
+            if (!res.IsSuccess)
+            {
+                FatalError = res.Error;
+            }
+            else if (res.Value is not null)
+            {
+                _allRadarItems = res.Value.ToList();
+                ApplyRadarFilter();
+                _toast.Show(_loc.GetString("Hub_TabRadar"), $"{_allRadarItems.Count} stacks refreshed", ToastSeverity.Success);
+            }
+        }
+        finally
+        {
+            IsBusy = false;
+            BusyPercent = null;
+            _activeTaskId = null;
+        }
+    }
+
+    public async Task StageRadarProposalAsync(TechRadarItem item)
+    {
+        var now = DateTimeOffset.UtcNow.ToString("O");
+        var payload = JsonSerializer.Serialize(new
+        {
+            stackKey = item.StackKey,
+            recommendedVersion = item.RecommendedVersion,
+            cveSeverity = item.CveSeverity,
+            eolDate = item.EolDate,
+            title = $"Upgrade {item.StackKey} to {item.RecommendedVersion}",
+            contentMd = $"# Tech Radar Advisory: {item.StackKey}\nRecommended: `{item.RecommendedVersion}` (CVE: `{item.CveSeverity}`, EOL: `{item.EolDate ?? "N/A"}`)."
+        });
+
+        var staged = new KnowledgeStagingItem(
+            Id: $"stg_radar_{Guid.NewGuid():N}"[..18],
+            SourceType: "TECH_RADAR",
+            TargetEntity: "TECH_RADAR_ITEM",
+            TargetId: item.StackKey,
+            DiffPayloadJson: payload,
+            Status: "PENDING",
+            ReviewNote: null,
+            CreatedAt: now,
+            ResolvedAt: null);
+
+        var res = await _repo.EnqueueStagingItemsAsync([staged]);
+        if (!res.IsSuccess)
+        {
+            FatalError = res.Error;
+            return;
+        }
+
+        await LoadStagingAsync(_pageCts?.Token ?? CancellationToken.None);
+        _toast.Show(_loc.GetString("Hub_TabStaging"), item.StackKey, ToastSeverity.Info);
+    }
+
+    public async Task IngestFileAsync(string filePath)
+    {
+        FatalError = null;
+        if (!File.Exists(filePath)) return;
+
+        var info = new FileInfo(filePath);
+        if (info.Length > MaxAiFileBytes)
+        {
+            FatalError = AppError.Create(ErrorCodes.AiFileTooLarge, technicalDetail: $"{info.Length} bytes > 2MB.");
+            return;
+        }
+
+        IsBusy = true;
+        BusyStatusText = Path.GetFileName(filePath);
+        BusyPercent = null;
+        _activeTaskId = $"ai_ingest_{Guid.NewGuid():N}";
+
+        try
+        {
+            var cfgRes = await _configService.LoadAsync();
+            var baseUrl = cfgRes.IsSuccess && cfgRes.Value is not null ? cfgRes.Value.Config.LlmEndpoint : "http://localhost:11434/v1";
+            var opts = new LlmRequestOptions(
+                Model: SelectedAiModel,
+                BaseUrl: SelectedAiProvider == "ollama-compatible" ? baseUrl : null,
+                SecretKeyName: SelectedAiProvider switch
+                {
+                    "openai" => "openai_api_key",
+                    "gemini" => "gemini_api_key",
+                    _ => null
+                });
+
+            var res = await _taskRunner.RunAsync(
+                _activeTaskId,
+                BackgroundTaskCategory.Network,
+                (_, ct) => _aiService.IngestDocumentAsync(filePath, SelectedAiProvider, opts, ct),
+                externalCt: _pageCts?.Token ?? CancellationToken.None);
+
+            if (!res.IsSuccess || res.Value is null)
+            {
+                FatalError = res.Error;
+                if (res.Error?.Code == ErrorCodes.AiKeyMissing)
+                {
+                    _toast.Show(
+                        ErrorCodes.AiKeyMissing,
+                        _loc.GetErrorMessage(res.Error),
+                        ToastSeverity.Warning,
+                        _loc.GetString("Action_OpenSettings"),
+                        () => _appState.RequestNavigate("settings"));
+                }
+
+                return;
+            }
+
+            await LoadStagingAsync(_pageCts?.Token ?? CancellationToken.None);
+            _toast.Show(_loc.GetString("Hub_TabStaging"), $"+{res.Value.StagedBlocksCount} blocks, +{res.Value.StagedRulesCount} rules", ToastSeverity.Success);
+        }
+        finally
+        {
+            IsBusy = false;
+            _activeTaskId = null;
+        }
+    }
+
+    public async Task ApproveStagingAsync(KnowledgeStagingItem item, string? customMergedContent = null)
+    {
+        var audit = new AuditLogEntry(
+            Guid.NewGuid().ToString("N"),
+            "STAGING_APPROVED",
+            item.TargetEntity,
+            item.TargetId,
+            JsonSerializer.Serialize(new { stagingId = item.Id, source = item.SourceType }),
+            DateTimeOffset.UtcNow.ToString("O"));
+
+        var res = await _repo.ResolveStagingItemAsync(
+            item.Id,
+            resolutionStatus: "MERGED",
+            mergedContentMd: customMergedContent,
+            reviewNote: "Approved via Knowledge Hub",
+            expectedBaseVersion: null,
+            auditLog: audit);
+
+        if (!res.IsSuccess)
+        {
+            FatalError = res.Error;
+            return;
+        }
+
+        await LoadStagingAsync(_pageCts?.Token ?? CancellationToken.None);
+        _toast.Show(_loc.GetString("Hub_TabStaging"), _loc.GetString("Hub_ApproveMerge"), ToastSeverity.Success);
+    }
+
+    public async Task RejectStagingAsync(KnowledgeStagingItem item, string reason = "Rejected by reviewer")
+    {
+        var audit = new AuditLogEntry(
+            Guid.NewGuid().ToString("N"),
+            "STAGING_REJECTED",
+            item.TargetEntity,
+            item.TargetId,
+            JsonSerializer.Serialize(new { stagingId = item.Id, reason }),
+            DateTimeOffset.UtcNow.ToString("O"));
+
+        var res = await _repo.ResolveStagingItemAsync(
+            item.Id,
+            resolutionStatus: "REJECTED",
+            mergedContentMd: null,
+            reviewNote: reason,
+            expectedBaseVersion: null,
+            auditLog: audit);
+
+        if (!res.IsSuccess)
+        {
+            FatalError = res.Error;
+            return;
+        }
+
+        await LoadStagingAsync(_pageCts?.Token ?? CancellationToken.None);
+    }
+
+    public (string BaseOld, string IncomingNew, string UserOverride) ExtractThreeWayTexts(KnowledgeStagingItem item)
+    {
+        try
+        {
+            using var doc = JsonDocument.Parse(item.DiffPayloadJson);
+            var r = doc.RootElement;
+            var baseOld = r.TryGetProperty("baseContent", out var b) ? b.GetString() ?? string.Empty : string.Empty;
+            var incoming = r.TryGetProperty("incomingContent", out var inc)
+                ? inc.GetString() ?? string.Empty
+                : (r.TryGetProperty("contentMd", out var cm) ? cm.GetString() ?? item.DiffPayloadJson : item.DiffPayloadJson);
+            var userOvr = r.TryGetProperty("userOverrideContent", out var u) ? u.GetString() ?? string.Empty : string.Empty;
+            return (baseOld, incoming, userOvr);
+        }
+        catch
+        {
+            return (string.Empty, item.DiffPayloadJson, string.Empty);
+        }
+    }
+
+    public void ApplyRadarFilter()
+    {
+        FilteredRadarItems.Clear();
+        var filtered = _allRadarItems.Where(r => RadarFilter switch
+        {
+            "SAFE" => r.CveSeverity == "NONE",
+            "CVE" => r.CveSeverity != "NONE",
+            "EOL" => !string.IsNullOrWhiteSpace(r.EolDate),
+            _ => true
+        }).ToList();
+
+        foreach (var item in filtered)
+        {
+            FilteredRadarItems.Add(item);
+        }
+
+        IsRadarFilteredEmpty = _allRadarItems.Count > 0 && FilteredRadarItems.Count == 0;
+    }
+
+    public void ApplyStagingFilter()
+    {
+        FilteredStagingItems.Clear();
+        var filtered = _allStagingItems
+            .Where(s => StagingStatusFilter == "ALL" || s.Status.Equals(StagingStatusFilter, StringComparison.OrdinalIgnoreCase))
+            .ToList();
+
+        foreach (var item in filtered)
+        {
+            FilteredStagingItems.Add(item);
+        }
+
+        IsStagingEmpty = _allStagingItems.Count == 0;
+        IsStagingFilteredEmpty = _allStagingItems.Count > 0 && FilteredStagingItems.Count == 0;
+        SelectedStagingItem = FilteredStagingItems.FirstOrDefault();
+    }
+
+    private async Task LoadAllAsync(CancellationToken ct)
+    {
+        IsLoading = true;
+        FatalError = null;
+        try
+        {
+            var cfgRes = await _configService.LoadAsync(ct);
+            if (cfgRes.IsSuccess && cfgRes.Value is not null)
+            {
+                SyncSourceUrl = cfgRes.Value.Config.ActivePackRegistryUrl;
+                SelectedAiProvider = cfgRes.Value.Config.LlmProvider;
+                SelectedAiModel = cfgRes.Value.Config.LlmModel;
+            }
+
+            var packRes = await _repo.GetActivePackAsync(ct);
+            if (packRes.IsSuccess)
+            {
+                ActivePack = packRes.Value;
+                PackHistory.Clear();
+                if (ActivePack is not null)
+                {
+                    var histRes = await _repo.GetPackHistoryListAsync(ActivePack.Id, ct);
+                    if (histRes.IsSuccess && histRes.Value is not null)
+                    {
+                        foreach (var h in histRes.Value) PackHistory.Add(h);
+                    }
+                }
+            }
+
+            var radarRes = await _radarService.GetCachedItemsAsync(ct);
+            if (radarRes.IsSuccess && radarRes.Value is not null)
+            {
+                _allRadarItems = radarRes.Value.ToList();
+                ApplyRadarFilter();
+            }
+
+            await LoadStagingAsync(ct);
+        }
+        finally
+        {
+            IsLoading = false;
+        }
+    }
+
+    private async Task LoadStagingAsync(CancellationToken ct)
+    {
+        var stagingRes = await _repo.GetStagingItemsAsync(null, ct);
+        if (stagingRes.IsSuccess && stagingRes.Value is not null)
+        {
+            _allStagingItems = stagingRes.Value.ToList();
+            var pendingCount = _allStagingItems.Count(s => s.Status.Equals("PENDING", StringComparison.OrdinalIgnoreCase));
+            _appState.UpdatePendingStagingCount(pendingCount);
+            ApplyStagingFilter();
+        }
+    }
+}

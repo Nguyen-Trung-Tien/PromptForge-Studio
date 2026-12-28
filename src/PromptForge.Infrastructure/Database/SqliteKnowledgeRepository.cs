@@ -1,8 +1,12 @@
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.Json;
 using Microsoft.Data.Sqlite;
 using PromptForge.Application.Ports;
 using PromptForge.Domain.Common;
 using PromptForge.Domain.Entities;
 using PromptForge.Domain.Models;
+using PromptForge.Domain.Text;
 
 namespace PromptForge.Infrastructure.Database;
 
@@ -837,5 +841,644 @@ public sealed class SqliteKnowledgeRepository : IKnowledgeRepository
         cmd.Parameters.AddWithValue("@metadata_json", entry.MetadataJson);
         cmd.Parameters.AddWithValue("@created_at", entry.CreatedAt);
         await cmd.ExecuteNonQueryAsync(ct).ConfigureAwait(false);
+    }
+
+    public async Task<Result<IReadOnlyList<PackHistoryRecord>, AppError>> GetPackHistoryListAsync(
+        string packId,
+        CancellationToken ct = default)
+    {
+        try
+        {
+            await using var conn = await _connectionFactory.OpenConnectionAsync(readOnly: true, ct).ConfigureAwait(false);
+            await using var cmd = conn.CreateCommand();
+            cmd.CommandText = """
+                SELECT id, pack_id, pack_version, manifest_hash, snapshot_json, archived_at
+                FROM pack_history
+                WHERE pack_id = @pack_id
+                ORDER BY archived_at DESC;
+                """;
+            cmd.Parameters.AddWithValue("@pack_id", packId);
+
+            var list = new List<PackHistoryRecord>();
+            await using var reader = await cmd.ExecuteReaderAsync(ct).ConfigureAwait(false);
+            while (await reader.ReadAsync(ct).ConfigureAwait(false))
+            {
+                list.Add(new PackHistoryRecord(
+                    reader.GetString(0),
+                    reader.GetString(1),
+                    reader.GetString(2),
+                    reader.GetString(3),
+                    reader.GetString(4),
+                    reader.GetString(5)));
+            }
+
+            return Result<IReadOnlyList<PackHistoryRecord>, AppError>.Ok(list);
+        }
+        catch (OperationCanceledException)
+        {
+            return Result<IReadOnlyList<PackHistoryRecord>, AppError>.Fail(AppError.Create(ErrorCodes.InternalCancelled));
+        }
+        catch (Exception ex)
+        {
+            return Result<IReadOnlyList<PackHistoryRecord>, AppError>.Fail(
+                AppError.Create(ErrorCodes.InternalUnexpected, technicalDetail: ex.Message));
+        }
+    }
+
+    public async Task<Result<IReadOnlyList<FtsBlockSearchHit>, AppError>> SearchBlocksFtsAsync(
+        string packId,
+        string? rawQuery,
+        string? platformKey = null,
+        string? phaseKey = null,
+        bool? overriddenOnly = null,
+        CancellationToken ct = default)
+    {
+        try
+        {
+            var sanitized = FtsQuerySanitizer.Sanitize(rawQuery);
+            await using var conn = await _connectionFactory.OpenConnectionAsync(readOnly: true, ct).ConfigureAwait(false);
+            await using var cmd = conn.CreateCommand();
+
+            var hasQuery = !string.IsNullOrEmpty(sanitized);
+            var sb = new StringBuilder();
+            if (hasQuery)
+            {
+                sb.Append("""
+                    SELECT b.id, b.pack_id, b.slug, b.phase_key, b.platform_key, b.category, b.title,
+                           b.content_md, b.content_hash, b.version, b.is_active, b.updated_at,
+                           CASE WHEN o.block_id IS NOT NULL THEN 1 ELSE 0 END AS is_overridden,
+                           bm25(prompt_blocks_fts) AS rank
+                    FROM prompt_blocks_fts f
+                    INNER JOIN prompt_blocks b ON b.id = f.block_id
+                    LEFT JOIN user_block_overrides o ON o.block_id = b.id
+                    WHERE b.pack_id = @pack_id AND prompt_blocks_fts MATCH @match_query
+                    """);
+                cmd.Parameters.AddWithValue("@match_query", sanitized);
+            }
+            else
+            {
+                sb.Append("""
+                    SELECT b.id, b.pack_id, b.slug, b.phase_key, b.platform_key, b.category, b.title,
+                           b.content_md, b.content_hash, b.version, b.is_active, b.updated_at,
+                           CASE WHEN o.block_id IS NOT NULL THEN 1 ELSE 0 END AS is_overridden,
+                           0.0 AS rank
+                    FROM prompt_blocks b
+                    LEFT JOIN user_block_overrides o ON o.block_id = b.id
+                    WHERE b.pack_id = @pack_id
+                    """);
+            }
+
+            cmd.Parameters.AddWithValue("@pack_id", packId);
+
+            if (!string.IsNullOrWhiteSpace(platformKey) && !platformKey.Equals("ALL", StringComparison.OrdinalIgnoreCase))
+            {
+                sb.Append(" AND b.platform_key = @platform_key");
+                cmd.Parameters.AddWithValue("@platform_key", platformKey);
+            }
+
+            if (!string.IsNullOrWhiteSpace(phaseKey) && !phaseKey.Equals("ALL", StringComparison.OrdinalIgnoreCase))
+            {
+                sb.Append(" AND b.phase_key = @phase_key");
+                cmd.Parameters.AddWithValue("@phase_key", phaseKey);
+            }
+
+            if (overriddenOnly == true)
+            {
+                sb.Append(" AND o.block_id IS NOT NULL");
+            }
+            else if (overriddenOnly == false)
+            {
+                sb.Append(" AND o.block_id IS NULL");
+            }
+
+            sb.Append(hasQuery ? " ORDER BY rank ASC, b.slug ASC;" : " ORDER BY b.phase_key ASC, b.slug ASC;");
+            cmd.CommandText = sb.ToString();
+
+            var hits = new List<FtsBlockSearchHit>();
+            await using var reader = await cmd.ExecuteReaderAsync(ct).ConfigureAwait(false);
+            while (await reader.ReadAsync(ct).ConfigureAwait(false))
+            {
+                var block = new PromptBlock(
+                    reader.GetString(0),
+                    reader.GetString(1),
+                    reader.GetString(2),
+                    reader.GetString(3),
+                    reader.GetString(4),
+                    reader.GetString(5),
+                    reader.GetString(6),
+                    reader.GetString(7),
+                    reader.GetString(8),
+                    reader.GetInt32(9),
+                    reader.GetInt32(10) == 1,
+                    reader.GetString(11));
+
+                hits.Add(new FtsBlockSearchHit(block, reader.GetInt32(12) == 1, reader.GetDouble(13)));
+            }
+
+            return Result<IReadOnlyList<FtsBlockSearchHit>, AppError>.Ok(hits);
+        }
+        catch (OperationCanceledException)
+        {
+            return Result<IReadOnlyList<FtsBlockSearchHit>, AppError>.Fail(AppError.Create(ErrorCodes.InternalCancelled));
+        }
+        catch (Exception ex)
+        {
+            return Result<IReadOnlyList<FtsBlockSearchHit>, AppError>.Fail(
+                AppError.Create(ErrorCodes.InternalUnexpected, technicalDetail: ex.Message));
+        }
+    }
+
+    public Task<Result<Unit, AppError>> DeleteUserOverrideAsync(string blockId, CancellationToken ct = default)
+    {
+        return _writeQueue.EnqueueAsync(
+            async (conn, token) =>
+            {
+                await using var cmd = conn.CreateCommand();
+                cmd.CommandText = "DELETE FROM user_block_overrides WHERE block_id = @block_id;";
+                cmd.Parameters.AddWithValue("@block_id", blockId);
+                await cmd.ExecuteNonQueryAsync(token).ConfigureAwait(false);
+                return Unit.Value;
+            },
+            ct);
+    }
+
+    public Task<Result<Unit, AppError>> UpsertLogicRuleAsync(LogicRule rule, CancellationToken ct = default)
+    {
+        return _writeQueue.EnqueueAsync(
+            async (conn, token) =>
+            {
+                await using var cmd = conn.CreateCommand();
+                cmd.CommandText = """
+                    INSERT INTO logic_rules (
+                        id, pack_id, priority, if_expr_json, action_type,
+                        target_block_id, depends_on_block_id, error_code, is_active
+                    )
+                    VALUES (
+                        @id, @pack_id, @priority, @if_expr_json, @action_type,
+                        @target_block_id, @depends_on_block_id, @error_code, @is_active
+                    )
+                    ON CONFLICT(id) DO UPDATE SET
+                        priority = excluded.priority,
+                        if_expr_json = excluded.if_expr_json,
+                        action_type = excluded.action_type,
+                        target_block_id = excluded.target_block_id,
+                        depends_on_block_id = excluded.depends_on_block_id,
+                        error_code = excluded.error_code,
+                        is_active = excluded.is_active;
+                    """;
+                cmd.Parameters.AddWithValue("@id", rule.Id);
+                cmd.Parameters.AddWithValue("@pack_id", rule.PackId);
+                cmd.Parameters.AddWithValue("@priority", rule.Priority);
+                cmd.Parameters.AddWithValue("@if_expr_json", rule.IfExprJson);
+                cmd.Parameters.AddWithValue("@action_type", rule.ActionType);
+                cmd.Parameters.AddWithValue("@target_block_id", rule.TargetBlockId);
+                cmd.Parameters.AddWithValue("@depends_on_block_id", (object?)rule.DependsOnBlockId ?? DBNull.Value);
+                cmd.Parameters.AddWithValue("@error_code", (object?)rule.ErrorCode ?? DBNull.Value);
+                cmd.Parameters.AddWithValue("@is_active", rule.IsActive ? 1 : 0);
+                await cmd.ExecuteNonQueryAsync(token).ConfigureAwait(false);
+                return Unit.Value;
+            },
+            ct);
+    }
+
+    public Task<Result<Unit, AppError>> DeleteLogicRuleAsync(string ruleId, CancellationToken ct = default)
+    {
+        return _writeQueue.EnqueueAsync(
+            async (conn, token) =>
+            {
+                await using var cmd = conn.CreateCommand();
+                cmd.CommandText = "DELETE FROM logic_rules WHERE id = @id;";
+                cmd.Parameters.AddWithValue("@id", ruleId);
+                await cmd.ExecuteNonQueryAsync(token).ConfigureAwait(false);
+                return Unit.Value;
+            },
+            ct);
+    }
+
+    public async Task<Result<Unit, AppError>> ResolveStagingItemAsync(
+        string stagingId,
+        string resolutionStatus,
+        string? mergedContentMd,
+        string? reviewNote,
+        int? expectedBaseVersion,
+        AuditLogEntry auditLog,
+        CancellationToken ct = default)
+    {
+        var result = await _writeQueue.EnqueueAsync(
+            async (conn, token) =>
+            {
+                await using var tx = (SqliteTransaction)await conn.BeginTransactionAsync(token).ConfigureAwait(false);
+                try
+                {
+                    // Load staging item
+                    string? targetEntity = null;
+                    string? targetId = null;
+                    string? diffPayloadJson = null;
+                    string? currentStatus = null;
+
+                    await using (var getCmd = conn.CreateCommand())
+                    {
+                        getCmd.Transaction = tx;
+                        getCmd.CommandText = "SELECT target_entity, target_id, diff_payload_json, status FROM knowledge_staging WHERE id = @id;";
+                        getCmd.Parameters.AddWithValue("@id", stagingId);
+                        await using var r = await getCmd.ExecuteReaderAsync(token).ConfigureAwait(false);
+                        if (!await r.ReadAsync(token).ConfigureAwait(false))
+                        {
+                            await tx.RollbackAsync(CancellationToken.None).ConfigureAwait(false);
+                            return Result<Unit, AppError>.Fail(AppError.Create(ErrorCodes.DbConcurrencyConflict, technicalDetail: "Staging item not found."));
+                        }
+
+                        targetEntity = r.GetString(0);
+                        targetId = r.IsDBNull(1) ? null : r.GetString(1);
+                        diffPayloadJson = r.GetString(2);
+                        currentStatus = r.GetString(3);
+                    }
+
+                    if (!string.Equals(currentStatus, "PENDING", StringComparison.OrdinalIgnoreCase))
+                    {
+                        await tx.RollbackAsync(CancellationToken.None).ConfigureAwait(false);
+                        return Result<Unit, AppError>.Fail(AppError.Create(ErrorCodes.DbConcurrencyConflict, technicalDetail: "Staging item was already resolved."));
+                    }
+
+                    var now = DateTimeOffset.UtcNow.ToString("O");
+                    if ((resolutionStatus.Equals("APPROVED", StringComparison.OrdinalIgnoreCase) ||
+                         resolutionStatus.Equals("MERGED", StringComparison.OrdinalIgnoreCase)) &&
+                        targetEntity.Equals("PROMPT_BLOCK", StringComparison.OrdinalIgnoreCase) &&
+                        !string.IsNullOrWhiteSpace(targetId))
+                    {
+                        // Check if block exists & enforce optimistic locking if requested
+                        int? currentVersion = null;
+                        string? currentHash = null;
+                        await using (var chk = conn.CreateCommand())
+                        {
+                            chk.Transaction = tx;
+                            chk.CommandText = "SELECT version, content_hash FROM prompt_blocks WHERE id = @id;";
+                            chk.Parameters.AddWithValue("@id", targetId);
+                            await using var r = await chk.ExecuteReaderAsync(token).ConfigureAwait(false);
+                            if (await r.ReadAsync(token).ConfigureAwait(false))
+                            {
+                                currentVersion = r.GetInt32(0);
+                                currentHash = r.GetString(1);
+                            }
+                        }
+
+                        if (expectedBaseVersion.HasValue && currentVersion.HasValue && currentVersion.Value != expectedBaseVersion.Value)
+                        {
+                            await tx.RollbackAsync(CancellationToken.None).ConfigureAwait(false);
+                            return Result<Unit, AppError>.Fail(AppError.Create(
+                                ErrorCodes.DbConcurrencyConflict,
+                                technicalDetail: $"Expected block version {expectedBaseVersion.Value} but found {currentVersion.Value}."));
+                        }
+
+                        if (!string.IsNullOrWhiteSpace(mergedContentMd) && currentVersion.HasValue && currentHash is not null)
+                        {
+                            await using var upOvr = conn.CreateCommand();
+                            upOvr.Transaction = tx;
+                            upOvr.CommandText = """
+                                INSERT INTO user_block_overrides (block_id, base_version, base_hash, override_content_md, updated_at)
+                                VALUES (@block_id, @base_version, @base_hash, @override_content_md, @updated_at)
+                                ON CONFLICT(block_id) DO UPDATE SET
+                                    base_version = excluded.base_version,
+                                    base_hash = excluded.base_hash,
+                                    override_content_md = excluded.override_content_md,
+                                    updated_at = excluded.updated_at;
+                                """;
+                            upOvr.Parameters.AddWithValue("@block_id", targetId);
+                            upOvr.Parameters.AddWithValue("@base_version", currentVersion.Value);
+                            upOvr.Parameters.AddWithValue("@base_hash", currentHash);
+                            upOvr.Parameters.AddWithValue("@override_content_md", mergedContentMd);
+                            upOvr.Parameters.AddWithValue("@updated_at", now);
+                            await upOvr.ExecuteNonQueryAsync(token).ConfigureAwait(false);
+                        }
+                        else if (!currentVersion.HasValue && !string.IsNullOrWhiteSpace(diffPayloadJson))
+                        {
+                            // Insert new AI-proposed block into active pack
+                            using var doc = JsonDocument.Parse(diffPayloadJson);
+                            var root = doc.RootElement;
+                            string activePackId = "pack_core_v1";
+                            await using (var packCmd = conn.CreateCommand())
+                            {
+                                packCmd.Transaction = tx;
+                                packCmd.CommandText = "SELECT id FROM knowledge_packs WHERE is_active = 1 LIMIT 1;";
+                                var pObj = await packCmd.ExecuteScalarAsync(token).ConfigureAwait(false);
+                                if (pObj is string s && !string.IsNullOrWhiteSpace(s))
+                                {
+                                    activePackId = s;
+                                }
+                            }
+
+                            var slug = root.TryGetProperty("slug", out var sl) ? sl.GetString() ?? targetId : targetId;
+                            var phase = root.TryGetProperty("phaseKey", out var ph) ? ph.GetString() ?? "phase_0" : "phase_0";
+                            var platform = root.TryGetProperty("platformKey", out var pl) ? pl.GetString() ?? "DESKTOP_NATIVE" : "DESKTOP_NATIVE";
+                            var category = root.TryGetProperty("category", out var ca) ? ca.GetString() ?? "general" : "general";
+                            var title = root.TryGetProperty("title", out var ti) ? ti.GetString() ?? slug : slug;
+                            var content = !string.IsNullOrWhiteSpace(mergedContentMd)
+                                ? mergedContentMd
+                                : (root.TryGetProperty("contentMd", out var cm) ? cm.GetString() ?? string.Empty : string.Empty);
+
+                            var normalized = content.Replace("\r\n", "\n", StringComparison.Ordinal);
+                            var hash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(normalized))).ToLowerInvariant();
+                            var newBlock = new PromptBlock(targetId, activePackId, slug, phase, platform, category, title, normalized, hash, 1, true, now);
+                            await UpsertBlockInternalAsync(conn, tx, newBlock, token).ConfigureAwait(false);
+                        }
+                    }
+
+                    await using (var updCmd = conn.CreateCommand())
+                    {
+                        updCmd.Transaction = tx;
+                        updCmd.CommandText = """
+                            UPDATE knowledge_staging
+                            SET status = @status, review_note = @review_note, resolved_at = @resolved_at
+                            WHERE id = @id AND status = 'PENDING';
+                            """;
+                        updCmd.Parameters.AddWithValue("@id", stagingId);
+                        updCmd.Parameters.AddWithValue("@status", resolutionStatus.ToUpperInvariant());
+                        updCmd.Parameters.AddWithValue("@review_note", (object?)reviewNote ?? DBNull.Value);
+                        updCmd.Parameters.AddWithValue("@resolved_at", now);
+                        var affected = await updCmd.ExecuteNonQueryAsync(token).ConfigureAwait(false);
+                        if (affected == 0)
+                        {
+                            await tx.RollbackAsync(CancellationToken.None).ConfigureAwait(false);
+                            return Result<Unit, AppError>.Fail(AppError.Create(ErrorCodes.DbConcurrencyConflict));
+                        }
+                    }
+
+                    await InsertAuditLogInternalAsync(conn, tx, auditLog, token).ConfigureAwait(false);
+                    await tx.CommitAsync(token).ConfigureAwait(false);
+                    return Result<Unit, AppError>.Ok(Unit.Value);
+                }
+                catch
+                {
+                    await tx.RollbackAsync(CancellationToken.None).ConfigureAwait(false);
+                    throw;
+                }
+            },
+            ct).ConfigureAwait(false);
+
+        return result.IsSuccess ? result.Value : Result<Unit, AppError>.Fail(result.Error!);
+    }
+
+    public async Task<Result<IReadOnlyList<ProjectRecord>, AppError>> GetProjectsAsync(CancellationToken ct = default)
+    {
+        try
+        {
+            await using var conn = await _connectionFactory.OpenConnectionAsync(readOnly: true, ct).ConfigureAwait(false);
+            await using var cmd = conn.CreateCommand();
+            cmd.CommandText = """
+                SELECT id, name, local_repo_path, config_schema_version, config_json, version, created_at, updated_at
+                FROM projects
+                ORDER BY updated_at DESC;
+                """;
+
+            var list = new List<ProjectRecord>();
+            await using var reader = await cmd.ExecuteReaderAsync(ct).ConfigureAwait(false);
+            while (await reader.ReadAsync(ct).ConfigureAwait(false))
+            {
+                list.Add(new ProjectRecord(
+                    reader.GetString(0),
+                    reader.GetString(1),
+                    reader.IsDBNull(2) ? null : reader.GetString(2),
+                    reader.GetInt32(3),
+                    reader.GetString(4),
+                    reader.GetInt32(5),
+                    reader.GetString(6),
+                    reader.GetString(7)));
+            }
+
+            return Result<IReadOnlyList<ProjectRecord>, AppError>.Ok(list);
+        }
+        catch (OperationCanceledException)
+        {
+            return Result<IReadOnlyList<ProjectRecord>, AppError>.Fail(AppError.Create(ErrorCodes.InternalCancelled));
+        }
+        catch (Exception ex)
+        {
+            return Result<IReadOnlyList<ProjectRecord>, AppError>.Fail(
+                AppError.Create(ErrorCodes.InternalUnexpected, technicalDetail: ex.Message));
+        }
+    }
+
+    public async Task<Result<ProjectRecord?, AppError>> GetProjectByIdAsync(string projectId, CancellationToken ct = default)
+    {
+        try
+        {
+            await using var conn = await _connectionFactory.OpenConnectionAsync(readOnly: true, ct).ConfigureAwait(false);
+            await using var cmd = conn.CreateCommand();
+            cmd.CommandText = """
+                SELECT id, name, local_repo_path, config_schema_version, config_json, version, created_at, updated_at
+                FROM projects
+                WHERE id = @id;
+                """;
+            cmd.Parameters.AddWithValue("@id", projectId);
+
+            await using var reader = await cmd.ExecuteReaderAsync(ct).ConfigureAwait(false);
+            if (!await reader.ReadAsync(ct).ConfigureAwait(false))
+            {
+                return Result<ProjectRecord?, AppError>.Ok(null);
+            }
+
+            return Result<ProjectRecord?, AppError>.Ok(new ProjectRecord(
+                reader.GetString(0),
+                reader.GetString(1),
+                reader.IsDBNull(2) ? null : reader.GetString(2),
+                reader.GetInt32(3),
+                reader.GetString(4),
+                reader.GetInt32(5),
+                reader.GetString(6),
+                reader.GetString(7)));
+        }
+        catch (OperationCanceledException)
+        {
+            return Result<ProjectRecord?, AppError>.Fail(AppError.Create(ErrorCodes.InternalCancelled));
+        }
+        catch (Exception ex)
+        {
+            return Result<ProjectRecord?, AppError>.Fail(
+                AppError.Create(ErrorCodes.InternalUnexpected, technicalDetail: ex.Message));
+        }
+    }
+
+    public async Task<Result<ProjectRecord, AppError>> UpsertProjectAsync(
+        ProjectRecord project,
+        int? expectedVersion = null,
+        CancellationToken ct = default)
+    {
+        var result = await _writeQueue.EnqueueAsync(
+            async (conn, token) =>
+            {
+                var now = DateTimeOffset.UtcNow.ToString("O");
+                if (expectedVersion.HasValue)
+                {
+                    await using var upd = conn.CreateCommand();
+                    upd.CommandText = """
+                        UPDATE projects
+                        SET name = @name,
+                            local_repo_path = @local_repo_path,
+                            config_schema_version = @config_schema_version,
+                            config_json = @config_json,
+                            version = version + 1,
+                            updated_at = @updated_at
+                        WHERE id = @id AND version = @expected_version;
+                        """;
+                    upd.Parameters.AddWithValue("@id", project.Id);
+                    upd.Parameters.AddWithValue("@name", project.Name);
+                    upd.Parameters.AddWithValue("@local_repo_path", (object?)project.LocalRepoPath ?? DBNull.Value);
+                    upd.Parameters.AddWithValue("@config_schema_version", project.ConfigSchemaVersion);
+                    upd.Parameters.AddWithValue("@config_json", project.ConfigJson);
+                    upd.Parameters.AddWithValue("@updated_at", now);
+                    upd.Parameters.AddWithValue("@expected_version", expectedVersion.Value);
+                    var rows = await upd.ExecuteNonQueryAsync(token).ConfigureAwait(false);
+                    if (rows == 0)
+                    {
+                        return Result<ProjectRecord, AppError>.Fail(AppError.Create(
+                            ErrorCodes.DbConcurrencyConflict,
+                            technicalDetail: $"Project '{project.Id}' version mismatch (expected {expectedVersion.Value})."));
+                    }
+
+                    return Result<ProjectRecord, AppError>.Ok(project with { Version = expectedVersion.Value + 1, UpdatedAt = now });
+                }
+
+                await using var ins = conn.CreateCommand();
+                ins.CommandText = """
+                    INSERT INTO projects (
+                        id, name, local_repo_path, config_schema_version,
+                        config_json, version, created_at, updated_at
+                    )
+                    VALUES (
+                        @id, @name, @local_repo_path, @config_schema_version,
+                        @config_json, @version, @created_at, @updated_at
+                    )
+                    ON CONFLICT(id) DO UPDATE SET
+                        name = excluded.name,
+                        local_repo_path = excluded.local_repo_path,
+                        config_schema_version = excluded.config_schema_version,
+                        config_json = excluded.config_json,
+                        version = projects.version + 1,
+                        updated_at = excluded.updated_at;
+                    """;
+                var created = string.IsNullOrWhiteSpace(project.CreatedAt) ? now : project.CreatedAt;
+                ins.Parameters.AddWithValue("@id", project.Id);
+                ins.Parameters.AddWithValue("@name", project.Name);
+                ins.Parameters.AddWithValue("@local_repo_path", (object?)project.LocalRepoPath ?? DBNull.Value);
+                ins.Parameters.AddWithValue("@config_schema_version", project.ConfigSchemaVersion);
+                ins.Parameters.AddWithValue("@config_json", project.ConfigJson);
+                ins.Parameters.AddWithValue("@version", Math.Max(1, project.Version));
+                ins.Parameters.AddWithValue("@created_at", created);
+                ins.Parameters.AddWithValue("@updated_at", now);
+                await ins.ExecuteNonQueryAsync(token).ConfigureAwait(false);
+
+                return Result<ProjectRecord, AppError>.Ok(project with { CreatedAt = created, UpdatedAt = now });
+            },
+            ct).ConfigureAwait(false);
+
+        return result.IsSuccess ? result.Value! : Result<ProjectRecord, AppError>.Fail(result.Error!);
+    }
+
+    public Task<Result<Unit, AppError>> DeleteProjectAsync(string projectId, CancellationToken ct = default)
+    {
+        return _writeQueue.EnqueueAsync(
+            async (conn, token) =>
+            {
+                await using var cmd = conn.CreateCommand();
+                cmd.CommandText = "DELETE FROM projects WHERE id = @id;";
+                cmd.Parameters.AddWithValue("@id", projectId);
+                await cmd.ExecuteNonQueryAsync(token).ConfigureAwait(false);
+                return Unit.Value;
+            },
+            ct);
+    }
+
+    public async Task<Result<IReadOnlyList<CompiledRunRecord>, AppError>> GetCompiledRunsAsync(
+        string projectId,
+        CancellationToken ct = default)
+    {
+        try
+        {
+            await using var conn = await _connectionFactory.OpenConnectionAsync(readOnly: true, ct).ConfigureAwait(false);
+            await using var cmd = conn.CreateCommand();
+            cmd.CommandText = """
+                SELECT id, project_id, pack_version, phases_snapshot_json, lint_report_json, phase_checklist_json, created_at
+                FROM compiled_runs
+                WHERE project_id = @project_id
+                ORDER BY created_at DESC;
+                """;
+            cmd.Parameters.AddWithValue("@project_id", projectId);
+
+            var list = new List<CompiledRunRecord>();
+            await using var reader = await cmd.ExecuteReaderAsync(ct).ConfigureAwait(false);
+            while (await reader.ReadAsync(ct).ConfigureAwait(false))
+            {
+                list.Add(new CompiledRunRecord(
+                    reader.GetString(0),
+                    reader.GetString(1),
+                    reader.GetString(2),
+                    reader.GetString(3),
+                    reader.GetString(4),
+                    reader.GetString(5),
+                    reader.GetString(6)));
+            }
+
+            return Result<IReadOnlyList<CompiledRunRecord>, AppError>.Ok(list);
+        }
+        catch (OperationCanceledException)
+        {
+            return Result<IReadOnlyList<CompiledRunRecord>, AppError>.Fail(AppError.Create(ErrorCodes.InternalCancelled));
+        }
+        catch (Exception ex)
+        {
+            return Result<IReadOnlyList<CompiledRunRecord>, AppError>.Fail(
+                AppError.Create(ErrorCodes.InternalUnexpected, technicalDetail: ex.Message));
+        }
+    }
+
+    public Task<Result<Unit, AppError>> SaveCompiledRunAsync(CompiledRunRecord run, CancellationToken ct = default)
+    {
+        return _writeQueue.EnqueueAsync(
+            async (conn, token) =>
+            {
+                await using var cmd = conn.CreateCommand();
+                cmd.CommandText = """
+                    INSERT INTO compiled_runs (
+                        id, project_id, pack_version, phases_snapshot_json,
+                        lint_report_json, phase_checklist_json, created_at
+                    )
+                    VALUES (
+                        @id, @project_id, @pack_version, @phases_snapshot_json,
+                        @lint_report_json, @phase_checklist_json, @created_at
+                    );
+                    """;
+                cmd.Parameters.AddWithValue("@id", run.Id);
+                cmd.Parameters.AddWithValue("@project_id", run.ProjectId);
+                cmd.Parameters.AddWithValue("@pack_version", run.PackVersion);
+                cmd.Parameters.AddWithValue("@phases_snapshot_json", run.PhasesSnapshotJson);
+                cmd.Parameters.AddWithValue("@lint_report_json", run.LintReportJson);
+                cmd.Parameters.AddWithValue("@phase_checklist_json", run.PhaseChecklistJson);
+                cmd.Parameters.AddWithValue("@created_at", run.CreatedAt);
+                await cmd.ExecuteNonQueryAsync(token).ConfigureAwait(false);
+                return Unit.Value;
+            },
+            ct);
+    }
+
+    public Task<Result<Unit, AppError>> UpdateCompiledRunChecklistAsync(
+        string runId,
+        string phaseChecklistJson,
+        CancellationToken ct = default)
+    {
+        return _writeQueue.EnqueueAsync(
+            async (conn, token) =>
+            {
+                await using var cmd = conn.CreateCommand();
+                cmd.CommandText = """
+                    UPDATE compiled_runs
+                    SET phase_checklist_json = @phase_checklist_json
+                    WHERE id = @id;
+                    """;
+                cmd.Parameters.AddWithValue("@id", runId);
+                cmd.Parameters.AddWithValue("@phase_checklist_json", phaseChecklistJson);
+                await cmd.ExecuteNonQueryAsync(token).ConfigureAwait(false);
+                return Unit.Value;
+            },
+            ct);
     }
 }
