@@ -316,7 +316,7 @@
   <data name="Projects_CompareSnapshots" xml:space="preserve"><value>Compare Diff</value></data>
   <data name="Studio_ExcludeDesktopDocker" xml:space="preserve"><value>EXCLUDE: Desktop Native requires LOCAL_EMBEDDED</value></data>
   <data name="Studio_MoreLintIssues" xml:space="preserve"><value>+ {0} more issue(s)...</value></data>
-  <data name="Studio_CustomVarsHeader" xml:space="preserve"><value>Advanced &amp; Custom Variables ({{var}})</value></data>
+  <data name="Studio_CustomVarsHeader" xml:space="preserve"><value>Advanced &amp; Custom Variables</value></data>
   <data name="Studio_AddVarBtn" xml:space="preserve"><value>Add Variable</value></data>
   <data name="Studio_QuickFixVar" xml:space="preserve"><value>Quick Fix</value></data>
   <data name="Cms_NewBlockBtn" xml:space="preserve"><value>New Block</value></data>
@@ -354,4 +354,9 @@
   <data name="PromptDialog_ContentHeader" xml:space="preserve"><value>Markdown Content (paste manually or import from file)</value></data>
   <data name="PromptDialog_ContentPlaceholder" xml:space="preserve"><value># Heading&#x0A;Type or paste prompt content here (supports {{project_name}}, {{ui_style}}...)</value></data>
   <data name="PromptDialog_AddedToast" xml:space="preserve"><value>Added Prompt Block '{0}' to {1}.</value></data>
+  <data name="Studio_AddPhaseTooltip" xml:space="preserve"><value>Add New Phase</value></data>
+  <data name="Studio_AddPhaseDialogTitle" xml:space="preserve"><value>Add New Phase</value></data>
+  <data name="Studio_AddPhaseKeyHeader" xml:space="preserve"><value>Phase Key (e.g. phase_5 or phase_deploy)</value></data>
+  <data name="Studio_AddPhaseAddedToast" xml:space="preserve"><value>Added phase '{0}'.</value></data>
+  <data name="Studio_AddPhaseExistsError" xml:space="preserve"><value>Phase '{0}' already exists in the current pack.</value></data>
 </root>

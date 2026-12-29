@@ -251,6 +251,99 @@ public sealed partial class PromptStudioViewModel : ObservableObject, INavigatio
         _toastService.Show(_loc.GetString("ThemeAdvisor_Title"), spec.Name, ToastSeverity.Success);
     }
 
+    public string GetNextSuggestedPhaseKey()
+    {
+        var maxIdx = -1;
+        if (_manifest is not null)
+        {
+            foreach (var p in _manifest.Phases)
+            {
+                if (p.Key.StartsWith("phase_", StringComparison.OrdinalIgnoreCase) &&
+                    int.TryParse(p.Key[6..], out var num) &&
+                    num > maxIdx)
+                {
+                    maxIdx = num;
+                }
+            }
+        }
+
+        return $"phase_{maxIdx + 1}";
+    }
+
+    public async Task<bool> AddPhaseAsync(string rawPhaseKey)
+    {
+        if (_activePack is null || _manifest is null) return false;
+
+        var normalizedKey = System.Text.RegularExpressions.Regex
+            .Replace(rawPhaseKey.Trim().ToLowerInvariant(), @"[^a-z0-9]+", "_")
+            .Trim('_');
+        if (string.IsNullOrWhiteSpace(normalizedKey))
+        {
+            return false;
+        }
+
+        if (_manifest.Phases.Any(p => p.Key.Equals(normalizedKey, StringComparison.OrdinalIgnoreCase)))
+        {
+            _toastService.Show(
+                _loc.GetString("Studio_AddPhaseDialogTitle"),
+                string.Format(_loc.GetString("Studio_AddPhaseExistsError"), normalizedKey),
+                ToastSeverity.Warning);
+            return false;
+        }
+
+        string updatedManifestJson;
+        try
+        {
+            var node = System.Text.Json.Nodes.JsonNode.Parse(_activePack.ManifestJson)?.AsObject();
+            if (node is null) return false;
+
+            var phasesArr = node["phases"]?.AsArray() ?? [];
+            phasesArr.Add(normalizedKey);
+            node["phases"] = phasesArr;
+            updatedManifestJson = node.ToJsonString(new JsonSerializerOptions { WriteIndented = true });
+        }
+        catch (Exception ex)
+        {
+            FatalError = AppError.Create(ErrorCodes.ValidationSchemaFailed, technicalDetail: ex.Message);
+            return false;
+        }
+
+        var hash = Convert.ToHexString(
+            System.Security.Cryptography.SHA256.HashData(
+                System.Text.Encoding.UTF8.GetBytes(updatedManifestJson.Replace("\r\n", "\n", StringComparison.Ordinal))))
+            .ToLowerInvariant();
+
+        var res = await _repo.UpdatePackManifestAsync(_activePack.Id, updatedManifestJson, hash);
+        if (!res.IsSuccess)
+        {
+            FatalError = res.Error;
+            return false;
+        }
+
+        _activePack = _activePack with
+        {
+            ManifestJson = updatedManifestJson,
+            ManifestHash = hash
+        };
+        _manifest = KnowledgePackManifest.Parse(updatedManifestJson);
+
+        await ExecuteCompileAsync(Interlocked.Increment(ref _compileSequenceId), BuildCurrentProjectConfig(), _pageCts?.Token ?? CancellationToken.None);
+        for (var i = 0; i < Phases.Count; i++)
+        {
+            if (Phases[i].PhaseKey.Equals(normalizedKey, StringComparison.OrdinalIgnoreCase))
+            {
+                SelectPhase(i);
+                break;
+            }
+        }
+
+        _toastService.Show(
+            _loc.GetString("Studio_Title"),
+            string.Format(_loc.GetString("Studio_AddPhaseAddedToast"), normalizedKey),
+            ToastSeverity.Success);
+        return true;
+    }
+
     public async Task<bool> AddCustomPromptBlockAsync(
         string title,
         string slug,

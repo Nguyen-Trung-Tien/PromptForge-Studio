@@ -1025,6 +1025,33 @@ public sealed class SqliteKnowledgeRepository : IKnowledgeRepository
         }
     }
 
+    public Task<Result<Unit, AppError>> UpdatePackManifestAsync(
+        string packId,
+        string manifestJson,
+        string manifestHash,
+        CancellationToken ct = default)
+    {
+        return _writeQueue.EnqueueAsync(
+            async (conn, token) =>
+            {
+                await using var cmd = conn.CreateCommand();
+                cmd.CommandText = """
+                    UPDATE knowledge_packs
+                    SET manifest_json = @manifest_json,
+                        manifest_hash = @manifest_hash,
+                        synced_at = @synced_at
+                    WHERE id = @id;
+                    """;
+                cmd.Parameters.AddWithValue("@id", packId);
+                cmd.Parameters.AddWithValue("@manifest_json", manifestJson);
+                cmd.Parameters.AddWithValue("@manifest_hash", manifestHash);
+                cmd.Parameters.AddWithValue("@synced_at", DateTimeOffset.UtcNow.ToString("O"));
+                await cmd.ExecuteNonQueryAsync(token).ConfigureAwait(false);
+                return Unit.Value;
+            },
+            ct);
+    }
+
     public Task<Result<Unit, AppError>> UpsertPromptBlockAsync(PromptBlock block, CancellationToken ct = default)
     {
         return _writeQueue.EnqueueAsync(

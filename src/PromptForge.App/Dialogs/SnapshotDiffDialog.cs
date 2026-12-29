@@ -65,7 +65,7 @@ public sealed class SnapshotDiffDialog
             diffBorder.BorderBrush = bBrush;
         }
 
-        var root = new StackPanel { Spacing = 10, MinWidth = 680, MaxWidth = 760 };
+        var root = new StackPanel { Spacing = 10, MinWidth = 480, MaxWidth = 760 };
         root.Children.Add(selectors);
         root.Children.Add(diffBorder);
 

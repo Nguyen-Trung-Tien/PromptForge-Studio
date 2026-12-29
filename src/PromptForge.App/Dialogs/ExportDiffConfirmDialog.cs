@@ -86,7 +86,7 @@ public sealed class ExportDiffConfirmDialog
         var errorPanel = new ErrorStatePanel();
         var currentEntries = new List<ExportFileDiff>();
 
-        var root = new StackPanel { Spacing = 10, MinWidth = 620, MaxWidth = 720 };
+        var root = new StackPanel { Spacing = 10, MinWidth = 460, MaxWidth = 720 };
         root.Children.Add(modeRadio);
         root.Children.Add(pathRow);
         root.Children.Add(errorPanel);

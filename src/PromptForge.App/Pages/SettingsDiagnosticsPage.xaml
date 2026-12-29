@@ -45,11 +45,16 @@
 
                         <TextBlock x:Name="UpdatesSectionTitle" FontSize="14" FontWeight="SemiBold" Foreground="{ThemeResource AppTextPrimaryBrush}" />
 
-                        <StackPanel Orientation="Horizontal" Spacing="8">
-                            <ComboBox x:Name="UpdateModeCombo" MinWidth="210" SelectionChanged="OnUpdateModeChanged" />
-                            <controls:AppButton x:Name="CheckUpdateBtn" Click="OnCheckUpdatesClicked" />
-                            <controls:AppButton x:Name="DownloadApplyUpdateBtn" Style="{StaticResource AccentButtonStyle}" Visibility="Collapsed" Click="OnDownloadApplyUpdateClicked" />
-                        </StackPanel>
+                        <Grid ColumnSpacing="8">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <ComboBox x:Name="UpdateModeCombo" Grid.Column="0" HorizontalAlignment="Stretch" SelectionChanged="OnUpdateModeChanged" />
+                            <controls:AppButton x:Name="CheckUpdateBtn" Grid.Column="1" Click="OnCheckUpdatesClicked" />
+                            <controls:AppButton x:Name="DownloadApplyUpdateBtn" Grid.Column="2" Style="{StaticResource AccentButtonStyle}" Visibility="Collapsed" Click="OnDownloadApplyUpdateClicked" />
+                        </Grid>
 
                         <Expander x:Name="CustomUpdateUrlExpander" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" IsExpanded="False">
                             <TextBox x:Name="UpdateManifestUrlBox" />
@@ -73,88 +78,113 @@
                         <TextBlock x:Name="VaultSectionTitle" FontSize="15" FontWeight="SemiBold" Foreground="{ThemeResource AppTextPrimaryBrush}" />
 
                         <!-- OpenAI Key -->
-                        <Grid ColumnSpacing="8">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="120" />
-                                <ColumnDefinition Width="Auto" />
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="Auto" />
-                                <ColumnDefinition Width="Auto" />
-                                <ColumnDefinition Width="Auto" />
-                            </Grid.ColumnDefinitions>
-                            <TextBlock x:Name="OpenAiLabel" Grid.Column="0" VerticalAlignment="Center" />
-                            <controls:StatusBadge x:Name="OpenAiStatusBadge" Grid.Column="1" />
-                            <PasswordBox x:Name="OpenAiKeyBox" Grid.Column="2" />
-                            <Button x:Name="SaveOpenAiBtn" Grid.Column="3" Click="OnSaveOpenAiClicked" />
-                            <Button x:Name="TestOpenAiBtn" Grid.Column="4" Click="OnTestOpenAiClicked" />
-                            <Button x:Name="ClearOpenAiBtn" Grid.Column="5" Click="OnClearOpenAiClicked" />
-                        </Grid>
+                        <StackPanel Spacing="6">
+                            <Grid ColumnSpacing="8">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock x:Name="OpenAiLabel" Grid.Column="0" VerticalAlignment="Center" FontWeight="SemiBold" />
+                                <controls:StatusBadge x:Name="OpenAiStatusBadge" Grid.Column="1" HorizontalAlignment="Left" />
+                            </Grid>
+                            <Grid ColumnSpacing="6">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <PasswordBox x:Name="OpenAiKeyBox" Grid.Column="0" />
+                                <Button x:Name="SaveOpenAiBtn" Grid.Column="1" Click="OnSaveOpenAiClicked" />
+                                <Button x:Name="TestOpenAiBtn" Grid.Column="2" Click="OnTestOpenAiClicked" />
+                                <Button x:Name="ClearOpenAiBtn" Grid.Column="3" Click="OnClearOpenAiClicked" />
+                            </Grid>
+                        </StackPanel>
 
                         <!-- Gemini Key -->
-                        <Grid ColumnSpacing="8">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="120" />
-                                <ColumnDefinition Width="Auto" />
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="Auto" />
-                                <ColumnDefinition Width="Auto" />
-                                <ColumnDefinition Width="Auto" />
-                            </Grid.ColumnDefinitions>
-                            <TextBlock x:Name="GeminiLabel" Grid.Column="0" VerticalAlignment="Center" />
-                            <controls:StatusBadge x:Name="GeminiStatusBadge" Grid.Column="1" />
-                            <PasswordBox x:Name="GeminiKeyBox" Grid.Column="2" />
-                            <Button x:Name="SaveGeminiBtn" Grid.Column="3" Click="OnSaveGeminiClicked" />
-                            <Button x:Name="TestGeminiBtn" Grid.Column="4" Click="OnTestGeminiClicked" />
-                            <Button x:Name="ClearGeminiBtn" Grid.Column="5" Click="OnClearGeminiClicked" />
-                        </Grid>
+                        <StackPanel Spacing="6">
+                            <Grid ColumnSpacing="8">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock x:Name="GeminiLabel" Grid.Column="0" VerticalAlignment="Center" FontWeight="SemiBold" />
+                                <controls:StatusBadge x:Name="GeminiStatusBadge" Grid.Column="1" HorizontalAlignment="Left" />
+                            </Grid>
+                            <Grid ColumnSpacing="6">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <PasswordBox x:Name="GeminiKeyBox" Grid.Column="0" />
+                                <Button x:Name="SaveGeminiBtn" Grid.Column="1" Click="OnSaveGeminiClicked" />
+                                <Button x:Name="TestGeminiBtn" Grid.Column="2" Click="OnTestGeminiClicked" />
+                                <Button x:Name="ClearGeminiBtn" Grid.Column="3" Click="OnClearGeminiClicked" />
+                            </Grid>
+                        </StackPanel>
 
                         <!-- Claude Key -->
-                        <Grid ColumnSpacing="8">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="120" />
-                                <ColumnDefinition Width="Auto" />
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="Auto" />
-                                <ColumnDefinition Width="Auto" />
-                                <ColumnDefinition Width="Auto" />
-                            </Grid.ColumnDefinitions>
-                            <TextBlock x:Name="ClaudeLabel" Grid.Column="0" VerticalAlignment="Center" />
-                            <controls:StatusBadge x:Name="ClaudeStatusBadge" Grid.Column="1" />
-                            <PasswordBox x:Name="ClaudeKeyBox" Grid.Column="2" />
-                            <Button x:Name="SaveClaudeBtn" Grid.Column="3" Click="OnSaveClaudeClicked" />
-                            <Button x:Name="TestClaudeBtn" Grid.Column="4" Click="OnTestClaudeClicked" />
-                            <Button x:Name="ClearClaudeBtn" Grid.Column="5" Click="OnClearClaudeClicked" />
-                        </Grid>
+                        <StackPanel Spacing="6">
+                            <Grid ColumnSpacing="8">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock x:Name="ClaudeLabel" Grid.Column="0" VerticalAlignment="Center" FontWeight="SemiBold" />
+                                <controls:StatusBadge x:Name="ClaudeStatusBadge" Grid.Column="1" HorizontalAlignment="Left" />
+                            </Grid>
+                            <Grid ColumnSpacing="6">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <PasswordBox x:Name="ClaudeKeyBox" Grid.Column="0" />
+                                <Button x:Name="SaveClaudeBtn" Grid.Column="1" Click="OnSaveClaudeClicked" />
+                                <Button x:Name="TestClaudeBtn" Grid.Column="2" Click="OnTestClaudeClicked" />
+                                <Button x:Name="ClearClaudeBtn" Grid.Column="3" Click="OnClearClaudeClicked" />
+                            </Grid>
+                        </StackPanel>
 
                         <!-- GitHub Token -->
-                        <Grid ColumnSpacing="8">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="120" />
-                                <ColumnDefinition Width="Auto" />
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="Auto" />
-                                <ColumnDefinition Width="Auto" />
-                            </Grid.ColumnDefinitions>
-                            <TextBlock x:Name="GitHubLabel" Grid.Column="0" VerticalAlignment="Center" />
-                            <controls:StatusBadge x:Name="GitHubStatusBadge" Grid.Column="1" />
-                            <PasswordBox x:Name="GitHubKeyBox" Grid.Column="2" />
-                            <Button x:Name="SaveGitHubBtn" Grid.Column="3" Click="OnSaveGitHubClicked" />
-                            <Button x:Name="ClearGitHubBtn" Grid.Column="4" Click="OnClearGitHubClicked" />
-                        </Grid>
+                        <StackPanel Spacing="6">
+                            <Grid ColumnSpacing="8">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock x:Name="GitHubLabel" Grid.Column="0" VerticalAlignment="Center" FontWeight="SemiBold" />
+                                <controls:StatusBadge x:Name="GitHubStatusBadge" Grid.Column="1" HorizontalAlignment="Left" />
+                            </Grid>
+                            <Grid ColumnSpacing="6">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <PasswordBox x:Name="GitHubKeyBox" Grid.Column="0" />
+                                <Button x:Name="SaveGitHubBtn" Grid.Column="1" Click="OnSaveGitHubClicked" />
+                                <Button x:Name="ClearGitHubBtn" Grid.Column="2" Click="OnClearGitHubClicked" />
+                            </Grid>
+                        </StackPanel>
 
                         <!-- Local Ollama / LM Studio -->
-                        <Grid ColumnSpacing="8">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="120" />
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="180" />
-                                <ColumnDefinition Width="Auto" />
-                            </Grid.ColumnDefinitions>
-                            <TextBlock x:Name="OllamaLabel" Grid.Column="0" VerticalAlignment="Center" />
-                            <TextBox x:Name="OllamaEndpointBox" Grid.Column="1" />
-                            <TextBox x:Name="OllamaModelBox" Grid.Column="2" />
-                            <controls:AppButton x:Name="TestOllamaBtn" Grid.Column="3" Click="OnTestOllamaClicked" />
-                        </Grid>
+                        <StackPanel Spacing="6">
+                            <TextBlock x:Name="OllamaLabel" FontWeight="SemiBold" />
+                            <Grid ColumnSpacing="6">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="160" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBox x:Name="OllamaEndpointBox" Grid.Column="0" />
+                                <TextBox x:Name="OllamaModelBox" Grid.Column="1" />
+                                <controls:AppButton x:Name="TestOllamaBtn" Grid.Column="2" Click="OnTestOllamaClicked" />
+                            </Grid>
+                        </StackPanel>
                     </StackPanel>
                 </Border>
 
@@ -163,11 +193,16 @@
                     <StackPanel Spacing="12">
                         <TextBlock x:Name="RegistryThemeTitle" FontSize="15" FontWeight="SemiBold" Foreground="{ThemeResource AppTextPrimaryBrush}" />
                         <TextBox x:Name="PackRegistryUrlBox" />
-                        <StackPanel Orientation="Horizontal" Spacing="12">
-                            <ComboBox x:Name="ThemeComboBox" MinWidth="160" SelectionChanged="OnThemeSelectionChanged" />
-                            <ComboBox x:Name="LanguageComboBox" MinWidth="180" SelectionChanged="OnLanguageSelectionChanged" />
-                            <Button x:Name="SavePrefsButton" Style="{StaticResource AccentButtonStyle}" Click="OnSavePreferencesClicked" />
-                        </StackPanel>
+                        <Grid ColumnSpacing="8">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <ComboBox x:Name="ThemeComboBox" Grid.Column="0" HorizontalAlignment="Stretch" SelectionChanged="OnThemeSelectionChanged" />
+                            <ComboBox x:Name="LanguageComboBox" Grid.Column="1" HorizontalAlignment="Stretch" SelectionChanged="OnLanguageSelectionChanged" />
+                            <Button x:Name="SavePrefsButton" Grid.Column="2" Style="{StaticResource AccentButtonStyle}" Click="OnSavePreferencesClicked" />
+                        </Grid>
                     </StackPanel>
                 </Border>
 
@@ -193,18 +228,19 @@
                 <!-- Section 4: Diagnostics, Serilog Viewer & Scrubbed Bundle Export -->
                 <Border Background="{ThemeResource AppSurface1Brush}" BorderBrush="{ThemeResource AppBorderBrush}" BorderThickness="1" CornerRadius="8" Padding="16">
                     <StackPanel Spacing="10">
-                        <Grid>
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="Auto" />
-                            </Grid.ColumnDefinitions>
-                            <TextBlock x:Name="DiagnosticsSectionTitle" Grid.Column="0" FontSize="15" FontWeight="SemiBold" Foreground="{ThemeResource AppTextPrimaryBrush}" />
-                            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8">
-                                <ComboBox x:Name="LogLevelCombo" MinWidth="120" SelectionChanged="OnLogLevelChanged" />
-                                <Button x:Name="CopyLogsBtn" Click="OnCopyLogsClicked" />
-                                <Button x:Name="ExportBundleBtn" Style="{StaticResource AccentButtonStyle}" Click="OnExportBundleClicked" />
-                            </StackPanel>
-                        </Grid>
+                        <StackPanel Spacing="8">
+                            <TextBlock x:Name="DiagnosticsSectionTitle" FontSize="15" FontWeight="SemiBold" Foreground="{ThemeResource AppTextPrimaryBrush}" />
+                            <Grid ColumnSpacing="8">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <ComboBox x:Name="LogLevelCombo" Grid.Column="0" HorizontalAlignment="Stretch" SelectionChanged="OnLogLevelChanged" />
+                                <Button x:Name="CopyLogsBtn" Grid.Column="1" Click="OnCopyLogsClicked" />
+                                <Button x:Name="ExportBundleBtn" Grid.Column="2" Style="{StaticResource AccentButtonStyle}" Click="OnExportBundleClicked" />
+                            </Grid>
+                        </StackPanel>
 
                         <TextBlock x:Name="LogsEmptyText" Foreground="{ThemeResource AppTextMutedBrush}" Visibility="Collapsed" />
                         <StackPanel x:Name="LogsFilteredEmptyPanel" Orientation="Horizontal" Spacing="8" Visibility="Collapsed">

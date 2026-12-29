@@ -77,10 +77,14 @@
                         FontSize="15"
                         FontWeight="SemiBold"
                         Foreground="{ThemeResource AppTextPrimaryBrush}" />
-                    <StackPanel Orientation="Horizontal" Spacing="6">
-                        <Button x:Name="ThemeAdvisorButton" Click="OnOpenThemeAdvisorClicked" />
-                        <Button x:Name="ScanRepoButton" Click="OnScanRepoClicked" />
-                    </StackPanel>
+                    <Grid ColumnSpacing="6">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <Button x:Name="ThemeAdvisorButton" Grid.Column="0" HorizontalAlignment="Stretch" Click="OnOpenThemeAdvisorClicked" />
+                        <Button x:Name="ScanRepoButton" Grid.Column="1" HorizontalAlignment="Stretch" Click="OnScanRepoClicked" />
+                    </Grid>
                     <Button
                         x:Name="AddPromptButton"
                         HorizontalAlignment="Stretch"
@@ -97,20 +101,21 @@
                         <!-- Dynamically populated from manifest.WizardSteps -->
                         <StackPanel x:Name="WizardFormHost" Spacing="14" />
 
-                        <!-- Advanced & Custom Variables ({{snake_case_var}}) -->
+                        <!-- Advanced & Custom Variables -->
                         <Expander x:Name="CustomVarsExpander" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch">
-                            <StackPanel Spacing="8" Padding="0,4,0,0">
-                                <StackPanel x:Name="CustomVarsListHost" Spacing="6" />
-                                <Grid ColumnSpacing="6">
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="*" />
-                                        <ColumnDefinition Width="*" />
-                                        <ColumnDefinition Width="Auto" />
-                                    </Grid.ColumnDefinitions>
-                                    <TextBox x:Name="NewVarKeyBox" Grid.Column="0" FontFamily="{StaticResource AppMonoFont}" FontSize="12" />
-                                    <TextBox x:Name="NewVarValueBox" Grid.Column="1" FontSize="12" />
-                                    <Button x:Name="AddCustomVarBtn" Grid.Column="2" Click="OnAddCustomVarClicked" />
-                                </Grid>
+                            <StackPanel Spacing="10" Padding="0,6,0,0">
+                                <StackPanel x:Name="CustomVarsListHost" Spacing="8" />
+                                <StackPanel Spacing="6">
+                                    <TextBox x:Name="NewVarKeyBox" FontFamily="{StaticResource AppMonoFont}" FontSize="12" HorizontalAlignment="Stretch" />
+                                    <Grid ColumnSpacing="6">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBox x:Name="NewVarValueBox" Grid.Column="0" FontSize="12" HorizontalAlignment="Stretch" />
+                                        <Button x:Name="AddCustomVarBtn" Grid.Column="1" Click="OnAddCustomVarClicked" />
+                                    </Grid>
+                                </StackPanel>
                             </StackPanel>
                         </Expander>
 
@@ -148,40 +153,68 @@
 
                 <!-- Dynamic Phase TabBar + Action Toolbar (2-Row, Zero Overlap/Clipping) -->
                 <StackPanel Grid.Row="0" Background="{ThemeResource AppSurface1Brush}">
-                    <!-- Row 1: Phase Navigation Tabs -->
-                    <Border BorderBrush="{ThemeResource AppBorderBrush}" BorderThickness="0,0,0,1" Padding="14,6,14,0">
-                        <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
-                            <StackPanel x:Name="PhaseTabsHost" Orientation="Horizontal" Spacing="4" />
-                        </ScrollViewer>
+                    <!-- Row 1: Phase Navigation Tabs + Add Phase Button -->
+                    <Border BorderBrush="{ThemeResource AppBorderBrush}" BorderThickness="0,0,0,1" Padding="14,6,10,0">
+                        <Grid ColumnSpacing="6">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <ScrollViewer Grid.Column="0" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
+                                <StackPanel x:Name="PhaseTabsHost" Orientation="Horizontal" Spacing="4" />
+                            </ScrollViewer>
+                            <Button
+                                x:Name="AddPhaseButton"
+                                Grid.Column="1"
+                                Padding="8,4"
+                                Margin="0,0,0,6"
+                                VerticalAlignment="Center"
+                                Click="OnAddPhaseClicked">
+                                <FontIcon Glyph="&#xE710;" FontSize="12" />
+                            </Button>
+                        </Grid>
                     </Border>
 
-                    <!-- Row 2: View Mode & Primary Actions -->
-                    <Grid Padding="14,8" BorderBrush="{ThemeResource AppBorderBrush}" BorderThickness="0,0,0,1" ColumnSpacing="8">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="Auto" />
-                        </Grid.ColumnDefinitions>
+                    <!-- Row 2: View Mode & Primary Actions (Responsive 2-Row on Narrow Width) -->
+                    <StackPanel Padding="14,8" Spacing="6" BorderBrush="{ThemeResource AppBorderBrush}" BorderThickness="0,0,0,1">
+                        <Grid ColumnSpacing="6">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
 
-                        <ToggleButton
-                            x:Name="RawModeToggle"
-                            Grid.Column="0"
-                            HorizontalAlignment="Left"
-                            VerticalAlignment="Center"
-                            Click="OnToggleRawModeClicked" />
+                            <ToggleButton
+                                x:Name="RawModeToggle"
+                                Grid.Column="0"
+                                HorizontalAlignment="Left"
+                                VerticalAlignment="Center"
+                                Click="OnToggleRawModeClicked" />
 
-                        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
                             <Button
                                 x:Name="CopyPhaseButton"
+                                Grid.Column="1"
                                 Click="OnCopyPhaseClicked" />
+                        </Grid>
+
+                        <Grid ColumnSpacing="6">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+
                             <controls:AppButton
                                 x:Name="SaveSnapshotButton"
+                                Grid.Column="0"
+                                HorizontalAlignment="Stretch"
                                 Click="OnSaveSnapshotClicked" />
                             <Button
                                 x:Name="ExportBridgeButton"
+                                Grid.Column="1"
+                                HorizontalAlignment="Stretch"
                                 Style="{StaticResource AccentButtonStyle}"
                                 Click="OnExportBridgeClicked" />
-                        </StackPanel>
-                    </Grid>
+                        </Grid>
+                    </StackPanel>
                 </StackPanel>
 
                 <!-- Rule Conflict Lock Banner -->
@@ -234,18 +267,19 @@
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
 
-                            <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="12" VerticalAlignment="Center">
+                            <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center">
                                 <TextBlock
                                     x:Name="TokenBudgetText"
                                     FontFamily="{StaticResource AppMonoFont}"
                                     Typography.NumeralAlignment="Tabular"
                                     FontSize="12"
+                                    TextTrimming="CharacterEllipsis"
                                     Foreground="{ThemeResource AppTextPrimaryBrush}" />
                                 <TextBlock
                                     x:Name="CompileLatencyText"
                                     FontFamily="{StaticResource AppMonoFont}"
                                     Typography.NumeralAlignment="Tabular"
-                                    FontSize="12"
+                                    FontSize="11.5"
                                     Foreground="{ThemeResource AppTextMutedBrush}" />
                             </StackPanel>
 

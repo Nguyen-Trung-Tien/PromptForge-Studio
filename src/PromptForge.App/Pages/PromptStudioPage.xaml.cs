@@ -159,6 +159,8 @@ public sealed partial class PromptStudioPage : Page
         ThemeAdvisorButton.Content = _loc.GetString("Studio_ThemeAdvisorBtn");
         ScanRepoButton.Content = _loc.GetString("Studio_ScanRepoBtn");
         AddPromptButton.Content = _loc.GetString("Studio_AddPromptBtn");
+        ToolTipService.SetToolTip(AddPhaseButton, _loc.GetString("Studio_AddPhaseTooltip"));
+        Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(AddPhaseButton, _loc.GetString("Studio_AddPhaseTooltip"));
         CustomVarsExpander.Header = _loc.GetString("Studio_CustomVarsHeader");
         NewVarKeyBox.PlaceholderText = "snake_case_key";
         NewVarValueBox.PlaceholderText = "value";
@@ -378,17 +380,15 @@ public sealed partial class PromptStudioPage : Page
                      .OrderBy(k => k.Key, StringComparer.OrdinalIgnoreCase))
         {
             var capturedKey = kv.Key;
-            var row = new Grid { ColumnSpacing = 6 };
-            row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(135) });
-            row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            var fieldStack = new StackPanel { Spacing = 3 };
 
             var keyTb = new TextBlock
             {
-                Text = $"{{{{{capturedKey}}}}}",
+                Text = capturedKey,
                 FontSize = 11.5,
-                VerticalAlignment = VerticalAlignment.Center,
                 TextTrimming = TextTrimming.CharacterEllipsis
             };
+            ToolTipService.SetToolTip(keyTb, $"{{{{{capturedKey}}}}}");
             if (Microsoft.UI.Xaml.Application.Current.Resources["AppMonoFont"] is Microsoft.UI.Xaml.Media.FontFamily mf)
             {
                 keyTb.FontFamily = mf;
@@ -397,9 +397,13 @@ public sealed partial class PromptStudioPage : Page
             {
                 keyTb.Foreground = mb;
             }
-            Grid.SetColumn(keyTb, 0);
 
-            var valBox = new TextBox { Text = kv.Value, FontSize = 12 };
+            var valBox = new TextBox
+            {
+                Text = kv.Value,
+                FontSize = 12,
+                HorizontalAlignment = HorizontalAlignment.Stretch
+            };
             var lastVal = kv.Value;
             valBox.TextChanged += (_, _) =>
             {
@@ -407,11 +411,10 @@ public sealed partial class PromptStudioPage : Page
                 lastVal = valBox.Text;
                 _vm.SetWizardValue(capturedKey, valBox.Text);
             };
-            Grid.SetColumn(valBox, 1);
 
-            row.Children.Add(keyTb);
-            row.Children.Add(valBox);
-            CustomVarsListHost.Children.Add(row);
+            fieldStack.Children.Add(keyTb);
+            fieldStack.Children.Add(valBox);
+            CustomVarsListHost.Children.Add(fieldStack);
         }
     }
 
@@ -654,6 +657,41 @@ public sealed partial class PromptStudioPage : Page
         }
     }
 
+    private async void OnAddPhaseClicked(object sender, RoutedEventArgs e)
+    {
+        if (XamlRoot is null) return;
+        var suggested = _vm.GetNextSuggestedPhaseKey();
+        var keyBox = new TextBox
+        {
+            Header = _loc.GetString("Studio_AddPhaseKeyHeader"),
+            Text = suggested,
+            MinWidth = 300
+        };
+        if (Microsoft.UI.Xaml.Application.Current.Resources["AppMonoFont"] is Microsoft.UI.Xaml.Media.FontFamily mf)
+        {
+            keyBox.FontFamily = mf;
+        }
+
+        var dialog = new ContentDialog
+        {
+            XamlRoot = XamlRoot,
+            Title = _loc.GetString("Studio_AddPhaseDialogTitle"),
+            Content = keyBox,
+            PrimaryButtonText = _loc.GetString("Action_Save"),
+            CloseButtonText = _loc.GetString("Action_Cancel"),
+            DefaultButton = ContentDialogButton.Primary
+        };
+
+        keyBox.TextChanged += (_, _) =>
+            dialog.IsPrimaryButtonEnabled = !string.IsNullOrWhiteSpace(keyBox.Text);
+
+        var res = await _dialogs.ShowTrackedDialogAsync(dialog);
+        if (res == ContentDialogResult.Primary)
+        {
+            await _vm.AddPhaseAsync(keyBox.Text);
+        }
+    }
+
     private async void OnAddPromptClicked(object sender, RoutedEventArgs e)
     {
         if (XamlRoot is null) return;
@@ -661,8 +699,9 @@ public sealed partial class PromptStudioPage : Page
             ? _vm.Phases[_vm.ActivePhaseIndex].PhaseKey
             : "phase_0";
         var currentPlatform = _vm.GetWizardValue("platform", "DESKTOP_NATIVE");
+        var availablePhases = _vm.Phases.Select(p => p.PhaseKey).ToList();
 
-        var draft = await _promptDialog.ShowAsync(XamlRoot, activePhaseKey, currentPlatform);
+        var draft = await _promptDialog.ShowAsync(XamlRoot, activePhaseKey, currentPlatform, availablePhases);
         if (draft is not null)
         {
             await _vm.AddCustomPromptBlockAsync(draft.Title, draft.Slug, draft.PhaseKey, draft.PlatformKey, draft.ContentMd);

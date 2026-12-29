@@ -65,10 +65,11 @@
             <Button
                 x:Name="CommandPaletteTrigger"
                 Grid.Column="1"
-                HorizontalAlignment="Center"
+                HorizontalAlignment="Stretch"
                 VerticalAlignment="Center"
-                MinWidth="260"
+                MinWidth="140"
                 MaxWidth="420"
+                Margin="12,0"
                 Height="28"
                 Padding="10,2"
                 Click="OnCommandPaletteButtonClicked" />

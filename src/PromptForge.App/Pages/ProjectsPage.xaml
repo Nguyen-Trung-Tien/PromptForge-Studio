@@ -77,10 +77,14 @@
 
                 <StackPanel Grid.Row="0" Spacing="8" Margin="0,0,0,10">
                     <TextBlock x:Name="PageTitleText" FontSize="16" FontWeight="SemiBold" Foreground="{ThemeResource AppTextPrimaryBrush}" />
-                    <StackPanel Orientation="Horizontal" Spacing="8">
-                        <Button x:Name="NewProjectButton" Style="{StaticResource AccentButtonStyle}" Click="OnNewProjectClicked" />
-                        <Button x:Name="ScanRepoButton" Click="OnScanRepoClicked" />
-                    </StackPanel>
+                    <Grid ColumnSpacing="6">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <Button x:Name="NewProjectButton" Grid.Column="0" HorizontalAlignment="Stretch" Style="{StaticResource AccentButtonStyle}" Click="OnNewProjectClicked" />
+                        <Button x:Name="ScanRepoButton" Grid.Column="1" HorizontalAlignment="Stretch" Click="OnScanRepoClicked" />
+                    </Grid>
                 </StackPanel>
 
                 <StackPanel Grid.Row="1" Spacing="6" Margin="0,0,0,10">
@@ -135,22 +139,26 @@
                         BorderThickness="1"
                         CornerRadius="8"
                         Padding="16">
-                        <Grid ColumnSpacing="12">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="Auto" />
-                            </Grid.ColumnDefinitions>
-                            <StackPanel Grid.Column="0" Spacing="4">
-                                <TextBlock x:Name="SelectedProjectNameText" FontSize="17" FontWeight="SemiBold" Foreground="{ThemeResource AppTextPrimaryBrush}" />
+                        <StackPanel Spacing="10">
+                            <StackPanel Spacing="4">
+                                <TextBlock x:Name="SelectedProjectNameText" FontSize="17" FontWeight="SemiBold" Foreground="{ThemeResource AppTextPrimaryBrush}" TextWrapping="Wrap" />
                                 <TextBlock x:Name="SelectedProjectMetaText" FontFamily="{StaticResource AppMonoFont}" FontSize="12" Foreground="{ThemeResource AppTextMutedBrush}" TextWrapping="Wrap" />
                             </StackPanel>
-                            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
-                                <Button x:Name="OpenStudioButton" Style="{StaticResource AccentButtonStyle}" Click="OnOpenSelectedInStudioClicked" />
-                                <Button x:Name="ExportProjectButton" Click="OnExportSelectedClicked" />
-                                <Button x:Name="RenameProjectButton" Click="OnRenameProjectClicked" />
-                                <Button x:Name="DeleteProjectButton" Click="OnDeleteProjectClicked" />
-                            </StackPanel>
-                        </Grid>
+                            <Grid ColumnSpacing="6" RowSpacing="6">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
+                                </Grid.RowDefinitions>
+                                <Button x:Name="OpenStudioButton" Grid.Row="0" Grid.Column="0" HorizontalAlignment="Stretch" Style="{StaticResource AccentButtonStyle}" Click="OnOpenSelectedInStudioClicked" />
+                                <Button x:Name="ExportProjectButton" Grid.Row="0" Grid.Column="1" HorizontalAlignment="Stretch" Click="OnExportSelectedClicked" />
+                                <Button x:Name="RenameProjectButton" Grid.Row="1" Grid.Column="0" HorizontalAlignment="Stretch" Click="OnRenameProjectClicked" />
+                                <Button x:Name="DeleteProjectButton" Grid.Row="1" Grid.Column="1" HorizontalAlignment="Stretch" Click="OnDeleteProjectClicked" />
+                            </Grid>
+                        </StackPanel>
                     </Border>
 
                     <!-- Brownfield Local Repo Scanner Review Panel -->

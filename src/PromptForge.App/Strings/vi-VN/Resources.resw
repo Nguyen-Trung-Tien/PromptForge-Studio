@@ -316,7 +316,7 @@
   <data name="Projects_CompareSnapshots" xml:space="preserve"><value>So sánh Diff</value></data>
   <data name="Studio_ExcludeDesktopDocker" xml:space="preserve"><value>EXCLUDE: Ứng dụng Desktop Native bắt buộc sử dụng LOCAL_EMBEDDED</value></data>
   <data name="Studio_MoreLintIssues" xml:space="preserve"><value>+ {0} vấn đề khác...</value></data>
-  <data name="Studio_CustomVarsHeader" xml:space="preserve"><value>Nâng cao &amp; Biến tùy chỉnh ({{var}})</value></data>
+  <data name="Studio_CustomVarsHeader" xml:space="preserve"><value>Nâng cao &amp; Biến tùy chỉnh</value></data>
   <data name="Studio_AddVarBtn" xml:space="preserve"><value>Thêm biến</value></data>
   <data name="Studio_QuickFixVar" xml:space="preserve"><value>Điền nhanh</value></data>
   <data name="Cms_NewBlockBtn" xml:space="preserve"><value>Tạo Block mới</value></data>
@@ -354,4 +354,9 @@
   <data name="PromptDialog_ContentHeader" xml:space="preserve"><value>Nội dung Markdown (dán thủ công hoặc nhập từ tệp)</value></data>
   <data name="PromptDialog_ContentPlaceholder" xml:space="preserve"><value># Tiêu đề&#x0A;Nhập hoặc dán nội dung prompt tại đây (hỗ trợ {{project_name}}, {{ui_style}}...)</value></data>
   <data name="PromptDialog_AddedToast" xml:space="preserve"><value>Đã thêm Prompt Block '{0}' vào {1}.</value></data>
+  <data name="Studio_AddPhaseTooltip" xml:space="preserve"><value>Thêm Phase mới</value></data>
+  <data name="Studio_AddPhaseDialogTitle" xml:space="preserve"><value>Thêm Phase mới</value></data>
+  <data name="Studio_AddPhaseKeyHeader" xml:space="preserve"><value>Mã Phase (ví dụ: phase_5 hoặc phase_deploy)</value></data>
+  <data name="Studio_AddPhaseAddedToast" xml:space="preserve"><value>Đã thêm Phase '{0}'.</value></data>
+  <data name="Studio_AddPhaseExistsError" xml:space="preserve"><value>Phase '{0}' đã tồn tại trong Pack hiện tại.</value></data>
 </root>

@@ -39,7 +39,8 @@ public sealed class ImportOrCreatePromptDialog
     public async Task<CustomPromptBlockDraft?> ShowAsync(
         XamlRoot xamlRoot,
         string defaultPhaseKey = "phase_0",
-        string defaultPlatformKey = "DESKTOP_NATIVE")
+        string defaultPlatformKey = "DESKTOP_NATIVE",
+        IReadOnlyList<string>? availablePhases = null)
     {
         var monoFont = Microsoft.UI.Xaml.Application.Current.Resources.TryGetValue("AppMonoFont", out var fObj) && fObj is FontFamily ff
             ? ff
@@ -69,12 +70,18 @@ public sealed class ImportOrCreatePromptDialog
             Header = _loc.GetString("PromptDialog_PhaseHeader"),
             HorizontalAlignment = HorizontalAlignment.Stretch
         };
-        var phases = new[] { "phase_0", "phase_1", "phase_2", "phase_3", "phase_4" };
+        var phases = availablePhases is { Count: > 0 }
+            ? availablePhases.Distinct(StringComparer.OrdinalIgnoreCase).ToList()
+            : ["phase_0", "phase_1", "phase_2", "phase_3", "phase_4"];
         var phaseIdx = 0;
-        for (var i = 0; i < phases.Length; i++)
+        for (var i = 0; i < phases.Count; i++)
         {
-            phaseCombo.Items.Add(new ComboBoxItem { Content = $"Phase {i}", Tag = phases[i] });
-            if (phases[i].Equals(defaultPhaseKey, StringComparison.OrdinalIgnoreCase))
+            var pk = phases[i];
+            var label = pk.StartsWith("phase_", StringComparison.OrdinalIgnoreCase)
+                ? $"Phase {pk[6..].Replace('_', ' ')}"
+                : pk.Replace('_', ' ');
+            phaseCombo.Items.Add(new ComboBoxItem { Content = label, Tag = pk });
+            if (pk.Equals(defaultPhaseKey, StringComparison.OrdinalIgnoreCase))
             {
                 phaseIdx = i;
             }
@@ -118,7 +125,7 @@ public sealed class ImportOrCreatePromptDialog
         };
         ScrollViewer.SetVerticalScrollBarVisibility(contentBox, ScrollBarVisibility.Auto);
 
-        var root = new StackPanel { Spacing = 10, MinWidth = 540, MaxWidth = 640 };
+        var root = new StackPanel { Spacing = 10, MinWidth = 420, MaxWidth = 640 };
         root.Children.Add(importFileBtn);
         root.Children.Add(titleBox);
         root.Children.Add(slugBox);

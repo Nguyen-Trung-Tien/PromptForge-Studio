@@ -49,10 +49,14 @@
                     </StackPanel>
                     <TextBlock x:Name="ActivePackMetaText" FontFamily="{StaticResource AppMonoFont}" FontSize="12" Foreground="{ThemeResource AppTextMutedBrush}" TextWrapping="Wrap" />
                     <TextBox x:Name="SyncSourceBox" />
-                    <StackPanel Orientation="Horizontal" Spacing="8">
-                        <controls:AppButton x:Name="CheckUpdatesButton" Style="{StaticResource AccentButtonStyle}" Click="OnCheckUpdatesClicked" />
-                        <Button x:Name="ImportZipButton" Click="OnImportLocalZipClicked" />
-                    </StackPanel>
+                    <Grid ColumnSpacing="6">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <controls:AppButton x:Name="CheckUpdatesButton" Grid.Column="0" HorizontalAlignment="Stretch" Style="{StaticResource AccentButtonStyle}" Click="OnCheckUpdatesClicked" />
+                        <Button x:Name="ImportZipButton" Grid.Column="1" HorizontalAlignment="Stretch" Click="OnImportLocalZipClicked" />
+                    </Grid>
                     <TextBlock x:Name="LastSyncSummaryLabel" FontFamily="{StaticResource AppMonoFont}" FontSize="12" Foreground="{ThemeResource AppSuccessBrush}" TextWrapping="Wrap" />
                 </StackPanel>
             </Border>
@@ -106,8 +110,8 @@
         <!-- TAB 3: AI Knowledge Ingestion & 3-Way Staging Diff Reviewer (30% / 70%) -->
         <Grid x:Name="TabStagingPanel" Grid.Row="2" ColumnSpacing="14" Visibility="Collapsed">
             <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="30*" MinWidth="290" />
-                <ColumnDefinition Width="70*" />
+                <ColumnDefinition Width="34*" MinWidth="250" />
+                <ColumnDefinition Width="66*" MinWidth="360" />
             </Grid.ColumnDefinitions>
 
             <!-- Left 30%: Drop Zone + Staging Queue -->
@@ -163,11 +167,16 @@
                         <RowDefinition Height="*" />
                     </Grid.RowDefinitions>
 
-                    <StackPanel Grid.Row="0" Orientation="Horizontal" Spacing="8">
-                        <Button x:Name="ApproveMergeButton" Style="{StaticResource AccentButtonStyle}" Click="OnApproveMergeClicked" />
-                        <Button x:Name="OpenThreeWayButton" Click="OnOpenThreeWayClicked" />
-                        <Button x:Name="RejectButton" Click="OnRejectClicked" />
-                    </StackPanel>
+                    <Grid Grid.Row="0" ColumnSpacing="6">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <Button x:Name="ApproveMergeButton" Grid.Column="0" HorizontalAlignment="Stretch" Style="{StaticResource AccentButtonStyle}" Click="OnApproveMergeClicked" />
+                        <Button x:Name="OpenThreeWayButton" Grid.Column="1" HorizontalAlignment="Stretch" Click="OnOpenThreeWayClicked" />
+                        <Button x:Name="RejectButton" Grid.Column="2" Click="OnRejectClicked" />
+                    </Grid>
 
                     <Grid Grid.Row="1">
                         <StackPanel x:Name="StagingSelectHintPanel" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="8" Visibility="Collapsed">

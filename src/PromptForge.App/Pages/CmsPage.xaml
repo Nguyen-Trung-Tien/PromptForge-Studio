@@ -33,8 +33,8 @@
         <!-- TAB 1: Atomic Blocks (FTS5 + Base/Override Editor) -->
         <Grid x:Name="TabBlocksPanel" Grid.Row="2" ColumnSpacing="14">
             <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="35*" MinWidth="300" />
-                <ColumnDefinition Width="65*" />
+                <ColumnDefinition Width="36*" MinWidth="260" />
+                <ColumnDefinition Width="64*" MinWidth="360" />
             </Grid.ColumnDefinitions>
 
             <!-- Left 35%: FTS5 Search + Virtualized Block List -->
@@ -75,22 +75,26 @@
                         <RowDefinition Height="Auto" />
                     </Grid.RowDefinitions>
 
-                    <Grid Grid.Row="0" ColumnSpacing="8">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="Auto" />
-                        </Grid.ColumnDefinitions>
-                        <StackPanel Grid.Column="0" Spacing="2">
-                            <TextBlock x:Name="BlockMetaTitleText" FontSize="15" FontWeight="SemiBold" Foreground="{ThemeResource AppTextPrimaryBrush}" />
-                            <TextBlock x:Name="BlockMetaHashText" FontFamily="{StaticResource AppMonoFont}" FontSize="11.5" Foreground="{ThemeResource AppTextMutedBrush}" />
+                    <StackPanel Grid.Row="0" Spacing="8">
+                        <StackPanel Spacing="2">
+                            <TextBlock x:Name="BlockMetaTitleText" FontSize="15" FontWeight="SemiBold" Foreground="{ThemeResource AppTextPrimaryBrush}" TextWrapping="Wrap" />
+                            <TextBlock x:Name="BlockMetaHashText" FontFamily="{StaticResource AppMonoFont}" FontSize="11.5" Foreground="{ThemeResource AppTextMutedBrush}" TextTrimming="CharacterEllipsis" />
                         </StackPanel>
-                        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6">
-                            <Button x:Name="NewBlockButton" Click="OnNewBlockClicked" />
-                            <Button x:Name="SaveOverrideButton" Style="{StaticResource AccentButtonStyle}" Click="OnSaveOverrideClicked" />
-                            <Button x:Name="ResetBaseButton" Click="OnResetToBaseClicked" />
-                            <Button x:Name="DeleteBlockButton" Click="OnDeleteBlockClicked" />
-                        </StackPanel>
-                    </Grid>
+                        <Grid ColumnSpacing="6" RowSpacing="6">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                            </Grid.RowDefinitions>
+                            <Button x:Name="NewBlockButton" Grid.Row="0" Grid.Column="0" HorizontalAlignment="Stretch" Click="OnNewBlockClicked" />
+                            <Button x:Name="SaveOverrideButton" Grid.Row="0" Grid.Column="1" HorizontalAlignment="Stretch" Style="{StaticResource AccentButtonStyle}" Click="OnSaveOverrideClicked" />
+                            <Button x:Name="ResetBaseButton" Grid.Row="1" Grid.Column="0" HorizontalAlignment="Stretch" Click="OnResetToBaseClicked" />
+                            <Button x:Name="DeleteBlockButton" Grid.Row="1" Grid.Column="1" HorizontalAlignment="Stretch" Click="OnDeleteBlockClicked" />
+                        </Grid>
+                    </StackPanel>
 
                     <InfoBar x:Name="TemplateValidationBar" Grid.Row="1" Severity="Error" IsOpen="False" IsClosable="False" />
 
@@ -150,22 +154,28 @@
                         <ComboBox x:Name="RuleTargetBlockCombo" IsEditable="True" HorizontalAlignment="Stretch" />
                         <ComboBox x:Name="RuleDependsOnCombo" IsEditable="True" HorizontalAlignment="Stretch" />
                         <TextBox x:Name="RuleErrorCodeBox" />
-                        <Grid ColumnSpacing="6">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="74" />
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="Auto" />
-                                <ColumnDefinition Width="Auto" />
-                                <ColumnDefinition Width="Auto" />
-                            </Grid.ColumnDefinitions>
-                            <ComboBox x:Name="VisualFieldCombo" Grid.Column="0" HorizontalAlignment="Stretch" />
-                            <ComboBox x:Name="VisualOpCombo" Grid.Column="1" HorizontalAlignment="Stretch" />
-                            <TextBox x:Name="VisualValueBox" Grid.Column="2" />
-                            <Button x:Name="VisualApplyBtn" Grid.Column="3" Click="OnApplyVisualConditionClicked" />
-                            <Button x:Name="VisualAddAndBtn" Grid.Column="4" Click="OnAddAndVisualConditionClicked" />
-                            <Button x:Name="VisualAddOrBtn" Grid.Column="5" Click="OnAddOrVisualConditionClicked" />
-                        </Grid>
+                        <StackPanel Spacing="6">
+                            <Grid ColumnSpacing="6">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="80" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <ComboBox x:Name="VisualFieldCombo" Grid.Column="0" HorizontalAlignment="Stretch" />
+                                <ComboBox x:Name="VisualOpCombo" Grid.Column="1" HorizontalAlignment="Stretch" />
+                                <TextBox x:Name="VisualValueBox" Grid.Column="2" />
+                            </Grid>
+                            <Grid ColumnSpacing="6">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <Button x:Name="VisualApplyBtn" Grid.Column="0" HorizontalAlignment="Stretch" Click="OnApplyVisualConditionClicked" />
+                                <Button x:Name="VisualAddAndBtn" Grid.Column="1" HorizontalAlignment="Stretch" Click="OnAddAndVisualConditionClicked" />
+                                <Button x:Name="VisualAddOrBtn" Grid.Column="2" HorizontalAlignment="Stretch" Click="OnAddOrVisualConditionClicked" />
+                            </Grid>
+                        </StackPanel>
                         <TextBox
                             x:Name="RuleExprBox"
                             AcceptsReturn="True"
@@ -193,12 +203,20 @@
                         <RowDefinition Height="*" />
                     </Grid.RowDefinitions>
 
-                    <StackPanel Grid.Row="0" Orientation="Horizontal" Spacing="8">
-                        <ComboBox x:Name="SimPlatformCombo" MinWidth="135" />
-                        <ComboBox x:Name="SimStackCombo" MinWidth="165" />
-                        <ComboBox x:Name="SimInfraCombo" MinWidth="135" />
-                        <Button x:Name="RunSimButton" Style="{StaticResource AccentButtonStyle}" Click="OnRunSimulationClicked" />
-                    </StackPanel>
+                    <Grid Grid.Row="0" ColumnSpacing="6" RowSpacing="6">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+                        <ComboBox x:Name="SimPlatformCombo" Grid.Row="0" Grid.Column="0" HorizontalAlignment="Stretch" />
+                        <ComboBox x:Name="SimInfraCombo" Grid.Row="0" Grid.Column="1" HorizontalAlignment="Stretch" />
+                        <ComboBox x:Name="SimStackCombo" Grid.Row="1" Grid.Column="0" HorizontalAlignment="Stretch" />
+                        <Button x:Name="RunSimButton" Grid.Row="1" Grid.Column="1" HorizontalAlignment="Stretch" Style="{StaticResource AccentButtonStyle}" Click="OnRunSimulationClicked" />
+                    </Grid>
 
                     <TextBlock
                         x:Name="SimSummaryText"
