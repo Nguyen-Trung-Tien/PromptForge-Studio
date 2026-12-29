@@ -64,6 +64,12 @@ public readonly record struct Result<T, TError>
 | **Internal** | `INTERNAL_ERROR` | Lỗi hệ thống nội bộ không thể phục hồi ở tầng lõi. | `Error_INTERNAL_ERROR` |
 | **Internal** | `INTERNAL_UNEXPECTED` | Lỗi không mong đợi đã được bắt tại boundary và ghi log kèm `correlationId`. | `Error_INTERNAL_UNEXPECTED` |
 | **Internal** | `INTERNAL_CANCELLED` | Tác vụ đã bị hủy chủ động qua `CancellationToken`. | `Error_INTERNAL_CANCELLED` |
+| **Update** | `UPDATE_MANIFEST_INVALID` | Tệp mô tả cập nhật (`latest.json`) sai định dạng hoặc không hợp lệ. | `Error_UPDATE_MANIFEST_INVALID` |
+| **Update** | `UPDATE_DOWNLOAD_FAILED` | Tải bộ cài cập nhật thất bại sau nhiều lần thử. | `Error_UPDATE_DOWNLOAD_FAILED` |
+| **Update** | `UPDATE_HASH_MISMATCH` | Mã SHA-256 tệp cài đặt không khớp manifest (tự động xóa tệp lỗi). | `Error_UPDATE_HASH_MISMATCH` |
+| **Update** | `UPDATE_SIZE_MISMATCH` | Kích thước tệp cài đặt không khớp manifest. | `Error_UPDATE_SIZE_MISMATCH` |
+| **Update** | `UPDATE_DISK_SPACE_LOW` | Dung lượng ổ đĩa không đủ tối thiểu 3x kích thước bộ cài. | `Error_UPDATE_DISK_SPACE_LOW` |
+| **Update** | `UPDATE_INSTALLER_LAUNCH_FAILED` | Không thể khởi chạy trình cài đặt cập nhật Inno Setup. | `Error_UPDATE_INSTALLER_LAUNCH_FAILED` |
 
 ---
 

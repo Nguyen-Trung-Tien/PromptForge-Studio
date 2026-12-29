@@ -1,6 +1,8 @@
+using PromptForge.Application.Ports;
+
 namespace PromptForge.Infrastructure.Storage;
 
-public sealed class AppPaths
+public sealed class AppPaths : IAppPaths
 {
     public string BaseDirectory { get; }
     public string DataDirectory { get; }

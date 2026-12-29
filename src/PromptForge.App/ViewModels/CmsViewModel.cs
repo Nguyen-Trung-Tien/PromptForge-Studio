@@ -248,9 +248,24 @@ public sealed partial class CmsViewModel : ObservableObject, INavigationGuard, I
         await RunBlockSearchAsync(_pageCts?.Token ?? CancellationToken.None);
     }
 
+    public string ActivePackId => _activePackId;
+
     public async Task SaveRuleAsync(LogicRule rule)
     {
         FatalError = null;
+        if (string.IsNullOrWhiteSpace(rule.TargetBlockId))
+        {
+            FatalError = AppError.Create(ErrorCodes.ValidationRequiredField, technicalDetail: "TargetBlockId is required.");
+            return;
+        }
+
+        var astCheck = PromptForge.Domain.Rules.JsonAstEvaluator.Evaluate(rule.IfExprJson, new ProjectConfig());
+        if (astCheck.IsFailure)
+        {
+            FatalError = astCheck.Error;
+            return;
+        }
+
         var candidateRules = Rules.Where(r => r.Id != rule.Id).Append(rule).ToList();
         var dagCheck = _graphValidator.ValidateAndTopoSort(candidateRules);
         if (!dagCheck.IsSuccess)
@@ -272,6 +287,14 @@ public sealed partial class CmsViewModel : ObservableObject, INavigationGuard, I
 
     public async Task DeleteRuleAsync(LogicRule rule)
     {
+        var confirmed = await _dialogs.ShowConfirmAsync(
+            _loc.GetString("Cms_DeleteRuleConfirmTitle"),
+            string.Format(_loc.GetString("Cms_DeleteRuleConfirmMsg"), rule.Id),
+            _loc.GetString("Action_Delete"),
+            isDanger: true);
+
+        if (!confirmed) return;
+
         var res = await _repo.DeleteLogicRuleAsync(rule.Id);
         if (!res.IsSuccess)
         {
@@ -279,7 +302,74 @@ public sealed partial class CmsViewModel : ObservableObject, INavigationGuard, I
             return;
         }
 
+        SelectedRule = null;
         await LoadRulesAsync(_pageCts?.Token ?? CancellationToken.None);
+    }
+
+    public async Task CreateCustomBlockAsync(string title, string slug, string phaseKey, string platformKey, string contentMd)
+    {
+        FatalError = null;
+        var validation = _templateValidator.Validate(contentMd, slug);
+        if (validation.IsFailure)
+        {
+            FatalError = validation.Error;
+            return;
+        }
+
+        var normalized = contentMd.Replace("\r\n", "\n", StringComparison.Ordinal);
+        var hash = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(normalized))).ToLowerInvariant();
+        var block = new PromptBlock(
+            Id: $"blk_custom_{Guid.NewGuid():N}"[..18],
+            PackId: _activePackId,
+            Slug: slug.Trim(),
+            PhaseKey: phaseKey,
+            PlatformKey: platformKey,
+            Category: "custom",
+            Title: title.Trim(),
+            ContentMd: normalized,
+            ContentHash: hash,
+            Version: 1,
+            IsActive: true,
+            UpdatedAt: DateTimeOffset.UtcNow.ToString("O"));
+
+        var res = await _repo.UpsertPromptBlockAsync(block);
+        if (!res.IsSuccess)
+        {
+            FatalError = res.Error;
+            return;
+        }
+
+        _toast.Show(_loc.GetString("Cms_TabBlocks"), block.Title, ToastSeverity.Success);
+        await RunBlockSearchAsync(_pageCts?.Token ?? CancellationToken.None);
+        var createdHit = BlockHits.FirstOrDefault(h => h.Block.Id == block.Id);
+        if (createdHit is not null)
+        {
+            SelectBlock(createdHit);
+        }
+    }
+
+    public async Task DeleteSelectedBlockAsync()
+    {
+        if (SelectedHit is null) return;
+        var target = SelectedHit.Block;
+        var confirmed = await _dialogs.ShowConfirmAsync(
+            _loc.GetString("Cms_DeleteBlockBtn"),
+            $"{target.Title} ({target.Slug})",
+            _loc.GetString("Action_Delete"),
+            isDanger: true);
+
+        if (!confirmed) return;
+
+        var res = await _repo.DeletePromptBlockAsync(target.Id);
+        if (!res.IsSuccess)
+        {
+            FatalError = res.Error;
+            return;
+        }
+
+        HasUnsavedChanges = false;
+        SelectedHit = null;
+        await RunBlockSearchAsync(_pageCts?.Token ?? CancellationToken.None);
     }
 
     public async Task RunDryRunSimulationAsync(string platform, string infraMode, string stack)

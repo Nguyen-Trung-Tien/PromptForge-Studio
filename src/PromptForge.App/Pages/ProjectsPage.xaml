@@ -42,14 +42,28 @@
                 <Button x:Name="EmptyNewBtn" Style="{StaticResource AccentButtonStyle}" Click="OnNewProjectClicked" />
                 <Button x:Name="EmptyScanBtn" Click="OnScanRepoClicked" />
             </StackPanel>
+            <Border
+                x:Name="EmptyScanReviewCard"
+                Visibility="Collapsed"
+                Background="{ThemeResource AppSurface1Brush}"
+                BorderBrush="{ThemeResource AppInfoBrush}"
+                BorderThickness="1"
+                CornerRadius="8"
+                Padding="14"
+                Margin="0,8,0,0">
+                <StackPanel Spacing="8">
+                    <TextBlock x:Name="EmptyScanSummaryText" FontSize="12" TextWrapping="Wrap" />
+                    <Button x:Name="EmptyApplyScanBtn" Style="{StaticResource AccentButtonStyle}" Click="OnApplyScanClicked" HorizontalAlignment="Center" />
+                </StackPanel>
+            </Border>
         </StackPanel>
 
         <!-- State 4 & 5: Split-Pane Projects & Dynamic Phase Tracker -->
         <Grid x:Name="PopulatedGrid">
             <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="38*" MinWidth="320" />
+                <ColumnDefinition Width="38*" MinWidth="280" />
                 <ColumnDefinition Width="1" />
-                <ColumnDefinition Width="62*" MinWidth="460" />
+                <ColumnDefinition Width="62*" MinWidth="420" />
             </Grid.ColumnDefinitions>
 
             <!-- LEFT: Virtualized Projects List + Search & Filters -->
@@ -69,16 +83,17 @@
                     </StackPanel>
                 </StackPanel>
 
-                <Grid Grid.Row="1" ColumnSpacing="6" Margin="0,0,0,10">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="Auto" />
-                        <ColumnDefinition Width="Auto" />
-                    </Grid.ColumnDefinitions>
-                    <TextBox x:Name="SearchBox" Grid.Column="0" TextChanged="OnSearchChanged" />
-                    <ComboBox x:Name="PlatformFilterCombo" Grid.Column="1" MinWidth="115" SelectionChanged="OnPlatformFilterChanged" />
-                    <ComboBox x:Name="SortCombo" Grid.Column="2" MinWidth="115" SelectionChanged="OnSortChanged" />
-                </Grid>
+                <StackPanel Grid.Row="1" Spacing="6" Margin="0,0,0,10">
+                    <TextBox x:Name="SearchBox" HorizontalAlignment="Stretch" TextChanged="OnSearchChanged" />
+                    <Grid ColumnSpacing="6">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <ComboBox x:Name="PlatformFilterCombo" Grid.Column="0" HorizontalAlignment="Stretch" SelectionChanged="OnPlatformFilterChanged" />
+                        <ComboBox x:Name="SortCombo" Grid.Column="1" HorizontalAlignment="Stretch" SelectionChanged="OnSortChanged" />
+                    </Grid>
+                </StackPanel>
 
                 <StackPanel Grid.Row="2" Spacing="8" Margin="0,0,0,8">
                     <controls:ProgressBanner x:Name="ScanProgressBanner" />
@@ -129,9 +144,11 @@
                                 <TextBlock x:Name="SelectedProjectNameText" FontSize="17" FontWeight="SemiBold" Foreground="{ThemeResource AppTextPrimaryBrush}" />
                                 <TextBlock x:Name="SelectedProjectMetaText" FontFamily="{StaticResource AppMonoFont}" FontSize="12" Foreground="{ThemeResource AppTextMutedBrush}" TextWrapping="Wrap" />
                             </StackPanel>
-                            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
                                 <Button x:Name="OpenStudioButton" Style="{StaticResource AccentButtonStyle}" Click="OnOpenSelectedInStudioClicked" />
                                 <Button x:Name="ExportProjectButton" Click="OnExportSelectedClicked" />
+                                <Button x:Name="RenameProjectButton" Click="OnRenameProjectClicked" />
+                                <Button x:Name="DeleteProjectButton" Click="OnDeleteProjectClicked" />
                             </StackPanel>
                         </Grid>
                     </Border>
@@ -176,6 +193,7 @@
                             </Grid>
                             <ProgressBar x:Name="DodProgressBar" Minimum="0" Maximum="100" Height="6" />
                             <CheckBox x:Name="LockNextPhaseCheck" IsChecked="True" />
+                            <TextBlock x:Name="DodEmptyText" FontSize="12" Foreground="{ThemeResource AppTextMutedBrush}" TextWrapping="Wrap" Visibility="Collapsed" />
                             <StackPanel x:Name="DodChecklistHost" Spacing="6" />
                         </StackPanel>
                     </Border>
@@ -188,7 +206,15 @@
                         CornerRadius="8"
                         Padding="16">
                         <StackPanel Spacing="10">
-                            <TextBlock x:Name="SnapshotsHeaderText" FontSize="14" FontWeight="SemiBold" Foreground="{ThemeResource AppTextPrimaryBrush}" />
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock x:Name="SnapshotsHeaderText" Grid.Column="0" FontSize="14" FontWeight="SemiBold" Foreground="{ThemeResource AppTextPrimaryBrush}" VerticalAlignment="Center" />
+                                <Button x:Name="CompareSnapshotsButton" Grid.Column="1" Click="OnCompareSnapshotsClicked" />
+                            </Grid>
+                            <TextBlock x:Name="SnapshotsEmptyText" FontSize="12" Foreground="{ThemeResource AppTextMutedBrush}" TextWrapping="Wrap" Visibility="Collapsed" />
                             <StackPanel x:Name="SnapshotsListHost" Spacing="6" />
                             <controls:PaginationBar x:Name="SnapshotsPaginationBar" PageChanged="OnSnapshotsPageChanged" />
                         </StackPanel>

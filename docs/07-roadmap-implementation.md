@@ -14,7 +14,7 @@ flowchart LR
     P3 --> P4A["Phase 4 — Batch A: Shell, Theme Tokens & Prompt Studio"]
     P4A --> P4B["Phase 4 — Batch B: Knowledge Hub & Block/Rule CMS"]
     P4B --> P4C["Phase 4 — Batch C: Projects Tracker, Export Bridge & Settings"]
-    P4C --> P4D["Phase 4 — Batch D: QA, Memory/DPI Audit & Velopack Release"]
+    P4C --> P4D["Phase 4 — Batch D: QA, Memory/DPI Audit & Inno Setup Release"]
 ```
 
 ---
@@ -58,7 +58,7 @@ flowchart LR
 
 ---
 
-## Phase 4: WinUI 3 Desktop UI, QA & Velopack Release (4 Batches)
+## Phase 4: WinUI 3 Desktop UI, QA & Modern Inno Setup Release (4 Batches)
 
 ### Batch 4A — App Shell, Design Tokens, i18n & Prompt Studio
 - Xây dựng `Themes/SemanticTokens.xaml` (Dark/Light/High-Contrast/Inactive), Custom TitleBar (`Ctrl+K`, Sync/Radar pill, Mica Alt), Single-Instance Mutex, Safe Multi-Monitor Window Restore, `.resw` (`vi-VN` & `en-US` + `i18n:check`).
@@ -76,7 +76,7 @@ flowchart LR
 - Triển khai **Màn hình 5 (Settings & Diagnostics)** với OS Secret Vault UI, Local Ollama config, Backup Retention Status, Log Viewer, Copy `correlationId` và Export Diagnostic Bundle (`.zip`).
 - **DoD Batch 4C:** Ghi file ra repo local chỉ xảy ra sau khi duyệt `ExportDiffConfirmDialog`; toàn bộ phím tắt (`Ctrl+K`, `Ctrl+S`, `Ctrl+Shift+C`, `Ctrl+E`, `Ctrl+R`/`F5`, `Ctrl+,`, `Esc`) hoạt động chuẩn xác.
 
-### Batch 4D — Hardening, Multi-DPI/Memory QA & Velopack Release Packaging
+### Batch 4D — Hardening, Multi-DPI/Memory QA & Modern Inno Setup Release Packaging
 - Kiểm thử toàn diện theo skill `desktop-qa-memory-audit`: đo Cold Start (`< 1.5s`), RAM (`< 250MB` sau 50 chu kỳ điều hướng), 0 double-scroll & 0 tràn ngang tại `1024x680` trên DPI `100% / 125% / 150% / 200%`, WCAG 2.1 AA contrast & keyboard-only navigation.
-- Đóng gói Self-Contained `.NET 10` WinUI 3 Unpackaged với **Velopack** (tạo installer + delta release package cho GitHub Releases).
-- **DoD Batch 4D:** Toàn bộ cổng `verify` xanh 100%, đạt toàn bộ KPI trong `docs/00-project-brief.md`, sẵn sàng phát hành `v1.0.0`.
+- Đóng gói Self-Contained `.NET 10` WinUI 3 Unpackaged với **Modern Inno Setup (`PrivilegesRequired=lowest`)** + `IAppUpdateService` (SHA-256 verified silent auto-update).
+- **DoD Batch 4D:** Toàn bộ cổng `verify` xanh 100%, đạt toàn bộ KPI trong `docs/00-project-brief.md`, sẵn sàng phát hành.

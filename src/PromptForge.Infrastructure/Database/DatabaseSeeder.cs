@@ -480,7 +480,7 @@ public sealed class DatabaseSeeder : IDatabaseSeeder
               "platform": "DESKTOP_NATIVE",
               "stack": "DOTNET_10_WINUI3",
               "infraMode": "LOCAL_EMBEDDED",
-              "storageEngine": "SQLite WAL + FTS5"
+              "storage_engine": "SQLite WAL + FTS5"
             }
             """;
 

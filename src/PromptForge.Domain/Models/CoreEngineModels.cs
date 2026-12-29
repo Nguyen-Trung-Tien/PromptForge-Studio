@@ -4,6 +4,66 @@ using PromptForge.Domain.Entities;
 
 namespace PromptForge.Domain.Models;
 
+public static class StackPresetDefaults
+{
+    public static string GetDefaultStackForPlatform(string platform) =>
+        platform.Equals("WEB_FULLSTACK", StringComparison.OrdinalIgnoreCase)
+            ? "NEXTJS_NESTJS_DRIZZLE"
+            : "DOTNET_10_WINUI3";
+
+    public static string GetDefaultInfraModeForPlatform(string platform) =>
+        platform.Equals("WEB_FULLSTACK", StringComparison.OrdinalIgnoreCase)
+            ? "DOCKER_COMPOSE"
+            : "LOCAL_EMBEDDED";
+
+    public static IReadOnlyDictionary<string, string> GetDefaults(string stack)
+    {
+        if (stack.Equals("NEXTJS_NESTJS_DRIZZLE", StringComparison.OrdinalIgnoreCase))
+        {
+            return new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+            {
+                ["frontend_stack"] = "Next.js 15 App Router + TypeScript",
+                ["backend_stack"] = "NestJS 11 + OpenAPI",
+                ["database_engine"] = "PostgreSQL 17",
+                ["database_port"] = "5433",
+                ["orm_framework"] = "Drizzle ORM",
+                ["auth_strategy"] = "JWT + Refresh Token + RBAC",
+                ["postgres_version"] = "17-alpine",
+                ["core_entities"] = "Users, Workspaces, Projects, AuditLogs",
+                ["error_prefix"] = "APP_",
+                ["api_base_url"] = "http://localhost:3001/api/v1",
+                ["deploy_target"] = "Docker Compose / Cloud Run"
+            };
+        }
+
+        if (stack.Equals("TAURI_RUST_REACT", StringComparison.OrdinalIgnoreCase))
+        {
+            return new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+            {
+                ["dotnet_version"] = "Rust 1.85 + Tauri 2",
+                ["ui_framework"] = "React 19 + TypeScript + Tauri 2",
+                ["storage_engine"] = "SQLite WAL + FTS5",
+                ["local_data_root"] = "%LOCALAPPDATA%\\PromptForgeApp",
+                ["backup_retention_count"] = "5",
+                ["error_dictionary_name"] = "ErrorCodes",
+                ["packaging_tool"] = "Tauri Bundler (NSIS / MSI)"
+            };
+        }
+
+        // Default: DOTNET_10_WINUI3
+        return new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["dotnet_version"] = ".NET 10 LTS",
+            ["ui_framework"] = "WinUI 3 (Windows App SDK)",
+            ["storage_engine"] = "SQLite WAL + FTS5",
+            ["local_data_root"] = "%LOCALAPPDATA%\\PromptForgeStudio",
+            ["backup_retention_count"] = "5",
+            ["error_dictionary_name"] = "ErrorCodes",
+            ["packaging_tool"] = "Modern Inno Setup (Unpackaged Self-Contained)"
+        };
+    }
+}
+
 public sealed record ProjectConfig
 {
     public int SchemaVersion { get; init; } = 1;
@@ -20,18 +80,33 @@ public sealed record ProjectConfig
 
     public IReadOnlyDictionary<string, string> ToLookupDictionary()
     {
-        var map = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+        var map = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+
+        // 1. Apply stack preset defaults first (lowest precedence)
+        foreach (var kv in StackPresetDefaults.GetDefaults(Stack))
         {
-            ["project_name"] = ProjectName,
-            ["projectName"] = ProjectName,
-            ["platform"] = Platform,
-            ["platform_key"] = Platform,
-            ["stack"] = Stack,
-            ["infra_mode"] = InfraMode,
-            ["infraMode"] = InfraMode,
-            ["desktop_topology"] = DesktopTopology,
-            ["desktopTopology"] = DesktopTopology
-        };
+            map[kv.Key] = kv.Value;
+        }
+
+        // 2. Apply user/project variables (override defaults)
+        foreach (var kv in Variables)
+        {
+            if (!string.IsNullOrWhiteSpace(kv.Value))
+            {
+                map[kv.Key] = kv.Value;
+            }
+        }
+
+        // 3. Canonical top-level properties always win (prevents stale snake_case/camelCase shadowing)
+        map["project_name"] = ProjectName;
+        map["projectName"] = ProjectName;
+        map["platform"] = Platform;
+        map["platform_key"] = Platform;
+        map["stack"] = Stack;
+        map["infra_mode"] = InfraMode;
+        map["infraMode"] = InfraMode;
+        map["desktop_topology"] = DesktopTopology;
+        map["desktopTopology"] = DesktopTopology;
 
         if (!string.IsNullOrWhiteSpace(DesktopStack))
         {
@@ -43,11 +118,6 @@ public sealed record ProjectConfig
         {
             map["web_stack"] = WebStack;
             map["webStack"] = WebStack;
-        }
-
-        foreach (var kv in Variables)
-        {
-            map[kv.Key] = kv.Value;
         }
 
         return map;

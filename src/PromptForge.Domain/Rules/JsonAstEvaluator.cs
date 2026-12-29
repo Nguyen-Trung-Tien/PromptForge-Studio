@@ -35,6 +35,15 @@ public static class JsonAstEvaluator
                 AppError.Create(ErrorCodes.ValidationSchemaFailed, technicalDetail: "AST expression node must be a JSON object."));
         }
 
+        // Empty object {} represents an unconditional (always-true) rule
+        using (var enumerator = element.EnumerateObject())
+        {
+            if (!enumerator.MoveNext())
+            {
+                return Result<bool, AppError>.Ok(true);
+            }
+        }
+
         // Form A (docs/01): { "all": [...] } / { "and": [...] } / { "any": [...] } / { "or": [...] } / { "not": {...} }
         if (TryGetPropertyIgnoreCase(element, "all", out var allArr) ||
             TryGetPropertyIgnoreCase(element, "and", out allArr))
@@ -121,9 +130,9 @@ public static class JsonAstEvaluator
 
         return op switch
         {
-            "eq" => Result<bool, AppError>.Ok(
+            "eq" or "==" => Result<bool, AppError>.Ok(
                 hasField && string.Equals(actualValue, ElementToString(valueElem), StringComparison.OrdinalIgnoreCase)),
-            "neq" => Result<bool, AppError>.Ok(
+            "neq" or "!=" => Result<bool, AppError>.Ok(
                 !hasField || !string.Equals(actualValue, ElementToString(valueElem), StringComparison.OrdinalIgnoreCase)),
             "in" => EvaluateIn(hasField ? actualValue : null, valueElem, negate: false),
             "not_in" => EvaluateIn(hasField ? actualValue : null, valueElem, negate: true),

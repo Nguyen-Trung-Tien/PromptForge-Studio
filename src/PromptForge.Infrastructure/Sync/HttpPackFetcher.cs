@@ -20,11 +20,16 @@ public sealed class HttpPackFetcher : IPackFetcherPort
 
     private readonly IHttpClientFactory _httpClientFactory;
     private readonly IFileSystemGuard _fileSystemGuard;
+    private readonly ISecretStorePort? _secretStore;
 
-    public HttpPackFetcher(IHttpClientFactory httpClientFactory, IFileSystemGuard fileSystemGuard)
+    public HttpPackFetcher(
+        IHttpClientFactory httpClientFactory,
+        IFileSystemGuard fileSystemGuard,
+        ISecretStorePort? secretStore = null)
     {
         _httpClientFactory = httpClientFactory;
         _fileSystemGuard = fileSystemGuard;
+        _secretStore = secretStore;
     }
 
     public async Task<Result<KnowledgePackPayload, AppError>> FetchPackAsync(
@@ -60,7 +65,17 @@ public sealed class HttpPackFetcher : IPackFetcherPort
             var client = _httpClientFactory.CreateClient(HttpClientName);
             client.Timeout = TimeSpan.FromSeconds(15);
 
-            using var response = await client.GetAsync(uri, ct).ConfigureAwait(false);
+            using var request = new HttpRequestMessage(HttpMethod.Get, uri);
+            if (_secretStore is not null && IsGitHubHost(uri.Host))
+            {
+                var tokRes = await _secretStore.GetSecretAsync("github_token", ct).ConfigureAwait(false);
+                if (tokRes.IsSuccess && !string.IsNullOrWhiteSpace(tokRes.Value))
+                {
+                    request.Headers.TryAddWithoutValidation("Authorization", $"Bearer {tokRes.Value}");
+                }
+            }
+
+            using var response = await client.SendAsync(request, ct).ConfigureAwait(false);
             if (!response.IsSuccessStatusCode)
             {
                 return Result<KnowledgePackPayload, AppError>.Fail(
@@ -90,6 +105,11 @@ public sealed class HttpPackFetcher : IPackFetcherPort
                 AppError.Create(ErrorCodes.SyncNetworkError, technicalDetail: ex.Message));
         }
     }
+
+    private static bool IsGitHubHost(string host) =>
+        host.Equals("github.com", StringComparison.OrdinalIgnoreCase) ||
+        host.Equals("api.github.com", StringComparison.OrdinalIgnoreCase) ||
+        host.Equals("raw.githubusercontent.com", StringComparison.OrdinalIgnoreCase);
 
     private async Task<Result<KnowledgePackPayload, AppError>> FetchFromLocalZipAsync(string zipPath, CancellationToken ct)
     {

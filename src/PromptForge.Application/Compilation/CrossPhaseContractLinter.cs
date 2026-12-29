@@ -207,7 +207,7 @@ public sealed partial class CrossPhaseContractLinter : ICrossPhaseContractLinter
             // Rule D: If Phase 0 / Config explicitly locked a set of ERROR_CODES, flag unknown error code references in later phases
             if (declaredErrorCodes.Count > 0)
             {
-                foreach (Match m in UpperSnakeIdentifierRegex().Matches(content))
+                foreach (Match m in UpperSnakeIdentifierRegex().Matches(proseContent))
                 {
                     var token = m.Value;
                     if (LooksLikeErrorCode(token) && !declaredErrorCodes.Contains(token))
@@ -231,14 +231,8 @@ public sealed partial class CrossPhaseContractLinter : ICrossPhaseContractLinter
     }
 
     private static bool LooksLikeErrorCode(string token) =>
-        token.StartsWith("ERR_", StringComparison.Ordinal) ||
-        token.StartsWith("SYNC_", StringComparison.Ordinal) ||
-        token.StartsWith("LINT_", StringComparison.Ordinal) ||
-        token.StartsWith("RULE_", StringComparison.Ordinal) ||
-        token.StartsWith("VAULT_", StringComparison.Ordinal) ||
-        token.StartsWith("AI_", StringComparison.Ordinal) ||
-        token.StartsWith("IO_", StringComparison.Ordinal) ||
-        token.StartsWith("DB_", StringComparison.Ordinal);
+        ErrorCodes.All.Contains(token, StringComparer.Ordinal) ||
+        (token.StartsWith("ERR_", StringComparison.Ordinal) && !token.Equals("ERR_OK", StringComparison.Ordinal));
 
     private static string StripFencedCodeBlocks(string content)
     {

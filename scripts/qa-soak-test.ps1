@@ -6,6 +6,12 @@ param(
 $ErrorActionPreference = "Stop"
 $repoRoot = Split-Path -Parent $PSScriptRoot
 $publishDir = Join-Path $repoRoot "artifacts\release\$Version\win-x64"
+if (-not (Test-Path (Join-Path $publishDir "PromptForge.App.exe"))) {
+    $fallbackPublish = Join-Path $repoRoot "artifacts\publish\win-x64"
+    if (Test-Path (Join-Path $fallbackPublish "PromptForge.App.exe")) {
+        $publishDir = $fallbackPublish
+    }
+}
 $readOnlyDir = Join-Path $env:TEMP "PromptForgeStudio_ReadOnlyQA_$([Guid]::NewGuid().ToString('N').Substring(0,8))"
 $reportPath = Join-Path $env:TEMP "promptforge_qa_soak_report.json"
 

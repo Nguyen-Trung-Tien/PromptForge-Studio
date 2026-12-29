@@ -199,8 +199,10 @@ public sealed class CommandPaletteDialog
 
         dialog.Opened += (_, _) => searchBox.Focus(FocusState.Programmatic);
 
+        long searchSeq = 0;
         searchBox.TextChanged += async (_, _) =>
         {
+            var seq = Interlocked.Increment(ref searchSeq);
             var q = searchBox.Text.Trim();
             var filtered = allItems
                 .Where(i => string.IsNullOrEmpty(q) ||
@@ -211,25 +213,34 @@ public sealed class CommandPaletteDialog
 
             if (!string.IsNullOrWhiteSpace(q))
             {
+                await Task.Delay(120);
+                if (seq != Volatile.Read(ref searchSeq)) return;
+
                 var packRes = await _repo.GetActivePackAsync();
+                if (seq != Volatile.Read(ref searchSeq)) return;
                 if (packRes.IsSuccess && packRes.Value is not null)
                 {
                     var ftsRes = await _repo.SearchBlocksFtsAsync(packRes.Value.Id, q);
+                    if (seq != Volatile.Read(ref searchSeq)) return;
                     if (ftsRes.IsSuccess && ftsRes.Value is not null)
                     {
                         foreach (var hit in ftsRes.Value.Take(8))
                         {
+                            var capturedBlockId = hit.Block.Id;
                             filtered.Add(new CommandPaletteItem(
                                 blockCat,
                                 hit.Block.Title,
                                 $"{hit.Block.Slug} • {hit.Block.PhaseKey}",
-                                () => _appState.RequestNavigate("cms")));
+                                () => _appState.RequestNavigateToCmsBlock(capturedBlockId)));
                         }
                     }
                 }
             }
 
-            BindItems(filtered);
+            if (seq == Volatile.Read(ref searchSeq))
+            {
+                BindItems(filtered);
+            }
         };
 
         searchBox.KeyDown += (_, e) =>

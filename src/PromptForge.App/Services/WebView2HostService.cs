@@ -3,7 +3,7 @@ using Microsoft.Extensions.Logging;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.Web.WebView2.Core;
-using PromptForge.Infrastructure.Storage;
+using PromptForge.Application.Ports;
 
 namespace PromptForge.App.Services;
 
@@ -14,7 +14,7 @@ namespace PromptForge.App.Services;
 public sealed class WebView2HostService : IDisposable
 {
     private const string VirtualHostName = "appassets.local";
-    private readonly AppPaths _paths;
+    private readonly IAppPaths _paths;
     private readonly ILogger<WebView2HostService> _logger;
     private readonly SemaphoreSlim _initGate = new(1, 1);
 
@@ -28,7 +28,7 @@ public sealed class WebView2HostService : IDisposable
 
     public int CreatedInstanceCount { get; private set; }
 
-    public WebView2HostService(AppPaths paths, ILogger<WebView2HostService> logger)
+    public WebView2HostService(IAppPaths paths, ILogger<WebView2HostService> logger)
     {
         _paths = paths;
         _logger = logger;

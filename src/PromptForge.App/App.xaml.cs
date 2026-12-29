@@ -77,6 +77,8 @@ public partial class App : Microsoft.UI.Xaml.Application
         services.AddSingleton<CommandPaletteDialog>();
         services.AddSingleton<ExportDiffConfirmDialog>();
         services.AddSingleton<ThreeWayMergeDialog>();
+        services.AddSingleton<CreateOrRenameProjectDialog>();
+        services.AddSingleton<SnapshotDiffDialog>();
 
         // ViewModels
         services.AddSingleton<MainViewModel>();

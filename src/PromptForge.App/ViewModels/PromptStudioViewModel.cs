@@ -139,10 +139,18 @@ public sealed partial class PromptStudioViewModel : ObservableObject, INavigatio
         return true;
     }
 
+    private static readonly HashSet<string> CanonicalAliasKeys = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "project_name", "platform_key", "infra_mode", "desktop_topology", "desktopTopology",
+        "desktop_stack", "desktopStack", "web_stack", "webStack", "schemaVersion"
+    };
+
     public string GetWizardValue(string key, string fallback = "")
     {
         return _wizardValues.TryGetValue(key, out var val) && !string.IsNullOrWhiteSpace(val) ? val : fallback;
     }
+
+    public IReadOnlyDictionary<string, string> GetAllWizardValues() => _wizardValues;
 
     public void SetWizardValue(string key, string value, bool markDirty = true)
     {
@@ -151,13 +159,65 @@ public sealed partial class PromptStudioViewModel : ObservableObject, INavigatio
             return;
         }
 
+        var previousStack = GetWizardValue("stack", "DOTNET_10_WINUI3");
         _wizardValues[key] = value;
+
+        if (key.Equals("platform", StringComparison.OrdinalIgnoreCase))
+        {
+            var newStack = StackPresetDefaults.GetDefaultStackForPlatform(value);
+            var newInfra = StackPresetDefaults.GetDefaultInfraModeForPlatform(value);
+
+            // Check if current stack is still valid for the new platform via manifest options
+            var stackField = _manifest?.WizardSteps
+                .SelectMany(s => s.Fields)
+                .FirstOrDefault(f => f.Key.Equals("stack", StringComparison.OrdinalIgnoreCase));
+            var currentStack = GetWizardValue("stack", string.Empty);
+            var isCurrentStackValid = stackField?.Options?.Any(o =>
+                o.Value.Equals(currentStack, StringComparison.OrdinalIgnoreCase) &&
+                (string.IsNullOrWhiteSpace(o.PlatformScope) || o.PlatformScope.Equals(value, StringComparison.OrdinalIgnoreCase))) == true;
+
+            if (!isCurrentStackValid)
+            {
+                _wizardValues["stack"] = newStack;
+                ApplyStackPresetDefaults(previousStack, newStack);
+            }
+
+            if (value.Equals("DESKTOP_NATIVE", StringComparison.OrdinalIgnoreCase))
+            {
+                _wizardValues["infraMode"] = "LOCAL_EMBEDDED";
+            }
+            else if (GetWizardValue("infraMode", "LOCAL_EMBEDDED").Equals("LOCAL_EMBEDDED", StringComparison.OrdinalIgnoreCase))
+            {
+                _wizardValues["infraMode"] = newInfra;
+            }
+        }
+        else if (key.Equals("stack", StringComparison.OrdinalIgnoreCase))
+        {
+            ApplyStackPresetDefaults(previousStack, value);
+        }
+
         if (markDirty)
         {
             RecomputeDirtyState();
         }
 
         ScheduleDebouncedCompile();
+    }
+
+    private void ApplyStackPresetDefaults(string oldStack, string newStack)
+    {
+        var oldDefaults = StackPresetDefaults.GetDefaults(oldStack);
+        var newDefaults = StackPresetDefaults.GetDefaults(newStack);
+
+        foreach (var kv in newDefaults)
+        {
+            if (!_wizardValues.TryGetValue(kv.Key, out var current) ||
+                string.IsNullOrWhiteSpace(current) ||
+                (oldDefaults.TryGetValue(kv.Key, out var oldDef) && string.Equals(current, oldDef, StringComparison.Ordinal)))
+            {
+                _wizardValues[kv.Key] = kv.Value;
+            }
+        }
     }
 
     private void RecomputeDirtyState()
@@ -305,15 +365,24 @@ public sealed partial class PromptStudioViewModel : ObservableObject, INavigatio
 
     public ProjectConfig BuildCurrentProjectConfig()
     {
+        var platform = GetWizardValue("platform", "DESKTOP_NATIVE");
+        var stack = GetWizardValue("stack", StackPresetDefaults.GetDefaultStackForPlatform(platform));
+        var infraMode = GetWizardValue("infraMode", StackPresetDefaults.GetDefaultInfraModeForPlatform(platform));
+        var cleanVars = _wizardValues
+            .Where(kv => !CanonicalAliasKeys.Contains(kv.Key))
+            .ToDictionary(kv => kv.Key, kv => kv.Value, StringComparer.OrdinalIgnoreCase);
+
         return new ProjectConfig
         {
             SchemaVersion = 1,
             ProjectName = GetWizardValue("projectName", _currentProject?.Name ?? "PromptForge App"),
-            Platform = GetWizardValue("platform", "DESKTOP_NATIVE"),
-            Stack = GetWizardValue("stack", "DOTNET_10_WINUI3"),
-            InfraMode = GetWizardValue("infraMode", "LOCAL_EMBEDDED"),
-            DesktopTopology = GetWizardValue("infraMode", "LOCAL_EMBEDDED"),
-            Variables = new Dictionary<string, string>(_wizardValues, StringComparer.OrdinalIgnoreCase)
+            Platform = platform,
+            Stack = stack,
+            InfraMode = infraMode,
+            DesktopTopology = platform.Equals("DESKTOP_NATIVE", StringComparison.OrdinalIgnoreCase) ? infraMode : "CLIENT_SERVER",
+            DesktopStack = platform.Equals("DESKTOP_NATIVE", StringComparison.OrdinalIgnoreCase) ? stack : null,
+            WebStack = platform.Equals("WEB_FULLSTACK", StringComparison.OrdinalIgnoreCase) ? stack : null,
+            Variables = cleanVars
         };
     }
 
@@ -375,7 +444,20 @@ public sealed partial class PromptStudioViewModel : ObservableObject, INavigatio
             }
 
             var parsed = ProjectConfig.FromJson(configJson);
-            _wizardValues = new Dictionary<string, string>(parsed.ToLookupDictionary(), StringComparer.OrdinalIgnoreCase);
+            _wizardValues = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            foreach (var kv in StackPresetDefaults.GetDefaults(parsed.Stack))
+            {
+                _wizardValues[kv.Key] = kv.Value;
+            }
+
+            foreach (var kv in parsed.Variables)
+            {
+                if (!CanonicalAliasKeys.Contains(kv.Key) && !string.IsNullOrWhiteSpace(kv.Value))
+                {
+                    _wizardValues[kv.Key] = kv.Value;
+                }
+            }
+
             _wizardValues["projectName"] = string.IsNullOrWhiteSpace(parsed.ProjectName) ? _currentProject.Name : parsed.ProjectName;
             _wizardValues["platform"] = parsed.Platform;
             _wizardValues["stack"] = parsed.Stack;
@@ -500,25 +582,6 @@ public sealed partial class PromptStudioViewModel : ObservableObject, INavigatio
         }
 
         var sw = Stopwatch.StartNew();
-        var ruleRes = await _ruleEngine.EvaluateAsync(config, _activePack.Id, ct);
-        if (sequenceId != Volatile.Read(ref _compileSequenceId) || ct.IsCancellationRequested)
-        {
-            return;
-        }
-
-        if (!ruleRes.IsSuccess || ruleRes.Value is null)
-        {
-            var err = ruleRes.Error ?? AppError.Create(ErrorCodes.InternalUnexpected);
-            _dispatchToUi(() =>
-            {
-                if (sequenceId != Volatile.Read(ref _compileSequenceId)) return;
-                IsExportLocked = err.Code is ErrorCodes.RuleCycleDetected or ErrorCodes.RuleConflictAmbiguous;
-                ExportLockReason = _loc.GetErrorMessage(err);
-                FatalError = err;
-            });
-            return;
-        }
-
         var compileRes = await _compiler.CompileAsync(config, _activePack.Id, SelectedEncoding, ct);
         if (sequenceId != Volatile.Read(ref _compileSequenceId) || ct.IsCancellationRequested)
         {
@@ -528,10 +591,13 @@ public sealed partial class PromptStudioViewModel : ObservableObject, INavigatio
         sw.Stop();
         if (!compileRes.IsSuccess || compileRes.Value is null)
         {
+            var err = compileRes.Error ?? AppError.Create(ErrorCodes.InternalUnexpected);
             _dispatchToUi(() =>
             {
                 if (sequenceId != Volatile.Read(ref _compileSequenceId)) return;
-                FatalError = compileRes.Error;
+                IsExportLocked = err.Code is ErrorCodes.RuleCycleDetected or ErrorCodes.RuleConflictAmbiguous;
+                ExportLockReason = IsExportLocked ? _loc.GetErrorMessage(err) : string.Empty;
+                FatalError = err;
             });
             return;
         }
@@ -548,7 +614,6 @@ public sealed partial class PromptStudioViewModel : ObservableObject, INavigatio
             FatalError = null;
             IsExportLocked = false;
             ExportLockReason = string.Empty;
-            LatestRuleEvaluation = ruleRes.Value;
             LatestBundle = bundle;
             LatestLintReport = lintReport;
             LastCompileMs = Math.Round(sw.Elapsed.TotalMilliseconds, 1);
@@ -567,7 +632,7 @@ public sealed partial class PromptStudioViewModel : ObservableObject, INavigatio
             }
 
             RuleAlerts.Clear();
-            foreach (var warn in ruleRes.Value.Warnings)
+            foreach (var warn in bundle.Warnings)
             {
                 RuleAlerts.Add($"[WARN] {warn.RuleId}: {warn.ErrorCode ?? warn.TargetBlockId}");
             }

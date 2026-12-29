@@ -6,7 +6,6 @@ using PromptForge.Application.Ports;
 using PromptForge.Domain.Common;
 using PromptForge.Domain.Entities;
 using PromptForge.Domain.Models;
-using PromptForge.Infrastructure.Storage;
 
 namespace PromptForge.App.ViewModels;
 
@@ -20,7 +19,7 @@ public sealed partial class SettingsDiagnosticsViewModel : ObservableObject, IAc
     private readonly IDiagnosticBundleService _diagnosticBundle;
     private readonly IEnumerable<ILlmProviderPort> _llmProviders;
     private readonly IAppUpdateService _updateService;
-    private readonly AppPaths _paths;
+    private readonly IAppPaths _paths;
     private readonly ILocalizationService _loc;
     private readonly ThemeService _themeService;
     private readonly DialogService _dialogs;
@@ -38,6 +37,7 @@ public sealed partial class SettingsDiagnosticsViewModel : ObservableObject, IAc
 
     [ObservableProperty] public partial bool HasOpenAiKey { get; set; }
     [ObservableProperty] public partial bool HasGeminiKey { get; set; }
+    [ObservableProperty] public partial bool HasClaudeKey { get; set; }
     [ObservableProperty] public partial bool HasGitHubToken { get; set; }
 
     [ObservableProperty] public partial string OllamaEndpoint { get; set; } = "http://localhost:11434/v1";
@@ -71,7 +71,7 @@ public sealed partial class SettingsDiagnosticsViewModel : ObservableObject, IAc
         IDiagnosticBundleService diagnosticBundle,
         IEnumerable<ILlmProviderPort> llmProviders,
         IAppUpdateService updateService,
-        AppPaths paths,
+        IAppPaths paths,
         ILocalizationService loc,
         ThemeService themeService,
         DialogService dialogs,
@@ -252,8 +252,11 @@ public sealed partial class SettingsDiagnosticsViewModel : ObservableObject, IAc
         await RefreshSecretFlagsAsync();
     }
 
+    public string TestingProviderKey { get; private set; } = string.Empty;
+
     public async Task TestLlmConnectionAsync(string providerKey)
     {
+        TestingProviderKey = providerKey;
         IsTestingConnection = true;
         FatalError = null;
         try
@@ -269,6 +272,7 @@ public sealed partial class SettingsDiagnosticsViewModel : ObservableObject, IAc
                 {
                     "openai" => "openai_api_key",
                     "gemini" => "gemini_api_key",
+                    "claude" => "claude_api_key",
                     _ => null
                 });
 
@@ -283,6 +287,7 @@ public sealed partial class SettingsDiagnosticsViewModel : ObservableObject, IAc
         }
         finally
         {
+            TestingProviderKey = string.Empty;
             IsTestingConnection = false;
         }
     }
@@ -396,7 +401,32 @@ public sealed partial class SettingsDiagnosticsViewModel : ObservableObject, IAc
     {
         HasOpenAiKey = (await _secretStore.HasSecretAsync("openai_api_key")).Value;
         HasGeminiKey = (await _secretStore.HasSecretAsync("gemini_api_key")).Value;
+        HasClaudeKey = (await _secretStore.HasSecretAsync("claude_api_key")).Value;
         HasGitHubToken = (await _secretStore.HasSecretAsync("github_token")).Value;
+    }
+
+    public async Task RestoreBackupAsync(BackupRecord backup)
+    {
+        var confirmed = await _dialogs.ShowConfirmAsync(
+            _loc.GetString("Settings_RestoreConfirmTitle"),
+            string.Format(_loc.GetString("Settings_RestoreConfirmMsg"), backup.FileName),
+            _loc.GetString("Settings_RestoreBackup"),
+            isDanger: true);
+
+        if (!confirmed) return;
+
+        var res = await _backupManager.RestoreBackupAsync(backup.FullPath);
+        if (!res.IsSuccess)
+        {
+            FatalError = res.Error;
+            return;
+        }
+
+        await LoadBackupsAsync();
+        _toast.Show(
+            _loc.GetString("Settings_BackupsSection"),
+            _loc.GetString("Settings_RestoreSuccessToast"),
+            ToastSeverity.Success);
     }
 
     private async Task LoadBackupsAsync()

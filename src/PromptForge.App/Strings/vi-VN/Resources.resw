@@ -297,4 +297,51 @@
   <data name="Error_UPDATE_SIZE_MISMATCH" xml:space="preserve"><value>Dung lượng tệp cài đặt không khớp manifest. Tệp tải về đã bị xóa.</value></data>
   <data name="Error_UPDATE_DISK_SPACE_LOW" xml:space="preserve"><value>Ổ đĩa không đủ dung lượng trống (cần tối thiểu gấp 3 lần kích thước bộ cài) để tải bản cập nhật.</value></data>
   <data name="Error_UPDATE_INSTALLER_LAUNCH_FAILED" xml:space="preserve"><value>Không thể khởi chạy trình cài đặt cập nhật. Vui lòng thử lại.</value></data>
+  <data name="Common_All" xml:space="preserve"><value>Tất cả</value></data>
+  <data name="Hub_PackHistoryHeader" xml:space="preserve"><value>Lịch sử phiên bản Pack</value></data>
+  <data name="Hub_RadarFilteredEmpty" xml:space="preserve"><value>Không tìm thấy stack nào khớp bộ lọc hiện tại.</value></data>
+  <data name="Hub_StagingFilteredEmpty" xml:space="preserve"><value>Không tìm thấy đề xuất nào khớp bộ lọc hiện tại.</value></data>
+  <data name="Hub_StagingSelectHint" xml:space="preserve"><value>Chọn một đề xuất bên trái để xem chi tiết Diff 3 chiều.</value></data>
+  <data name="Hub_AiModelLabel" xml:space="preserve"><value>Model AI</value></data>
+  <data name="Settings_LogsFilteredEmpty" xml:space="preserve"><value>Không tìm thấy dòng nhật ký nào khớp mức lọc.</value></data>
+  <data name="Settings_LabelClaude" xml:space="preserve"><value>Anthropic Claude API Key</value></data>
+  <data name="Settings_RestoreBackup" xml:space="preserve"><value>Khôi phục</value></data>
+  <data name="Settings_RestoreConfirmTitle" xml:space="preserve"><value>Khôi phục sao lưu SQLite?</value></data>
+  <data name="Settings_RestoreConfirmMsg" xml:space="preserve"><value>Hệ thống sẽ tự động tạo 1 bản sao lưu an toàn của dữ liệu hiện tại trước khi khôi phục tệp '{0}'. Bạn có muốn tiếp tục?</value></data>
+  <data name="Settings_RestoreSuccessToast" xml:space="preserve"><value>Đã khôi phục sao lưu thành công. Đang tải lại dữ liệu...</value></data>
+  <data name="Projects_NoSnapshotsHint" xml:space="preserve"><value>Chưa có bản snapshot nào. Hãy lưu snapshot trong Prompt Studio để theo dõi tiến độ theo Phase.</value></data>
+  <data name="Projects_NoDodHint" xml:space="preserve"><value>Chọn hoặc lưu một bản snapshot để mở danh sách kiểm tra DoD.</value></data>
+  <data name="Projects_NoLocalRepo" xml:space="preserve"><value>Chưa liên kết thư mục repo</value></data>
+  <data name="Projects_Rename" xml:space="preserve"><value>Đổi tên</value></data>
+  <data name="Projects_CompareSnapshots" xml:space="preserve"><value>So sánh Diff</value></data>
+  <data name="Studio_ExcludeDesktopDocker" xml:space="preserve"><value>EXCLUDE: Ứng dụng Desktop Native bắt buộc sử dụng LOCAL_EMBEDDED</value></data>
+  <data name="Studio_MoreLintIssues" xml:space="preserve"><value>+ {0} vấn đề khác...</value></data>
+  <data name="Studio_CustomVarsHeader" xml:space="preserve"><value>Nâng cao &amp; Biến tùy chỉnh ({{var}})</value></data>
+  <data name="Studio_AddVarBtn" xml:space="preserve"><value>Thêm biến</value></data>
+  <data name="Studio_QuickFixVar" xml:space="preserve"><value>Điền nhanh</value></data>
+  <data name="Cms_NewBlockBtn" xml:space="preserve"><value>Tạo Block mới</value></data>
+  <data name="Cms_DeleteBlockBtn" xml:space="preserve"><value>Xóa Block</value></data>
+  <data name="Cms_NewRuleBtn" xml:space="preserve"><value>Rule mới</value></data>
+  <data name="Cms_DeleteRuleConfirmTitle" xml:space="preserve"><value>Xóa Logic Rule?</value></data>
+  <data name="Cms_DeleteRuleConfirmMsg" xml:space="preserve"><value>Bạn có chắc chắn muốn xóa quy tắc '{0}'? Thao tác này ảnh hưởng trực tiếp đến kết quả biên dịch.</value></data>
+  <data name="Cms_RuleIdHeader" xml:space="preserve"><value>Mã Rule (ID)</value></data>
+  <data name="Cms_RulePriorityHeader" xml:space="preserve"><value>Độ ưu tiên</value></data>
+  <data name="Cms_RuleActionHeader" xml:space="preserve"><value>Hành động</value></data>
+  <data name="Cms_RuleTargetHeader" xml:space="preserve"><value>Block đích (Target Block)</value></data>
+  <data name="Cms_RuleDependsHeader" xml:space="preserve"><value>Phụ thuộc Block (Depends On)</value></data>
+  <data name="Cms_RuleExprHeader" xml:space="preserve"><value>Điều kiện (Visual Builder / JSON AST)</value></data>
+  <data name="Cms_RuleErrorCodeHeader" xml:space="preserve"><value>Mã cảnh báo (tùy chọn cho WARN)</value></data>
+  <data name="Cms_VisualAddAnd" xml:space="preserve"><value>+ AND</value></data>
+  <data name="Cms_VisualAddOr" xml:space="preserve"><value>+ OR</value></data>
+  <data name="Theme_Dark" xml:space="preserve"><value>Tối (Mặc định)</value></data>
+  <data name="Theme_Light" xml:space="preserve"><value>Sáng</value></data>
+  <data name="Theme_System" xml:space="preserve"><value>Theo hệ thống</value></data>
+  <data name="Lang_Vietnamese" xml:space="preserve"><value>Tiếng Việt (vi-VN)</value></data>
+  <data name="Lang_English" xml:space="preserve"><value>English (en-US)</value></data>
+  <data name="Staging_Pending" xml:space="preserve"><value>Chờ duyệt</value></data>
+  <data name="Staging_Merged" xml:space="preserve"><value>Đã gộp</value></data>
+  <data name="Staging_Rejected" xml:space="preserve"><value>Đã từ chối</value></data>
+  <data name="Log_Error" xml:space="preserve"><value>Lỗi (ERROR)</value></data>
+  <data name="Log_Warning" xml:space="preserve"><value>Cảnh báo (WARNING)</value></data>
+  <data name="Log_Info" xml:space="preserve"><value>Thông tin (INFO)</value></data>
 </root>

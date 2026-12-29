@@ -1,9 +1,9 @@
 # Verify migrations are strictly sequential and non-empty
-param([string]$MigrationsDir = "database/migrations")
+param([string]$MigrationsDir = "src/PromptForge.Infrastructure/Database/Migrations")
 
 if (-not (Test-Path $MigrationsDir)) {
-    Write-Host "Migrations directory '$MigrationsDir' not created yet (Phase 0). Skipping."
-    exit 0
+    Write-Error "Migrations directory '$MigrationsDir' not found."
+    exit 1
 }
 
 $files = Get-ChildItem -Path $MigrationsDir -Filter "*.sql" | Sort-Object Name

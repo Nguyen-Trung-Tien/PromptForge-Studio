@@ -86,17 +86,27 @@ public sealed class LocalRepoScanner : ILocalRepoScanner
                 if (fileName.Equals("package.json", StringComparison.OrdinalIgnoreCase))
                 {
                     var text = await ReadTextSafeAsync(file, ct).ConfigureAwait(false);
+                    var matchedSpecific = false;
                     if (text.Contains("\"next\"", StringComparison.OrdinalIgnoreCase))
                     {
                         signals.Add(new DetectedStackSignal(relPath, "NEXTJS", "WEB_FULLSTACK", 0.95));
-                        variables["frontend_stack"] = "Next.js";
+                        variables["frontend_stack"] = "Next.js 15 App Router";
+                        matchedSpecific = true;
                     }
-                    else if (text.Contains("\"@nestjs/core\"", StringComparison.OrdinalIgnoreCase))
+
+                    if (text.Contains("\"@nestjs/core\"", StringComparison.OrdinalIgnoreCase))
                     {
                         signals.Add(new DetectedStackSignal(relPath, "NESTJS", "WEB_FULLSTACK", 0.95));
                         variables["backend_stack"] = "NestJS";
+                        matchedSpecific = true;
                     }
-                    else
+
+                    if (text.Contains("\"drizzle-orm\"", StringComparison.OrdinalIgnoreCase))
+                    {
+                        variables["orm_framework"] = "Drizzle ORM";
+                    }
+
+                    if (!matchedSpecific)
                     {
                         signals.Add(new DetectedStackSignal(relPath, "NODE_JS", "WEB_FULLSTACK", 0.75));
                     }
@@ -203,10 +213,16 @@ public sealed class LocalRepoScanner : ILocalRepoScanner
             platform = "DESKTOP_NATIVE";
         }
 
-        var topStack = signals
+        var rawTopStack = signals
             .Where(s => s.Platform == platform)
             .OrderByDescending(s => s.Confidence)
-            .FirstOrDefault()?.StackKey ?? (platform == "DESKTOP_NATIVE" ? "DOTNET_10_WINUI3" : "NEXTJS");
+            .FirstOrDefault()?.StackKey;
+
+        var topStack = platform.Equals("WEB_FULLSTACK", StringComparison.OrdinalIgnoreCase)
+            ? "NEXTJS_NESTJS_DRIZZLE"
+            : string.Equals(rawTopStack, "RUST", StringComparison.OrdinalIgnoreCase)
+                ? "TAURI_RUST_REACT"
+                : "DOTNET_10_WINUI3";
 
         var infraMode = variables.TryGetValue("infraMode", out var infra)
             ? infra

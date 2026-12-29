@@ -35,6 +35,7 @@ public sealed class AppUpdateService : IAppUpdateService
     private readonly IBackgroundTaskRunner _taskRunner;
     private readonly ISqliteWriteQueue _writeQueue;
     private readonly ILogger<AppUpdateService> _logger;
+    private readonly ISecretStorePort? _secretStore;
     private readonly Func<string, long> _getAvailableFreeSpaceBytes;
     private readonly Func<int> _getCurrentOsBuild;
     private readonly Func<string, string, bool> _launchProcess;
@@ -48,7 +49,8 @@ public sealed class AppUpdateService : IAppUpdateService
         ILogger<AppUpdateService> logger,
         Func<string, long>? getAvailableFreeSpaceBytes = null,
         Func<int>? getCurrentOsBuild = null,
-        Func<string, string, bool>? launchProcess = null)
+        Func<string, string, bool>? launchProcess = null,
+        ISecretStorePort? secretStore = null)
     {
         _httpClientFactory = httpClientFactory;
         _paths = paths;
@@ -56,6 +58,7 @@ public sealed class AppUpdateService : IAppUpdateService
         _taskRunner = taskRunner;
         _writeQueue = writeQueue;
         _logger = logger;
+        _secretStore = secretStore;
         _getAvailableFreeSpaceBytes = getAvailableFreeSpaceBytes ?? DefaultGetAvailableFreeSpace;
         _getCurrentOsBuild = getCurrentOsBuild ?? (() => Environment.OSVersion.Version.Build);
         _launchProcess = launchProcess ?? DefaultLaunchProcess;
@@ -87,6 +90,18 @@ public sealed class AppUpdateService : IAppUpdateService
             if (!string.IsNullOrWhiteSpace(cachedEtag) && EntityTagHeaderValue.TryParse(cachedEtag, out var etagVal))
             {
                 req.Headers.IfNoneMatch.Add(etagVal);
+            }
+
+            if (_secretStore is not null &&
+                (uri.Host.Equals("github.com", StringComparison.OrdinalIgnoreCase) ||
+                 uri.Host.Equals("api.github.com", StringComparison.OrdinalIgnoreCase) ||
+                 uri.Host.Equals("raw.githubusercontent.com", StringComparison.OrdinalIgnoreCase)))
+            {
+                var tokRes = await _secretStore.GetSecretAsync("github_token", ct).ConfigureAwait(false);
+                if (tokRes.IsSuccess && !string.IsNullOrWhiteSpace(tokRes.Value))
+                {
+                    req.Headers.TryAddWithoutValidation("Authorization", $"Bearer {tokRes.Value}");
+                }
             }
 
             using var resp = await client.SendAsync(req, HttpCompletionOption.ResponseHeadersRead, ct).ConfigureAwait(false);

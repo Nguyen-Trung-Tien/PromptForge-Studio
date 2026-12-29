@@ -74,6 +74,7 @@ public sealed partial class MainWindow : Window
         _updateCleanupService = updateCleanupService;
 
         InitializeComponent();
+        _appState.MainWindowHandle = WindowNative.GetWindowHandle(this);
 
         // Set crisp multi-frame app.ico on Taskbar, Alt+Tab, and system titlebar
         var icoPath = Path.Combine(AppContext.BaseDirectory, "app.ico");
@@ -527,10 +528,72 @@ public sealed partial class MainWindow : Window
     private void OnWindowActivated(object sender, WindowActivatedEventArgs args)
     {
         var isInactive = args.WindowActivationState == WindowActivationState.Deactivated;
+        if (isInactive && ThemeBrushResolver.TryGetBrush(RootShellGrid, "AppInactiveWindowBrush", out var inactiveBrush) && inactiveBrush is not null)
+        {
+            AppTitleBar.Background = inactiveBrush;
+        }
+        else
+        {
+            AppTitleBar.Background = new Microsoft.UI.Xaml.Media.SolidColorBrush(Microsoft.UI.Colors.Transparent);
+        }
+
         TitleBarAppName.Opacity = isInactive ? 0.6 : 1.0;
+        ProjectSwitcherButton.Opacity = isInactive ? 0.72 : 1.0;
         CommandPaletteTrigger.Opacity = isInactive ? 0.72 : 1.0;
         CheckForUpdatesButton.Opacity = isInactive ? 0.72 : 1.0;
         SyncStatusButton.Opacity = isInactive ? 0.72 : 1.0;
+    }
+
+    private async void OnProjectSwitcherClicked(object sender, RoutedEventArgs e)
+    {
+        var projectsRes = await _repo.GetProjectsAsync();
+        var flyout = new MenuFlyout();
+
+        if (projectsRes.IsSuccess && projectsRes.Value is not null && projectsRes.Value.Count > 0)
+        {
+            foreach (var proj in projectsRes.Value.Take(12))
+            {
+                var captured = proj;
+                var isCurrent = string.Equals(captured.Id, _appState.ActiveProjectId, StringComparison.Ordinal);
+                var item = new ToggleMenuFlyoutItem
+                {
+                    Text = captured.Name,
+                    IsChecked = isCurrent
+                };
+                item.Click += async (_, _) =>
+                {
+                    if (isCurrent) return;
+                    if (ContentFrame.Content is Page currentPage && GetPageGuard(currentPage) is { HasUnsavedChanges: true } guard)
+                    {
+                        var canLeave = await guard.CanLeaveAsync();
+                        if (!canLeave) return;
+                    }
+
+                    _appState.SetActiveProject(captured.Id, captured.Name);
+                    if (ContentFrame.Content is PromptStudioPage studio)
+                    {
+                        await studio.ViewModel.RefreshAsync();
+                    }
+                    else
+                    {
+                        await NavigateToTagAsync("studio");
+                    }
+                };
+                flyout.Items.Add(item);
+            }
+
+            flyout.Items.Add(new MenuFlyoutSeparator());
+        }
+
+        var manageItem = new MenuFlyoutItem
+        {
+            Text = _loc.GetString("Nav_Projects"),
+            Icon = new FontIcon { Glyph = "\uE8B7" }
+        };
+        manageItem.Click += async (_, _) => await NavigateToTagAsync("projects");
+        flyout.Items.Add(manageItem);
+
+        flyout.ShowAt(ProjectSwitcherButton);
     }
 
     private void UpdateTitleBarPassthroughRegions()
@@ -553,6 +616,7 @@ public sealed partial class MainWindow : Window
                     (int)Math.Ceiling(bounds.Height * scale)));
             }
 
+            AddInteractiveRect(ProjectSwitcherButton);
             AddInteractiveRect(CommandPaletteTrigger);
             AddInteractiveRect(CheckForUpdatesButton);
             AddInteractiveRect(SyncStatusButton);
@@ -658,6 +722,10 @@ public sealed partial class MainWindow : Window
         var safeX = Math.Clamp(rect.X, work.X, Math.Max(work.X, work.X + work.Width - safeW));
         var safeY = Math.Clamp(rect.Y, work.Y, Math.Max(work.Y, work.Y + work.Height - safeH));
         AppWindow.MoveAndResize(new RectInt32(safeX, safeY, safeW, safeH));
+        if (bounds.IsMaximized && AppWindow.Presenter is OverlappedPresenter presenter)
+        {
+            presenter.Maximize();
+        }
     }
 
     private void ConfigureWindowSizing()
@@ -778,7 +846,24 @@ public sealed partial class MainWindow : Window
         }
         else if (ContentFrame.Content is CmsPage cms)
         {
-            await cms.SaveCurrentOverrideAsync();
+            await cms.SaveActiveTabAsync();
+        }
+        else if (ContentFrame.Content is SettingsDiagnosticsPage settings)
+        {
+            await settings.SavePreferencesAsync();
+        }
+    }
+
+    private void OnShortcutEscape(KeyboardAccelerator sender, KeyboardAcceleratorInvokedEventArgs args)
+    {
+        if (_dialogService.IsDialogOpen || _commandPalette.IsOpen) return;
+        if (FocusManager.GetFocusedElement(RootShellGrid.XamlRoot) is TextBox tb && !string.IsNullOrEmpty(tb.Text))
+        {
+            if (ContentFrame.Content is ProjectsPage or CmsPage)
+            {
+                tb.Text = string.Empty;
+                args.Handled = true;
+            }
         }
     }
 

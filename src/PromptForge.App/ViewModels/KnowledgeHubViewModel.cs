@@ -60,6 +60,21 @@ public sealed partial class KnowledgeHubViewModel : ObservableObject, IActivatab
     [ObservableProperty] public partial string SelectedAiProvider { get; set; } = "ollama-compatible";
     [ObservableProperty] public partial string SelectedAiModel { get; set; } = "qwen2.5-coder:7b";
 
+    private string _configuredOllamaModel = "qwen2.5-coder:7b";
+
+    partial void OnSelectedAiProviderChanged(string value)
+    {
+        SelectedAiModel = GetDefaultModelForProvider(value);
+    }
+
+    public string GetDefaultModelForProvider(string provider) => provider switch
+    {
+        "openai" => "gpt-4.1-mini",
+        "gemini" => "gemini-2.5-flash",
+        "claude" => "claude-3-5-sonnet-latest",
+        _ => string.IsNullOrWhiteSpace(_configuredOllamaModel) ? "qwen2.5-coder:7b" : _configuredOllamaModel
+    };
+
     public ObservableCollection<PackHistoryRecord> PackHistory { get; } = [];
     public ObservableCollection<TechRadarItem> FilteredRadarItems { get; } = [];
     public ObservableCollection<KnowledgeStagingItem> FilteredStagingItems { get; } = [];
@@ -327,6 +342,7 @@ public sealed partial class KnowledgeHubViewModel : ObservableObject, IActivatab
                 {
                     "openai" => "openai_api_key",
                     "gemini" => "gemini_api_key",
+                    "claude" => "claude_api_key",
                     _ => null
                 });
 
@@ -427,11 +443,9 @@ public sealed partial class KnowledgeHubViewModel : ObservableObject, IActivatab
         {
             using var doc = JsonDocument.Parse(item.DiffPayloadJson);
             var r = doc.RootElement;
-            var baseOld = r.TryGetProperty("baseContent", out var b) ? b.GetString() ?? string.Empty : string.Empty;
-            var incoming = r.TryGetProperty("incomingContent", out var inc)
-                ? inc.GetString() ?? string.Empty
-                : (r.TryGetProperty("contentMd", out var cm) ? cm.GetString() ?? item.DiffPayloadJson : item.DiffPayloadJson);
-            var userOvr = r.TryGetProperty("userOverrideContent", out var u) ? u.GetString() ?? string.Empty : string.Empty;
+            var baseOld = TryGetFirstString(r, "baseOld", "baseContent") ?? string.Empty;
+            var incoming = TryGetFirstString(r, "packNew", "incomingContent", "contentMd") ?? item.DiffPayloadJson;
+            var userOvr = TryGetFirstString(r, "userOverride", "userOverrideContent") ?? string.Empty;
             return (baseOld, incoming, userOvr);
         }
         catch
@@ -440,14 +454,30 @@ public sealed partial class KnowledgeHubViewModel : ObservableObject, IActivatab
         }
     }
 
+    private static string? TryGetFirstString(JsonElement root, params string[] names)
+    {
+        foreach (var name in names)
+        {
+            if (root.TryGetProperty(name, out var el) && el.ValueKind == JsonValueKind.String)
+            {
+                return el.GetString();
+            }
+        }
+
+        return null;
+    }
+
     public void ApplyRadarFilter()
     {
         FilteredRadarItems.Clear();
+        var eolCutoff = DateTimeOffset.UtcNow.AddDays(180);
         var filtered = _allRadarItems.Where(r => RadarFilter switch
         {
             "SAFE" => r.CveSeverity == "NONE",
             "CVE" => r.CveSeverity != "NONE",
-            "EOL" => !string.IsNullOrWhiteSpace(r.EolDate),
+            "EOL" => !string.IsNullOrWhiteSpace(r.EolDate) &&
+                     DateTimeOffset.TryParse(r.EolDate, out var eolDate) &&
+                     eolDate <= eolCutoff,
             _ => true
         }).ToList();
 
@@ -487,8 +517,11 @@ public sealed partial class KnowledgeHubViewModel : ObservableObject, IActivatab
             if (cfgRes.IsSuccess && cfgRes.Value is not null)
             {
                 SyncSourceUrl = cfgRes.Value.Config.ActivePackRegistryUrl;
+                _configuredOllamaModel = cfgRes.Value.Config.LlmModel;
                 SelectedAiProvider = cfgRes.Value.Config.LlmProvider;
-                SelectedAiModel = cfgRes.Value.Config.LlmModel;
+                SelectedAiModel = SelectedAiProvider == "ollama-compatible"
+                    ? _configuredOllamaModel
+                    : GetDefaultModelForProvider(SelectedAiProvider);
             }
 
             var packRes = await _repo.GetActivePackAsync(ct);

@@ -20,12 +20,12 @@
             <controls:ErrorStatePanel x:Name="HubErrorPanel" />
         </StackPanel>
 
-        <!-- 3-Tier Tab Selector -->
-        <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="8">
-            <Button x:Name="TabSyncButton" Click="OnSelectTabSync" />
-            <Button x:Name="TabRadarButton" Click="OnSelectTabRadar" />
-            <Button x:Name="TabStagingButton" Click="OnSelectTabStaging" />
-        </StackPanel>
+        <!-- 3-Tier Native SelectorBar -->
+        <SelectorBar x:Name="HubTabSelector" Grid.Row="1" SelectionChanged="OnHubTabSelectionChanged">
+            <SelectorBarItem x:Name="TabSyncItem" IsSelected="True" />
+            <SelectorBarItem x:Name="TabRadarItem" />
+            <SelectorBarItem x:Name="TabStagingItem" />
+        </SelectorBar>
 
         <!-- Loading Skeleton -->
         <StackPanel x:Name="LoadingSkeletonPanel" Grid.Row="2" Spacing="12" Visibility="Collapsed">
@@ -132,6 +132,7 @@
                     <StackPanel Spacing="8">
                         <TextBlock x:Name="AiDropHintText" FontSize="12" Foreground="{ThemeResource AppTextMutedBrush}" TextWrapping="Wrap" />
                         <ComboBox x:Name="AiProviderCombo" HorizontalAlignment="Stretch" SelectionChanged="OnAiProviderChanged" />
+                        <TextBox x:Name="AiModelBox" HorizontalAlignment="Stretch" TextChanged="OnAiModelChanged" />
                         <Button x:Name="AiPickFileButton" Style="{StaticResource AccentButtonStyle}" Click="OnPickAiFileClicked" />
                     </StackPanel>
                 </Border>
@@ -144,6 +145,10 @@
                             <FontIcon Glyph="&#xE8F1;" FontSize="28" Foreground="{ThemeResource AppTextMutedBrush}" HorizontalAlignment="Center" />
                             <TextBlock x:Name="StagingEmptyTitleText" FontWeight="SemiBold" HorizontalAlignment="Center" TextWrapping="Wrap" TextAlignment="Center" />
                             <TextBlock x:Name="StagingEmptyDescText" FontSize="12" Foreground="{ThemeResource AppTextMutedBrush}" TextWrapping="Wrap" TextAlignment="Center" />
+                        </StackPanel>
+                        <StackPanel x:Name="StagingFilteredEmptyPanel" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="8" Visibility="Collapsed" Padding="12">
+                            <TextBlock x:Name="StagingFilteredEmptyText" FontSize="12" Foreground="{ThemeResource AppTextMutedBrush}" TextWrapping="Wrap" TextAlignment="Center" />
+                            <Button x:Name="StagingResetFilterBtn" Click="OnStagingResetFilterClicked" HorizontalAlignment="Center" />
                         </StackPanel>
                         <controls:VirtualizedListPane x:Name="StagingListView" SelectionChanged="OnStagingSelectionChanged" />
                     </Grid>
@@ -164,7 +169,13 @@
                         <Button x:Name="RejectButton" Click="OnRejectClicked" />
                     </StackPanel>
 
-                    <controls:PooledWebViewHost x:Name="StagingDiffWebViewHost" Grid.Row="1" />
+                    <Grid Grid.Row="1">
+                        <StackPanel x:Name="StagingSelectHintPanel" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="8" Visibility="Collapsed">
+                            <FontIcon Glyph="&#xE8F1;" FontSize="28" Foreground="{ThemeResource AppTextMutedBrush}" HorizontalAlignment="Center" />
+                            <TextBlock x:Name="StagingSelectHintText" Foreground="{ThemeResource AppTextMutedBrush}" TextWrapping="Wrap" TextAlignment="Center" />
+                        </StackPanel>
+                        <controls:PooledWebViewHost x:Name="StagingDiffWebViewHost" />
+                    </Grid>
                 </Grid>
             </Border>
         </Grid>

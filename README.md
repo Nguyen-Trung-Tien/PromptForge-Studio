@@ -41,7 +41,7 @@
       ╔═════════════════════════════════╩═╩═╩════════════════════════════════════╗
       ║  LAYER 2 · PURE DOMAIN CORE (PromptForge.Domain — 0 External Deps)      ║
       ║  DeterministicRuleEngine · GraphValidator (Kahn DAG) · JsonAstEvaluator ║
-      ║  ThreeWayDiffEngine · FtsQuerySanitizer · ErrorCodes (32 codes)         ║
+      ║  ThreeWayDiffEngine · FtsQuerySanitizer · ErrorCodes (38 codes)         ║
       ╚═══════════════════════════════════╦══════════════════════════════════════╝
                                          ╱║╲  Hexagonal Port Adapters
       ╔═════════════════════════════════╩═╩═╩════════════════════════════════════╗

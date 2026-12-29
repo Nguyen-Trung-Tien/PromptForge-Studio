@@ -1,6 +1,6 @@
 # 00 — Project Brief & Architectural Critique: PromptForge Studio
 
-> **Phiên bản tài liệu:** `V2.1 FINAL` | **Trạng thái:** `LOCKED FOR PHASE 1` | **Chế độ Repo:** `GREENFIELD`
+> **Phiên bản tài liệu:** `V2.2` | **Trạng thái:** `PRODUCTION (v2.0 Architecture & UX Overhaul)` | **Chế độ Repo:** `ACTIVE`
 
 ---
 

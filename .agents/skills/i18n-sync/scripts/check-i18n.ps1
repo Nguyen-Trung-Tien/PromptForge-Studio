@@ -1,12 +1,12 @@
-# Verify 1-to-1 key parity between Strings/vi-VN/Resources.resw and Strings/en-US/Resources.resw
+# Verify 1-to-1 key parity between src/PromptForge.App/Strings/vi-VN/Resources.resw and en-US/Resources.resw
 param(
-    [string]$ViResw = "Strings/vi-VN/Resources.resw",
-    [string]$EnResw = "Strings/en-US/Resources.resw"
+    [string]$ViResw = "src/PromptForge.App/Strings/vi-VN/Resources.resw",
+    [string]$EnResw = "src/PromptForge.App/Strings/en-US/Resources.resw"
 )
 
 if (-not (Test-Path $ViResw) -or -not (Test-Path $EnResw)) {
-    Write-Host "Resource files not created yet (Phase 0). Skipping i18n check."
-    exit 0
+    Write-Error "Resource files not found: '$ViResw' or '$EnResw'."
+    exit 1
 }
 
 [xml]$viXml = Get-Content $ViResw -Encoding UTF8

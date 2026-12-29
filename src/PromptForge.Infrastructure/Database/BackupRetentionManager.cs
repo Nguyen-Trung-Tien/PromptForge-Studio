@@ -96,6 +96,73 @@ public sealed class BackupRetentionManager : IBackupRetentionManager
         return Task.FromResult(Result<IReadOnlyList<BackupRecord>, AppError>.Ok(records));
     }
 
+    public async Task<Result<Unit, AppError>> RestoreBackupAsync(string backupFilePath, CancellationToken ct = default)
+    {
+        try
+        {
+            _paths.EnsureDirectoriesExist();
+            if (string.IsNullOrWhiteSpace(backupFilePath) || !File.Exists(backupFilePath))
+            {
+                return Result<Unit, AppError>.Fail(
+                    AppError.Create(ErrorCodes.IoPathDenied, technicalDetail: "Backup file does not exist."));
+            }
+
+            var fullBackupPath = Path.GetFullPath(backupFilePath);
+            var backupsRoot = Path.GetFullPath(_paths.BackupsDirectory);
+            if (!fullBackupPath.StartsWith(backupsRoot, StringComparison.OrdinalIgnoreCase))
+            {
+                return Result<Unit, AppError>.Fail(
+                    AppError.Create(ErrorCodes.IoPathDenied, technicalDetail: "Backup file must reside inside the backups directory."));
+            }
+
+            // 1. Verify backup SQLite integrity before touching live database
+            var srcBuilder = new SqliteConnectionStringBuilder
+            {
+                DataSource = fullBackupPath,
+                Mode = SqliteOpenMode.ReadOnly,
+                Pooling = false
+            };
+
+            await using (var verifyConn = new SqliteConnection(srcBuilder.ToString()))
+            {
+                await verifyConn.OpenAsync(ct).ConfigureAwait(false);
+                await using var checkCmd = verifyConn.CreateCommand();
+                checkCmd.CommandText = "PRAGMA integrity_check;";
+                var checkRes = (await checkCmd.ExecuteScalarAsync(ct).ConfigureAwait(false))?.ToString();
+                if (!string.Equals(checkRes, "ok", StringComparison.OrdinalIgnoreCase))
+                {
+                    return Result<Unit, AppError>.Fail(
+                        AppError.Create(ErrorCodes.ValidationFailed, technicalDetail: $"Backup integrity check failed: {checkRes}"));
+                }
+            }
+
+            // 2. Create a safety backup of current database prior to restore
+            if (File.Exists(_paths.DatabasePath))
+            {
+                await CreateBackupAsync("pre_restore", ct).ConfigureAwait(false);
+            }
+
+            // 3. Restore via SQLite Online Backup API (safe under WAL mode)
+            await using var backupConn = new SqliteConnection(srcBuilder.ToString());
+            await backupConn.OpenAsync(ct).ConfigureAwait(false);
+            await using var liveConn = await _connectionFactory.OpenConnectionAsync(readOnly: false, ct).ConfigureAwait(false);
+            backupConn.BackupDatabase(liveConn);
+
+            _logger.LogInformation("Restored SQLite database from backup {BackupFile}.", Path.GetFileName(fullBackupPath));
+            return Result<Unit, AppError>.Ok(Unit.Value);
+        }
+        catch (OperationCanceledException)
+        {
+            return Result<Unit, AppError>.Fail(AppError.Create(ErrorCodes.InternalCancelled));
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Failed to restore SQLite backup {BackupFile}.", backupFilePath);
+            return Result<Unit, AppError>.Fail(
+                AppError.Create(ErrorCodes.InternalUnexpected, technicalDetail: ex.Message));
+        }
+    }
+
     private void PruneOldBackups()
     {
         var files = new DirectoryInfo(_paths.BackupsDirectory)

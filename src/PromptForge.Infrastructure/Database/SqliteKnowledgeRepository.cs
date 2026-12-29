@@ -479,11 +479,48 @@ public sealed class SqliteKnowledgeRepository : IKnowledgeRepository
             await using var tx = (SqliteTransaction)await conn.BeginTransactionAsync(token).ConfigureAwait(false);
             try
             {
+                if (updatedPack.IsActive)
+                {
+                    await using var deactCmd = conn.CreateCommand();
+                    deactCmd.Transaction = tx;
+                    deactCmd.CommandText = "UPDATE knowledge_packs SET is_active = 0 WHERE id <> @id;";
+                    deactCmd.Parameters.AddWithValue("@id", updatedPack.Id);
+                    await deactCmd.ExecuteNonQueryAsync(token).ConfigureAwait(false);
+                }
+
                 await UpsertPackInternalAsync(conn, tx, updatedPack, token).ConfigureAwait(false);
 
+                var incomingBlockIds = new HashSet<string>(updatedBlocks.Select(b => b.Id), StringComparer.Ordinal);
                 foreach (var block in updatedBlocks)
                 {
                     await UpsertBlockInternalAsync(conn, tx, block, token).ConfigureAwait(false);
+                }
+
+                // Remove blocks that were deleted in the new pack version
+                var obsoleteBlockIds = new List<string>();
+                await using (var selBlocks = conn.CreateCommand())
+                {
+                    selBlocks.Transaction = tx;
+                    selBlocks.CommandText = "SELECT id FROM prompt_blocks WHERE pack_id = @pack_id;";
+                    selBlocks.Parameters.AddWithValue("@pack_id", updatedPack.Id);
+                    await using var r = await selBlocks.ExecuteReaderAsync(token).ConfigureAwait(false);
+                    while (await r.ReadAsync(token).ConfigureAwait(false))
+                    {
+                        var existingId = r.GetString(0);
+                        if (!incomingBlockIds.Contains(existingId))
+                        {
+                            obsoleteBlockIds.Add(existingId);
+                        }
+                    }
+                }
+
+                foreach (var obsoleteId in obsoleteBlockIds)
+                {
+                    await using var delBlock = conn.CreateCommand();
+                    delBlock.Transaction = tx;
+                    delBlock.CommandText = "DELETE FROM prompt_blocks WHERE id = @id;";
+                    delBlock.Parameters.AddWithValue("@id", obsoleteId);
+                    await delBlock.ExecuteNonQueryAsync(token).ConfigureAwait(false);
                 }
 
                 await using (var delRules = conn.CreateCommand())
@@ -988,6 +1025,71 @@ public sealed class SqliteKnowledgeRepository : IKnowledgeRepository
         }
     }
 
+    public Task<Result<Unit, AppError>> UpsertPromptBlockAsync(PromptBlock block, CancellationToken ct = default)
+    {
+        return _writeQueue.EnqueueAsync(
+            async (conn, token) =>
+            {
+                await using var tx = (SqliteTransaction)await conn.BeginTransactionAsync(token).ConfigureAwait(false);
+                try
+                {
+                    await UpsertBlockInternalAsync(conn, tx, block, token).ConfigureAwait(false);
+                    await tx.CommitAsync(token).ConfigureAwait(false);
+                    return Unit.Value;
+                }
+                catch
+                {
+                    await tx.RollbackAsync(CancellationToken.None).ConfigureAwait(false);
+                    throw;
+                }
+            },
+            ct);
+    }
+
+    public Task<Result<Unit, AppError>> DeletePromptBlockAsync(string blockId, CancellationToken ct = default)
+    {
+        return _writeQueue.EnqueueAsync(
+            async (conn, token) =>
+            {
+                await using var tx = (SqliteTransaction)await conn.BeginTransactionAsync(token).ConfigureAwait(false);
+                try
+                {
+                    await using (var delOvr = conn.CreateCommand())
+                    {
+                        delOvr.Transaction = tx;
+                        delOvr.CommandText = "DELETE FROM user_block_overrides WHERE block_id = @id;";
+                        delOvr.Parameters.AddWithValue("@id", blockId);
+                        await delOvr.ExecuteNonQueryAsync(token).ConfigureAwait(false);
+                    }
+
+                    await using (var delRules = conn.CreateCommand())
+                    {
+                        delRules.Transaction = tx;
+                        delRules.CommandText = "DELETE FROM logic_rules WHERE target_block_id = @id OR depends_on_block_id = @id;";
+                        delRules.Parameters.AddWithValue("@id", blockId);
+                        await delRules.ExecuteNonQueryAsync(token).ConfigureAwait(false);
+                    }
+
+                    await using (var delBlk = conn.CreateCommand())
+                    {
+                        delBlk.Transaction = tx;
+                        delBlk.CommandText = "DELETE FROM prompt_blocks WHERE id = @id;";
+                        delBlk.Parameters.AddWithValue("@id", blockId);
+                        await delBlk.ExecuteNonQueryAsync(token).ConfigureAwait(false);
+                    }
+
+                    await tx.CommitAsync(token).ConfigureAwait(false);
+                    return Unit.Value;
+                }
+                catch
+                {
+                    await tx.RollbackAsync(CancellationToken.None).ConfigureAwait(false);
+                    throw;
+                }
+            },
+            ct);
+    }
+
     public Task<Result<Unit, AppError>> DeleteUserOverrideAsync(string blockId, CancellationToken ct = default)
     {
         return _writeQueue.EnqueueAsync(
@@ -1106,19 +1208,52 @@ public sealed class SqliteKnowledgeRepository : IKnowledgeRepository
                         targetEntity.Equals("PROMPT_BLOCK", StringComparison.OrdinalIgnoreCase) &&
                         !string.IsNullOrWhiteSpace(targetId))
                     {
-                        // Check if block exists & enforce optimistic locking if requested
+                        string activePackId = "pack_core_v1";
+                        await using (var packCmd = conn.CreateCommand())
+                        {
+                            packCmd.Transaction = tx;
+                            packCmd.CommandText = "SELECT id FROM knowledge_packs WHERE is_active = 1 LIMIT 1;";
+                            var pObj = await packCmd.ExecuteScalarAsync(token).ConfigureAwait(false);
+                            if (pObj is string s && !string.IsNullOrWhiteSpace(s))
+                            {
+                                activePackId = s;
+                            }
+                        }
+
+                        // Check if block exists by id OR by (pack_id, slug) to avoid UNIQUE constraint crashes
+                        string? resolvedBlockId = null;
                         int? currentVersion = null;
                         string? currentHash = null;
+                        string? payloadSlug = null;
+                        string? payloadContent = null;
+                        if (!string.IsNullOrWhiteSpace(diffPayloadJson))
+                        {
+                            using var payloadDoc = JsonDocument.Parse(diffPayloadJson);
+                            var pr = payloadDoc.RootElement;
+                            payloadSlug = pr.TryGetProperty("slug", out var slEl) && slEl.ValueKind == JsonValueKind.String ? slEl.GetString() : null;
+                            if (pr.TryGetProperty("packNew", out var pn) && pn.ValueKind == JsonValueKind.String) payloadContent = pn.GetString();
+                            else if (pr.TryGetProperty("incomingContent", out var ic) && ic.ValueKind == JsonValueKind.String) payloadContent = ic.GetString();
+                            else if (pr.TryGetProperty("contentMd", out var cm) && cm.ValueKind == JsonValueKind.String) payloadContent = cm.GetString();
+                        }
+
                         await using (var chk = conn.CreateCommand())
                         {
                             chk.Transaction = tx;
-                            chk.CommandText = "SELECT version, content_hash FROM prompt_blocks WHERE id = @id;";
+                            chk.CommandText = """
+                                SELECT id, version, content_hash
+                                FROM prompt_blocks
+                                WHERE id = @id OR (pack_id = @pack_id AND slug = @slug)
+                                LIMIT 1;
+                                """;
                             chk.Parameters.AddWithValue("@id", targetId);
+                            chk.Parameters.AddWithValue("@pack_id", activePackId);
+                            chk.Parameters.AddWithValue("@slug", payloadSlug ?? targetId);
                             await using var r = await chk.ExecuteReaderAsync(token).ConfigureAwait(false);
                             if (await r.ReadAsync(token).ConfigureAwait(false))
                             {
-                                currentVersion = r.GetInt32(0);
-                                currentHash = r.GetString(1);
+                                resolvedBlockId = r.GetString(0);
+                                currentVersion = r.GetInt32(1);
+                                currentHash = r.GetString(2);
                             }
                         }
 
@@ -1130,7 +1265,11 @@ public sealed class SqliteKnowledgeRepository : IKnowledgeRepository
                                 technicalDetail: $"Expected block version {expectedBaseVersion.Value} but found {currentVersion.Value}."));
                         }
 
-                        if (!string.IsNullOrWhiteSpace(mergedContentMd) && currentVersion.HasValue && currentHash is not null)
+                        var effectiveMergedContent = !string.IsNullOrWhiteSpace(mergedContentMd)
+                            ? mergedContentMd
+                            : payloadContent;
+
+                        if (!string.IsNullOrWhiteSpace(effectiveMergedContent) && currentVersion.HasValue && currentHash is not null && resolvedBlockId is not null)
                         {
                             await using var upOvr = conn.CreateCommand();
                             upOvr.Transaction = tx;
@@ -1143,10 +1282,10 @@ public sealed class SqliteKnowledgeRepository : IKnowledgeRepository
                                     override_content_md = excluded.override_content_md,
                                     updated_at = excluded.updated_at;
                                 """;
-                            upOvr.Parameters.AddWithValue("@block_id", targetId);
+                            upOvr.Parameters.AddWithValue("@block_id", resolvedBlockId);
                             upOvr.Parameters.AddWithValue("@base_version", currentVersion.Value);
                             upOvr.Parameters.AddWithValue("@base_hash", currentHash);
-                            upOvr.Parameters.AddWithValue("@override_content_md", mergedContentMd);
+                            upOvr.Parameters.AddWithValue("@override_content_md", effectiveMergedContent.Replace("\r\n", "\n", StringComparison.Ordinal));
                             upOvr.Parameters.AddWithValue("@updated_at", now);
                             await upOvr.ExecuteNonQueryAsync(token).ConfigureAwait(false);
                         }
@@ -1155,26 +1294,12 @@ public sealed class SqliteKnowledgeRepository : IKnowledgeRepository
                             // Insert new AI-proposed block into active pack
                             using var doc = JsonDocument.Parse(diffPayloadJson);
                             var root = doc.RootElement;
-                            string activePackId = "pack_core_v1";
-                            await using (var packCmd = conn.CreateCommand())
-                            {
-                                packCmd.Transaction = tx;
-                                packCmd.CommandText = "SELECT id FROM knowledge_packs WHERE is_active = 1 LIMIT 1;";
-                                var pObj = await packCmd.ExecuteScalarAsync(token).ConfigureAwait(false);
-                                if (pObj is string s && !string.IsNullOrWhiteSpace(s))
-                                {
-                                    activePackId = s;
-                                }
-                            }
-
-                            var slug = root.TryGetProperty("slug", out var sl) ? sl.GetString() ?? targetId : targetId;
+                            var slug = payloadSlug ?? targetId;
                             var phase = root.TryGetProperty("phaseKey", out var ph) ? ph.GetString() ?? "phase_0" : "phase_0";
                             var platform = root.TryGetProperty("platformKey", out var pl) ? pl.GetString() ?? "DESKTOP_NATIVE" : "DESKTOP_NATIVE";
                             var category = root.TryGetProperty("category", out var ca) ? ca.GetString() ?? "general" : "general";
                             var title = root.TryGetProperty("title", out var ti) ? ti.GetString() ?? slug : slug;
-                            var content = !string.IsNullOrWhiteSpace(mergedContentMd)
-                                ? mergedContentMd
-                                : (root.TryGetProperty("contentMd", out var cm) ? cm.GetString() ?? string.Empty : string.Empty);
+                            var content = effectiveMergedContent ?? string.Empty;
 
                             var normalized = content.Replace("\r\n", "\n", StringComparison.Ordinal);
                             var hash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(normalized))).ToLowerInvariant();
@@ -1219,6 +1344,31 @@ public sealed class SqliteKnowledgeRepository : IKnowledgeRepository
                         {
                             await tx.RollbackAsync(CancellationToken.None).ConfigureAwait(false);
                             return Result<Unit, AppError>.Fail(AppError.Create(ErrorCodes.ValidationSchemaFailed, technicalDetail: "Staged logic rule is missing targetBlockId."));
+                        }
+
+                        // Validate JSON AST expression before committing to prevent poisoning RuleEngineService
+                        var astCheck = PromptForge.Domain.Rules.JsonAstEvaluator.Evaluate(ifExprJson, new ProjectConfig());
+                        if (astCheck.IsFailure)
+                        {
+                            await tx.RollbackAsync(CancellationToken.None).ConfigureAwait(false);
+                            return Result<Unit, AppError>.Fail(astCheck.Error!);
+                        }
+
+                        // Verify target block exists in active pack
+                        await using (var blkChk = conn.CreateCommand())
+                        {
+                            blkChk.Transaction = tx;
+                            blkChk.CommandText = "SELECT COUNT(*) FROM prompt_blocks WHERE pack_id = @pack_id AND id = @block_id;";
+                            blkChk.Parameters.AddWithValue("@pack_id", activePackId);
+                            blkChk.Parameters.AddWithValue("@block_id", targetBlockId);
+                            var existsCount = Convert.ToInt32(await blkChk.ExecuteScalarAsync(token).ConfigureAwait(false));
+                            if (existsCount == 0)
+                            {
+                                await tx.RollbackAsync(CancellationToken.None).ConfigureAwait(false);
+                                return Result<Unit, AppError>.Fail(AppError.Create(
+                                    ErrorCodes.ValidationFailed,
+                                    technicalDetail: $"Target block '{targetBlockId}' does not exist in pack '{activePackId}'."));
+                            }
                         }
 
                         var existingRules = new List<LogicRule>();
@@ -1287,6 +1437,58 @@ public sealed class SqliteKnowledgeRepository : IKnowledgeRepository
                         upRule.Parameters.AddWithValue("@error_code", (object?)newRule.ErrorCode ?? DBNull.Value);
                         upRule.Parameters.AddWithValue("@is_active", newRule.IsActive ? 1 : 0);
                         await upRule.ExecuteNonQueryAsync(token).ConfigureAwait(false);
+                    }
+                    else if ((resolutionStatus.Equals("APPROVED", StringComparison.OrdinalIgnoreCase) ||
+                              resolutionStatus.Equals("MERGED", StringComparison.OrdinalIgnoreCase)) &&
+                             targetEntity.Equals("TECH_RADAR_ITEM", StringComparison.OrdinalIgnoreCase) &&
+                             !string.IsNullOrWhiteSpace(diffPayloadJson))
+                    {
+                        using var doc = JsonDocument.Parse(diffPayloadJson);
+                        var root = doc.RootElement;
+                        var stackKey = (root.TryGetProperty("stackKey", out var sk) ? sk.GetString() : null) ?? targetId ?? string.Empty;
+                        var recVer = root.TryGetProperty("recommendedVersion", out var rv) ? rv.GetString() ?? string.Empty : string.Empty;
+                        var advisoryMd = !string.IsNullOrWhiteSpace(mergedContentMd)
+                            ? mergedContentMd
+                            : (root.TryGetProperty("contentMd", out var cm) ? cm.GetString() ?? string.Empty : string.Empty);
+
+                        if (!string.IsNullOrWhiteSpace(stackKey) && !string.IsNullOrWhiteSpace(recVer))
+                        {
+                            await using var updRadar = conn.CreateCommand();
+                            updRadar.Transaction = tx;
+                            updRadar.CommandText = """
+                                UPDATE tech_radar_items
+                                SET recommended_version = @ver, checked_at = @now
+                                WHERE stack_key = @stack_key;
+                                """;
+                            updRadar.Parameters.AddWithValue("@ver", recVer);
+                            updRadar.Parameters.AddWithValue("@now", now);
+                            updRadar.Parameters.AddWithValue("@stack_key", stackKey);
+                            await updRadar.ExecuteNonQueryAsync(token).ConfigureAwait(false);
+                        }
+
+                        if (!string.IsNullOrWhiteSpace(stackKey) && !string.IsNullOrWhiteSpace(advisoryMd))
+                        {
+                            var activePackId = "pack_core_v1";
+                            await using (var packCmd = conn.CreateCommand())
+                            {
+                                packCmd.Transaction = tx;
+                                packCmd.CommandText = "SELECT id FROM knowledge_packs WHERE is_active = 1 LIMIT 1;";
+                                var pObj = await packCmd.ExecuteScalarAsync(token).ConfigureAwait(false);
+                                if (pObj is string s && !string.IsNullOrWhiteSpace(s))
+                                {
+                                    activePackId = s;
+                                }
+                            }
+
+                            var slug = $"radar-advisory-{stackKey.ToLowerInvariant().Replace(' ', '-')}";
+                            var blockId = $"blk_radar_{stackKey.ToLowerInvariant().Replace(' ', '_')}";
+                            var platform = stackKey.Contains("dotnet", StringComparison.OrdinalIgnoreCase) ? "DESKTOP_NATIVE" : "WEB_FULLSTACK";
+                            var title = root.TryGetProperty("title", out var tEl) ? tEl.GetString() ?? $"Tech Radar: {stackKey}" : $"Tech Radar: {stackKey}";
+                            var normalized = advisoryMd.Replace("\r\n", "\n", StringComparison.Ordinal);
+                            var hash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(normalized))).ToLowerInvariant();
+                            var advisoryBlock = new PromptBlock(blockId, activePackId, slug, "phase_0", platform, "radar", title, normalized, hash, 1, true, now);
+                            await UpsertBlockInternalAsync(conn, tx, advisoryBlock, token).ConfigureAwait(false);
+                        }
                     }
 
                     await using (var updCmd = conn.CreateCommand())
@@ -1473,7 +1675,24 @@ public sealed class SqliteKnowledgeRepository : IKnowledgeRepository
                 ins.Parameters.AddWithValue("@updated_at", now);
                 await ins.ExecuteNonQueryAsync(token).ConfigureAwait(false);
 
-                return Result<ProjectRecord, AppError>.Ok(project with { CreatedAt = created, UpdatedAt = now });
+                var persistedVersion = Math.Max(1, project.Version);
+                await using (var verCmd = conn.CreateCommand())
+                {
+                    verCmd.CommandText = "SELECT version FROM projects WHERE id = @id;";
+                    verCmd.Parameters.AddWithValue("@id", project.Id);
+                    var vObj = await verCmd.ExecuteScalarAsync(token).ConfigureAwait(false);
+                    if (vObj is not null && vObj is not DBNull)
+                    {
+                        persistedVersion = Convert.ToInt32(vObj);
+                    }
+                }
+
+                return Result<ProjectRecord, AppError>.Ok(project with
+                {
+                    Version = persistedVersion,
+                    CreatedAt = created,
+                    UpdatedAt = now
+                });
             },
             ct).ConfigureAwait(false);
 

@@ -59,9 +59,9 @@
         <!-- State 4 & 5: Split-Pane 35% / 65% (2 Independent Vertical Scroll Owners, 0 Double Scroll) -->
         <Grid x:Name="PopulatedGrid" ColumnSpacing="0">
             <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="35*" MinWidth="320" />
+                <ColumnDefinition Width="36*" MinWidth="280" />
                 <ColumnDefinition Width="1" />
-                <ColumnDefinition Width="65*" MinWidth="480" />
+                <ColumnDefinition Width="64*" MinWidth="420" />
             </Grid.ColumnDefinitions>
 
             <!-- LEFT PANE (35%) — Data-Driven Smart Wizard & Alerts -->
@@ -92,6 +92,23 @@
                     <StackPanel Spacing="16">
                         <!-- Dynamically populated from manifest.WizardSteps -->
                         <StackPanel x:Name="WizardFormHost" Spacing="14" />
+
+                        <!-- Advanced & Custom Variables ({{snake_case_var}}) -->
+                        <Expander x:Name="CustomVarsExpander" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch">
+                            <StackPanel Spacing="8" Padding="0,4,0,0">
+                                <StackPanel x:Name="CustomVarsListHost" Spacing="6" />
+                                <Grid ColumnSpacing="6">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBox x:Name="NewVarKeyBox" Grid.Column="0" FontFamily="{StaticResource AppMonoFont}" FontSize="12" />
+                                    <TextBox x:Name="NewVarValueBox" Grid.Column="1" FontSize="12" />
+                                    <Button x:Name="AddCustomVarBtn" Grid.Column="2" Click="OnAddCustomVarClicked" />
+                                </Grid>
+                            </StackPanel>
+                        </Expander>
 
                         <!-- Alerts & Tech Radar Panel -->
                         <Border
@@ -129,7 +146,7 @@
                 <StackPanel Grid.Row="0" Background="{ThemeResource AppSurface1Brush}">
                     <!-- Row 1: Phase Navigation Tabs -->
                     <Border BorderBrush="{ThemeResource AppBorderBrush}" BorderThickness="0,0,0,1" Padding="14,6,14,0">
-                        <ScrollViewer HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Disabled">
+                        <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
                             <StackPanel x:Name="PhaseTabsHost" Orientation="Horizontal" Spacing="4" />
                         </ScrollViewer>
                     </Border>
@@ -151,16 +168,13 @@
                         <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
                             <Button
                                 x:Name="CopyPhaseButton"
-                                ToolTipService.ToolTip="Ctrl+Shift+C"
                                 Click="OnCopyPhaseClicked" />
                             <controls:AppButton
                                 x:Name="SaveSnapshotButton"
-                                ToolTipService.ToolTip="Ctrl+S"
                                 Click="OnSaveSnapshotClicked" />
                             <Button
                                 x:Name="ExportBridgeButton"
                                 Style="{StaticResource AccentButtonStyle}"
-                                ToolTipService.ToolTip="Ctrl+E"
                                 Click="OnExportBridgeClicked" />
                         </StackPanel>
                     </Grid>

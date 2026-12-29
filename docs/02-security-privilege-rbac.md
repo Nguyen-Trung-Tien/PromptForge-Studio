@@ -6,16 +6,17 @@
 
 ## 1. Mô hình quyền & Biên giới lưu trữ (`STANDARD_USER`)
 
-- Ứng dụng chạy hoàn toàn dưới quyền người dùng chuẩn (`STANDARD_USER`), **không yêu cầu UAC Elevation (Administrator)** cho bất kỳ tác vụ nào (kể cả cài đặt và auto-update qua Velopack).
+- Ứng dụng chạy hoàn toàn dưới quyền người dùng chuẩn (`STANDARD_USER`), **không yêu cầu UAC Elevation (Administrator)** cho bất kỳ tác vụ nào (kể cả cài đặt Modern Inno Setup `PrivilegesRequired=lowest` và auto-update qua `IAppUpdateService`).
 - Toàn bộ dữ liệu cục bộ được cô lập trong thư mục người dùng chuẩn của Windows:
   ```text
   %LOCALAPPDATA%\PromptForgeStudio\
   ├── data\promptforge.db           # SQLite WAL + FTS5
   ├── backups\                      # Tối đa 5 bản sao lưu .db gần nhất
+  ├── vault\secrets.bin             # Windows DPAPI Secret Vault
   ├── logs\                         # Rolling structured logs (đã scrub secret)
-  ├── cache\packs\                  # Cache Knowledge Pack đã tải
+  ├── updates\                      # Staging cài đặt bản cập nhật (SHA-256 verified)
   ├── webview2-userdata\            # Profile cô lập cho 1 Pooled WebView2
-  └── settings.json                 # Cấu hình UI/Preferences (không chứa secret)
+  └── config.json                   # Cấu hình UI/Preferences (không chứa secret)
   ```
 
 ---

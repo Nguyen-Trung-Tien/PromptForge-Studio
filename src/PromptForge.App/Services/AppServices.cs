@@ -189,21 +189,30 @@ public sealed class ThemeService
 
         if (_titleBar is not null && AppWindowTitleBar.IsCustomizationSupported())
         {
-            if (isLight)
+            if (isHighContrast)
             {
-                _titleBar.ButtonForegroundColor = Color.FromArgb(255, 31, 35, 40);
-                _titleBar.ButtonHoverForegroundColor = Color.FromArgb(255, 31, 35, 40);
-                _titleBar.ButtonHoverBackgroundColor = Color.FromArgb(24, 0, 0, 0);
-                _titleBar.ButtonPressedBackgroundColor = Color.FromArgb(40, 0, 0, 0);
-                _titleBar.ButtonInactiveForegroundColor = Color.FromArgb(255, 89, 99, 110);
+                // Let Windows system High-Contrast colors drive titlebar caption buttons
+                _titleBar.ButtonForegroundColor = null;
+                _titleBar.ButtonHoverForegroundColor = null;
+                _titleBar.ButtonHoverBackgroundColor = null;
+                _titleBar.ButtonPressedBackgroundColor = null;
+                _titleBar.ButtonInactiveForegroundColor = null;
             }
             else
             {
-                _titleBar.ButtonForegroundColor = Color.FromArgb(255, 230, 237, 243);
-                _titleBar.ButtonHoverForegroundColor = Color.FromArgb(255, 255, 255, 255);
-                _titleBar.ButtonHoverBackgroundColor = Color.FromArgb(28, 255, 255, 255);
-                _titleBar.ButtonPressedBackgroundColor = Color.FromArgb(48, 255, 255, 255);
-                _titleBar.ButtonInactiveForegroundColor = Color.FromArgb(255, 139, 148, 158);
+                var themeKey = isLight ? "Light" : "Dark";
+                var primary = ThemeBrushResolver.TryGetBrushForTheme(themeKey, "AppTextPrimaryBrush", out var pb) && pb is SolidColorBrush psb
+                    ? psb.Color
+                    : (isLight ? Color.FromArgb(255, 31, 35, 40) : Color.FromArgb(255, 230, 237, 243));
+                var muted = ThemeBrushResolver.TryGetBrushForTheme(themeKey, "AppTextMutedBrush", out var mb) && mb is SolidColorBrush msb
+                    ? msb.Color
+                    : (isLight ? Color.FromArgb(255, 89, 99, 110) : Color.FromArgb(255, 139, 148, 158));
+
+                _titleBar.ButtonForegroundColor = primary;
+                _titleBar.ButtonHoverForegroundColor = primary;
+                _titleBar.ButtonHoverBackgroundColor = Color.FromArgb(isLight ? (byte)24 : (byte)28, primary.R, primary.G, primary.B);
+                _titleBar.ButtonPressedBackgroundColor = Color.FromArgb(isLight ? (byte)40 : (byte)48, primary.R, primary.G, primary.B);
+                _titleBar.ButtonInactiveForegroundColor = muted;
             }
         }
     }
@@ -211,11 +220,17 @@ public sealed class ThemeService
 
 public sealed class AppStateService
 {
+    public nint MainWindowHandle { get; set; }
     public string? ActiveProjectId { get; set; }
     public string ActiveProjectName { get; set; } = string.Empty;
     public int PendingStagingCount { get; private set; }
     public CompiledRunRecord? PendingRestoreRun { get; private set; }
     public UpdateDownloadResult? ReadyUpdate { get; private set; }
+
+    // Deep-link payloads consumed by target pages
+    public int? PendingHubTabIndex { get; private set; }
+    public string? PendingRadarStackKey { get; private set; }
+    public string? PendingCmsBlockId { get; private set; }
 
     public event EventHandler<string>? NavigationRequested;
     public event EventHandler? ActiveProjectChanged;
@@ -228,6 +243,34 @@ public sealed class AppStateService
         ActiveProjectId = projectId;
         ActiveProjectName = projectName;
         ActiveProjectChanged?.Invoke(this, EventArgs.Empty);
+    }
+
+    public void RequestNavigateToHubTab(int tabIndex, string? radarStackKey = null)
+    {
+        PendingHubTabIndex = tabIndex;
+        PendingRadarStackKey = radarStackKey;
+        RequestNavigate("hub");
+    }
+
+    public (int? TabIndex, string? RadarStackKey) ConsumePendingHubDeepLink()
+    {
+        var result = (PendingHubTabIndex, PendingRadarStackKey);
+        PendingHubTabIndex = null;
+        PendingRadarStackKey = null;
+        return result;
+    }
+
+    public void RequestNavigateToCmsBlock(string blockId)
+    {
+        PendingCmsBlockId = blockId;
+        RequestNavigate("cms");
+    }
+
+    public string? ConsumePendingCmsBlockId()
+    {
+        var id = PendingCmsBlockId;
+        PendingCmsBlockId = null;
+        return id;
     }
 
     public void SetReadyUpdate(UpdateDownloadResult? update)

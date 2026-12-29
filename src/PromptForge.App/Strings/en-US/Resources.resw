@@ -297,4 +297,51 @@
   <data name="Error_UPDATE_SIZE_MISMATCH" xml:space="preserve"><value>Installer file size does not match the manifest. The downloaded file has been deleted.</value></data>
   <data name="Error_UPDATE_DISK_SPACE_LOW" xml:space="preserve"><value>Insufficient free disk space (at least 3x installer size is required) to download the update.</value></data>
   <data name="Error_UPDATE_INSTALLER_LAUNCH_FAILED" xml:space="preserve"><value>Failed to launch the update installer process. Please try again.</value></data>
+  <data name="Common_All" xml:space="preserve"><value>All</value></data>
+  <data name="Hub_PackHistoryHeader" xml:space="preserve"><value>Pack Version History</value></data>
+  <data name="Hub_RadarFilteredEmpty" xml:space="preserve"><value>No stacks match the current filter.</value></data>
+  <data name="Hub_StagingFilteredEmpty" xml:space="preserve"><value>No staging items match the current filter.</value></data>
+  <data name="Hub_StagingSelectHint" xml:space="preserve"><value>Select a staging item on the left to inspect its 3-way diff.</value></data>
+  <data name="Hub_AiModelLabel" xml:space="preserve"><value>AI Model</value></data>
+  <data name="Settings_LogsFilteredEmpty" xml:space="preserve"><value>No log entries match the selected level.</value></data>
+  <data name="Settings_LabelClaude" xml:space="preserve"><value>Anthropic Claude API Key</value></data>
+  <data name="Settings_RestoreBackup" xml:space="preserve"><value>Restore</value></data>
+  <data name="Settings_RestoreConfirmTitle" xml:space="preserve"><value>Restore SQLite Backup?</value></data>
+  <data name="Settings_RestoreConfirmMsg" xml:space="preserve"><value>A safety backup of your current data will be created automatically before restoring '{0}'. Continue?</value></data>
+  <data name="Settings_RestoreSuccessToast" xml:space="preserve"><value>Backup restored successfully. Reloading workspace...</value></data>
+  <data name="Projects_NoSnapshotsHint" xml:space="preserve"><value>No snapshots yet. Save a snapshot in Prompt Studio to track phase progress.</value></data>
+  <data name="Projects_NoDodHint" xml:space="preserve"><value>Select or save a snapshot to view its Phase DoD checklist.</value></data>
+  <data name="Projects_NoLocalRepo" xml:space="preserve"><value>No local repo linked</value></data>
+  <data name="Projects_Rename" xml:space="preserve"><value>Rename</value></data>
+  <data name="Projects_CompareSnapshots" xml:space="preserve"><value>Compare Diff</value></data>
+  <data name="Studio_ExcludeDesktopDocker" xml:space="preserve"><value>EXCLUDE: Desktop Native requires LOCAL_EMBEDDED</value></data>
+  <data name="Studio_MoreLintIssues" xml:space="preserve"><value>+ {0} more issue(s)...</value></data>
+  <data name="Studio_CustomVarsHeader" xml:space="preserve"><value>Advanced &amp; Custom Variables ({{var}})</value></data>
+  <data name="Studio_AddVarBtn" xml:space="preserve"><value>Add Variable</value></data>
+  <data name="Studio_QuickFixVar" xml:space="preserve"><value>Quick Fix</value></data>
+  <data name="Cms_NewBlockBtn" xml:space="preserve"><value>New Block</value></data>
+  <data name="Cms_DeleteBlockBtn" xml:space="preserve"><value>Delete Block</value></data>
+  <data name="Cms_NewRuleBtn" xml:space="preserve"><value>New Rule</value></data>
+  <data name="Cms_DeleteRuleConfirmTitle" xml:space="preserve"><value>Delete Logic Rule?</value></data>
+  <data name="Cms_DeleteRuleConfirmMsg" xml:space="preserve"><value>Are you sure you want to delete rule '{0}'? This directly affects prompt compilation.</value></data>
+  <data name="Cms_RuleIdHeader" xml:space="preserve"><value>Rule ID</value></data>
+  <data name="Cms_RulePriorityHeader" xml:space="preserve"><value>Priority</value></data>
+  <data name="Cms_RuleActionHeader" xml:space="preserve"><value>Action</value></data>
+  <data name="Cms_RuleTargetHeader" xml:space="preserve"><value>Target Block</value></data>
+  <data name="Cms_RuleDependsHeader" xml:space="preserve"><value>Depends On Block</value></data>
+  <data name="Cms_RuleExprHeader" xml:space="preserve"><value>Condition (Visual Builder / JSON AST)</value></data>
+  <data name="Cms_RuleErrorCodeHeader" xml:space="preserve"><value>Warning Code (optional for WARN)</value></data>
+  <data name="Cms_VisualAddAnd" xml:space="preserve"><value>+ AND</value></data>
+  <data name="Cms_VisualAddOr" xml:space="preserve"><value>+ OR</value></data>
+  <data name="Theme_Dark" xml:space="preserve"><value>Dark (Default)</value></data>
+  <data name="Theme_Light" xml:space="preserve"><value>Light</value></data>
+  <data name="Theme_System" xml:space="preserve"><value>System Default</value></data>
+  <data name="Lang_Vietnamese" xml:space="preserve"><value>Vietnamese (vi-VN)</value></data>
+  <data name="Lang_English" xml:space="preserve"><value>English (en-US)</value></data>
+  <data name="Staging_Pending" xml:space="preserve"><value>Pending</value></data>
+  <data name="Staging_Merged" xml:space="preserve"><value>Merged</value></data>
+  <data name="Staging_Rejected" xml:space="preserve"><value>Rejected</value></data>
+  <data name="Log_Error" xml:space="preserve"><value>Error</value></data>
+  <data name="Log_Warning" xml:space="preserve"><value>Warning</value></data>
+  <data name="Log_Info" xml:space="preserve"><value>Info</value></data>
 </root>

@@ -33,7 +33,9 @@ public sealed class ThreeWayMergeDialog
         string incomingNew,
         string userOverride)
     {
-        var mono = new FontFamily("Cascadia Code");
+        var mono = Microsoft.UI.Xaml.Application.Current.Resources.TryGetValue("AppMonoFont", out var fObj) && fObj is FontFamily ff
+            ? ff
+            : new FontFamily("Cascadia Code");
 
         var diffHost = new PooledWebViewHost { Height = 220 };
         var diffBorder = new Border
@@ -42,10 +44,10 @@ public sealed class ThreeWayMergeDialog
             BorderThickness = new Thickness(1),
             Child = diffHost
         };
-        if (ThemeBrushResolver.TryGetBrushForTheme(
-                _dialogs.ActiveTheme == ElementTheme.Light ? "Light" : "Dark",
-                "AppBorderBrush",
-                out var borderBrush) && borderBrush is not null)
+        var themeKey = ThemeBrushResolver.IsHighContrast()
+            ? "HighContrast"
+            : (_dialogs.ActiveTheme == ElementTheme.Light ? "Light" : "Dark");
+        if (ThemeBrushResolver.TryGetBrushForTheme(themeKey, "AppBorderBrush", out var borderBrush) && borderBrush is not null)
         {
             diffBorder.BorderBrush = borderBrush;
         }

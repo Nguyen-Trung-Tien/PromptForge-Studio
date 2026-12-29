@@ -69,10 +69,10 @@ public sealed class ExportDiffConfirmDialog
             Child = diffHost,
             Visibility = Visibility.Collapsed
         };
-        if (ThemeBrushResolver.TryGetBrushForTheme(
-                _dialogs.ActiveTheme == ElementTheme.Light ? "Light" : "Dark",
-                "AppBorderBrush",
-                out var borderBrush) && borderBrush is not null)
+        var themeKey = ThemeBrushResolver.IsHighContrast()
+            ? "HighContrast"
+            : (_dialogs.ActiveTheme == ElementTheme.Light ? "Light" : "Dark");
+        if (ThemeBrushResolver.TryGetBrushForTheme(themeKey, "AppBorderBrush", out var borderBrush) && borderBrush is not null)
         {
             diffBorder.BorderBrush = borderBrush;
         }
@@ -104,11 +104,14 @@ public sealed class ExportDiffConfirmDialog
             DefaultButton = ContentDialogButton.Primary
         };
 
+        var previewSucceeded = false;
+
         void UpdatePrimaryEnabled()
         {
             var isLocal = modeRadio.SelectedIndex == 1;
-            dialog.IsPrimaryButtonEnabled = !string.IsNullOrWhiteSpace(targetBox.Text) &&
-                                            (!isLocal || confirmCheck.IsChecked == true);
+            var path = targetBox.Text.Trim();
+            dialog.IsPrimaryButtonEnabled = !string.IsNullOrWhiteSpace(path) &&
+                                            (!isLocal || (Directory.Exists(path) && previewSucceeded && confirmCheck.IsChecked == true));
         }
 
         async Task RefreshDiffPreviewAsync()
@@ -116,6 +119,7 @@ public sealed class ExportDiffConfirmDialog
             errorPanel.Clear();
             diffList.Items.Clear();
             currentEntries.Clear();
+            previewSucceeded = false;
             var isLocal = modeRadio.SelectedIndex == 1;
             diffList.Visibility = isLocal ? Visibility.Visible : Visibility.Collapsed;
             diffBorder.Visibility = isLocal ? Visibility.Visible : Visibility.Collapsed;
@@ -126,6 +130,7 @@ public sealed class ExportDiffConfirmDialog
                 var prev = await _exportBridge.PreviewLocalRepoExportAsync(bundle, targetBox.Text.Trim());
                 if (prev.IsSuccess && prev.Value is not null)
                 {
+                    previewSucceeded = true;
                     foreach (var entry in prev.Value.Entries)
                     {
                         currentEntries.Add(entry);
@@ -189,7 +194,26 @@ public sealed class ExportDiffConfirmDialog
             await RefreshDiffPreviewAsync();
         };
 
-        modeRadio.SelectionChanged += async (_, _) => await RefreshDiffPreviewAsync();
+        modeRadio.SelectionChanged += async (_, _) =>
+        {
+            var isLocal = modeRadio.SelectedIndex == 1;
+            var cur = targetBox.Text.Trim();
+            if (!isLocal && !cur.EndsWith(".zip", StringComparison.OrdinalIgnoreCase))
+            {
+                var safeName = string.IsNullOrWhiteSpace(bundle.Config.ProjectName) ? "prompts" : bundle.Config.ProjectName.Replace(' ', '_');
+                targetBox.Text = Path.Combine(
+                    Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments),
+                    $"{safeName}_prompts.zip");
+            }
+            else if (isLocal && cur.EndsWith(".zip", StringComparison.OrdinalIgnoreCase))
+            {
+                targetBox.Text = !string.IsNullOrWhiteSpace(defaultRepoPath)
+                    ? defaultRepoPath
+                    : Path.GetDirectoryName(cur) ?? string.Empty;
+            }
+
+            await RefreshDiffPreviewAsync();
+        };
         targetBox.TextChanged += (_, _) => UpdatePrimaryEnabled();
         confirmCheck.Checked += (_, _) => UpdatePrimaryEnabled();
         confirmCheck.Unchecked += (_, _) => UpdatePrimaryEnabled();

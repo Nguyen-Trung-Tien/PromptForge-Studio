@@ -34,6 +34,7 @@ public static class ServiceCollectionExtensions
         paths.EnsureDirectoriesExist();
 
         services.AddSingleton(paths);
+        services.AddSingleton<IAppPaths>(paths);
         services.AddSingleton<IConfigUpcaster, ConfigUpcasterPipeline>();
         services.AddSingleton<IConfigService, ConfigService>();
 
@@ -81,6 +82,7 @@ public static class ServiceCollectionExtensions
             defaultBaseUrl: "http://localhost:11434/v1",
             requireApiKey: false));
         services.AddSingleton<ILlmProviderPort, GeminiLlmAdapter>();
+        services.AddSingleton<ILlmProviderPort, ClaudeLlmAdapter>();
         services.AddSingleton<IAiKnowledgeIngestionService, AiKnowledgeIngestionService>();
 
         // Security, Workspace, Diagnostics & Async Worker Engine

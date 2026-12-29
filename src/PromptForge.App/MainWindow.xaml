@@ -10,7 +10,7 @@
         <MicaBackdrop Kind="BaseAlt" />
     </Window.SystemBackdrop>
 
-    <Grid x:Name="RootShellGrid" Background="{ThemeResource AppCanvasBrush}">
+    <Grid x:Name="RootShellGrid" Background="Transparent">
         <Grid.RowDefinitions>
             <RowDefinition Height="40" />
             <RowDefinition Height="*" />
@@ -23,6 +23,7 @@
             <KeyboardAccelerator Key="E" Modifiers="Control" Invoked="OnShortcutExport" />
             <KeyboardAccelerator Key="N" Modifiers="Control" Invoked="OnShortcutNewProject" />
             <KeyboardAccelerator Key="Delete" Invoked="OnShortcutDelete" />
+            <KeyboardAccelerator Key="Escape" Invoked="OnShortcutEscape" />
             <KeyboardAccelerator Key="F5" Invoked="OnShortcutRefresh" />
             <KeyboardAccelerator Key="R" Modifiers="Control" Invoked="OnShortcutRefresh" />
         </Grid.KeyboardAccelerators>
@@ -48,7 +49,17 @@
                     FontWeight="SemiBold"
                     Foreground="{ThemeResource AppTextPrimaryBrush}"
                     VerticalAlignment="Center" />
-                <controls:StatusBadge x:Name="ActiveProjectBadge" Tone="Info" />
+                <Button
+                    x:Name="ProjectSwitcherButton"
+                    Padding="0"
+                    Background="Transparent"
+                    BorderThickness="0"
+                    Click="OnProjectSwitcherClicked">
+                    <StackPanel Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+                        <controls:StatusBadge x:Name="ActiveProjectBadge" Tone="Info" />
+                        <FontIcon Glyph="&#xE70D;" FontSize="9" Foreground="{ThemeResource AppTextMutedBrush}" VerticalAlignment="Center" />
+                    </StackPanel>
+                </Button>
             </StackPanel>
 
             <Button
@@ -109,8 +120,10 @@
             Grid.Row="1"
             IsBackButtonVisible="Collapsed"
             IsSettingsVisible="False"
-            PaneDisplayMode="Left"
-            OpenPaneLength="232"
+            PaneDisplayMode="Auto"
+            CompactModeThresholdWidth="1160"
+            ExpandedModeThresholdWidth="1160"
+            OpenPaneLength="220"
             CompactPaneLength="48"
             SelectionChanged="OnNavigationSelectionChanged">
             <NavigationView.MenuItems>

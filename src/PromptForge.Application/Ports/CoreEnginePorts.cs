@@ -24,6 +24,8 @@ public interface IKnowledgeRepository
         bool? overriddenOnly = null,
         CancellationToken ct = default);
 
+    Task<Result<Unit, AppError>> UpsertPromptBlockAsync(PromptBlock block, CancellationToken ct = default);
+    Task<Result<Unit, AppError>> DeletePromptBlockAsync(string blockId, CancellationToken ct = default);
     Task<Result<Unit, AppError>> UpsertUserOverrideAsync(UserBlockOverride userOverride, CancellationToken ct = default);
     Task<Result<Unit, AppError>> DeleteUserOverrideAsync(string blockId, CancellationToken ct = default);
     Task<Result<Unit, AppError>> UpsertLogicRuleAsync(LogicRule rule, CancellationToken ct = default);

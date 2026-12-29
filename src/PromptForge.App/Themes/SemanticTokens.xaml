@@ -15,8 +15,8 @@
             <SolidColorBrush x:Key="AppTextPrimaryBrush" Color="#E6EDF3" />
             <SolidColorBrush x:Key="AppTextMutedBrush" Color="#8B949E" />
             <SolidColorBrush x:Key="AppTextOnAccentBrush" Color="#FFFFFF" />
-            <SolidColorBrush x:Key="AppBrandAccentBrush" Color="#3B82F6" />
-            <SolidColorBrush x:Key="AppBrandAccentHoverBrush" Color="#60A5FA" />
+            <SolidColorBrush x:Key="AppBrandAccentBrush" Color="#2563EB" />
+            <SolidColorBrush x:Key="AppBrandAccentHoverBrush" Color="#1D4ED8" />
             <SolidColorBrush x:Key="AppSuccessBrush" Color="#3FB950" />
             <SolidColorBrush x:Key="AppSuccessSubtleBrush" Color="#16291D" />
             <SolidColorBrush x:Key="AppWarningBrush" Color="#D29922" />

@@ -105,7 +105,7 @@ public sealed partial class ProjectsViewModel : ObservableObject, IActivatableVi
                                p.Name.Contains(q, StringComparison.OrdinalIgnoreCase) ||
                                (p.LocalRepoPath?.Contains(q, StringComparison.OrdinalIgnoreCase) ?? false);
             var matchesPlatform = PlatformFilter == "ALL" ||
-                                  p.ConfigJson.Contains(PlatformFilter, StringComparison.OrdinalIgnoreCase);
+                                  GetProjectPlatform(p).Equals(PlatformFilter, StringComparison.OrdinalIgnoreCase);
             return matchesQuery && matchesPlatform;
         });
 
@@ -221,7 +221,16 @@ public sealed partial class ProjectsViewModel : ObservableObject, IActivatableVi
         }
         else
         {
-            SelectedRun = SelectedRun with { PhaseChecklistJson = json };
+            var updatedRun = SelectedRun with { PhaseChecklistJson = json };
+            SelectedRun = updatedRun;
+            for (var i = 0; i < CompiledRuns.Count; i++)
+            {
+                if (CompiledRuns[i].Id == updatedRun.Id)
+                {
+                    CompiledRuns[i] = updatedRun;
+                    break;
+                }
+            }
         }
     }
 
@@ -257,6 +266,34 @@ public sealed partial class ProjectsViewModel : ObservableObject, IActivatableVi
         {
             FatalError = res.Error;
             return;
+        }
+
+        await LoadProjectsAsync(_pageCts?.Token ?? CancellationToken.None);
+        await SelectProjectAsync(res.Value);
+    }
+
+    public async Task RenameProjectAsync(ProjectRecord target, string newName)
+    {
+        if (string.IsNullOrWhiteSpace(newName)) return;
+
+        var cfg = ProjectConfig.FromJson(target.ConfigJson) with { ProjectName = newName.Trim() };
+        var updatedJson = JsonSerializer.Serialize(cfg, new JsonSerializerOptions
+        {
+            WriteIndented = true,
+            PropertyNamingPolicy = JsonNamingPolicy.CamelCase
+        });
+
+        var updated = target with { Name = newName.Trim(), ConfigJson = updatedJson };
+        var res = await _repo.UpsertProjectAsync(updated, expectedVersion: target.Version);
+        if (!res.IsSuccess || res.Value is null)
+        {
+            FatalError = res.Error;
+            return;
+        }
+
+        if (string.Equals(_appState.ActiveProjectId, target.Id, StringComparison.Ordinal))
+        {
+            _appState.SetActiveProject(res.Value.Id, res.Value.Name);
         }
 
         await LoadProjectsAsync(_pageCts?.Token ?? CancellationToken.None);
@@ -352,7 +389,37 @@ public sealed partial class ProjectsViewModel : ObservableObject, IActivatableVi
         var summary = LatestScanSummary;
         if (SelectedProject is not null)
         {
-            var json = JsonSerializer.Serialize(summary.ProposedConfig, new JsonSerializerOptions
+            // Merge detected fields into existing ProjectConfig to preserve user-configured variables
+            var existing = ProjectConfig.FromJson(SelectedProject.ConfigJson);
+            var mergedVars = new Dictionary<string, string>(existing.Variables, StringComparer.OrdinalIgnoreCase);
+            foreach (var kv in StackPresetDefaults.GetDefaults(summary.ProposedConfig.Stack))
+            {
+                if (!mergedVars.ContainsKey(kv.Key))
+                {
+                    mergedVars[kv.Key] = kv.Value;
+                }
+            }
+
+            foreach (var kv in summary.ProposedConfig.Variables)
+            {
+                if (!string.IsNullOrWhiteSpace(kv.Value))
+                {
+                    mergedVars[kv.Key] = kv.Value;
+                }
+            }
+
+            var mergedConfig = existing with
+            {
+                Platform = summary.ProposedConfig.Platform,
+                Stack = summary.ProposedConfig.Stack,
+                InfraMode = summary.ProposedConfig.InfraMode,
+                DesktopTopology = summary.ProposedConfig.DesktopTopology,
+                DesktopStack = summary.ProposedConfig.DesktopStack,
+                WebStack = summary.ProposedConfig.WebStack,
+                Variables = mergedVars
+            };
+
+            var json = JsonSerializer.Serialize(mergedConfig, new JsonSerializerOptions
             {
                 WriteIndented = true,
                 PropertyNamingPolicy = JsonNamingPolicy.CamelCase
@@ -393,10 +460,27 @@ public sealed partial class ProjectsViewModel : ObservableObject, IActivatableVi
         if (!bundleRes.IsSuccess)
         {
             FatalError = bundleRes.Error;
+            if (bundleRes.Error is not null)
+            {
+                _toast.Show(_loc.GetString("Projects_Title"), _loc.GetErrorMessage(bundleRes.Error), ToastSeverity.Error);
+            }
+
             return null;
         }
 
         return bundleRes.Value;
+    }
+
+    private static string GetProjectPlatform(ProjectRecord project)
+    {
+        try
+        {
+            return ProjectConfig.FromJson(project.ConfigJson).Platform;
+        }
+        catch
+        {
+            return string.Empty;
+        }
     }
 
     private async Task LoadProjectsAsync(CancellationToken ct)

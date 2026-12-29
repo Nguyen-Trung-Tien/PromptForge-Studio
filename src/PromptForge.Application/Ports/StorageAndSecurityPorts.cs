@@ -31,10 +31,25 @@ public interface IConfigService
     Task<Result<Unit, AppError>> SaveAsync(AppConfig config, CancellationToken ct = default);
 }
 
+public interface IAppPaths
+{
+    string BaseDirectory { get; }
+    string DataDirectory { get; }
+    string DatabasePath { get; }
+    string BackupsDirectory { get; }
+    string LogsDirectory { get; }
+    string VaultDirectory { get; }
+    string UpdatesDirectory { get; }
+    string PendingCleanupPath { get; }
+    string ConfigPath { get; }
+    void EnsureDirectoriesExist();
+}
+
 public interface IBackupRetentionManager
 {
     Task<Result<BackupRecord, AppError>> CreateBackupAsync(string reason, CancellationToken ct = default);
     Task<Result<IReadOnlyList<BackupRecord>, AppError>> ListBackupsAsync(CancellationToken ct = default);
+    Task<Result<Unit, AppError>> RestoreBackupAsync(string backupFilePath, CancellationToken ct = default);
 }
 
 public interface IMigrationRunner

@@ -12,21 +12,18 @@ Mọi commit bắt buộc tuân theo chuẩn Conventional Commits:
 Ví dụ: `docs(phase-0): initialize architecture specs, ADRs and agent governance`
 
 ## 2. Cổng kiểm định `verify` (Bắt buộc xanh 100% trước khi xong task/PR)
-Từ Phase 1 trở đi, mọi thay đổi mã nguồn phải vượt qua chuỗi kiểm định sau (trên PowerShell Windows):
+Mọi thay đổi mã nguồn phải vượt qua cổng kiểm định chuẩn trên PowerShell Windows:
 
 ```powershell
-# 1. Build Release/Debug với TreatWarningsAsErrors=true & NuGetAudit
-dotnet build PromptForge.sln --configuration Release --no-incremental; if ($LASTEXITCODE -ne 0) { exit 1 }
-
-# 2. Quét lỗ hổng phụ thuộc trực tiếp & bắc cầu (Supply Chain Gate)
-dotnet list PromptForge.sln package --vulnerable --include-transitive; if ($LASTEXITCODE -ne 0) { exit 1 }
-
-# 3. Kiểm tra đồng bộ khóa i18n (vi-VN <-> en-US <-> ErrorCodes)
-powershell -NoProfile -ExecutionPolicy Bypass -File .agents/skills/i18n-sync/scripts/check-i18n.ps1; if ($LASTEXITCODE -ne 0) { exit 1 }
-
-# 4. Chạy toàn bộ Unit, Integration & NetArchTest
-dotnet test PromptForge.sln --configuration Release --no-build; if ($LASTEXITCODE -ne 0) { exit 1 }
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts/verify.ps1
 ```
+
+Script `scripts/verify.ps1` thực thi đầy đủ chuỗi kiểm định:
+1. `dotnet build build/PromptForgeStudio.slnx --configuration Release --no-incremental` (với `TreatWarningsAsErrors=true` & `NuGetAudit`)
+2. `dotnet list build/PromptForgeStudio.slnx package --vulnerable --include-transitive` (Supply Chain Gate)
+3. `scripts/check-i18n.ps1` (khớp 1-1 `vi-VN` <-> `en-US` <-> `ErrorCodes`)
+4. `scripts/check-xaml-tokens.ps1` (0 hardcoded HEX, 0 Emoji)
+5. `dotnet test build/PromptForgeStudio.slnx --configuration Release --no-build` (Unit, Integration, `NetArchTest`, và **Seeded End-to-End Compile Test** đảm bảo 0 `LINT_UNRESOLVED_VAR`)
 
 ## 3. Quy tắc dừng & báo cáo
 - Nếu bất kỳ bước nào trong cổng `verify` thất bại, **cấm bỏ qua hoặc nới lỏng rule** (như tắt `TreatWarningsAsErrors` hay `NuGetAudit`); phải khắc phục tận gốc và chạy lại toàn bộ cổng `verify`.
