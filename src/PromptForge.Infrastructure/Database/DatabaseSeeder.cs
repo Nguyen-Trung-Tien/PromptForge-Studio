@@ -205,10 +205,11 @@ public sealed class DatabaseSeeder : IDatabaseSeeder
                 "Web Fullstack — Đặc tả Kiến trúc & ADR",
                 """
                 # Phase 0 — Kiến trúc {{project_name}} (Web Fullstack)
-                Thiết lập tài liệu kiến trúc cho {{project_name}} sử dụng {{frontend_stack}} và {{backend_stack}}.
+                Thiết lập tài liệu kiến trúc ({{repo_mode}}) cho {{project_name}} sử dụng {{frontend_stack}} và {{backend_stack}}.
                 - Database: {{database_engine}} trên cổng {{database_port}}.
                 - ORM: {{orm_framework}} với migration chuẩn hóa.
-                - Xác thực & phân quyền: {{auth_strategy}}.
+                - Xác thực & phân quyền: {{auth_strategy}} (Vai trò: {{roles}}).
+                - Giao diện & Ngôn ngữ: Phong cách `{{ui_style}}`, Theme `{{theme_name}}` (Backbone `{{theme_backbone}}`, Accent `{{theme_accent}}`), i18n `{{i18n_locale}}`.
                 """
             ),
             (
@@ -246,7 +247,7 @@ public sealed class DatabaseSeeder : IDatabaseSeeder
                 "Web Fullstack — Next.js App Router & Design Tokens",
                 """
                 # Phase 3 — Giao diện Next.js cho {{project_name}}
-                Triển khai Next.js App Router kết nối {{api_base_url}}, dùng semantic design tokens và hỗ trợ đủ 5 trạng thái UI.
+                Triển khai Next.js App Router kết nối {{api_base_url}}, phong cách `{{ui_style}}` với Theme `{{theme_name}}` (`{{theme_backbone}}` / `{{theme_accent}}`), ngôn ngữ `{{i18n_locale}}` và hỗ trợ đủ 5 trạng thái UI.
                 """
             ),
             (
@@ -272,8 +273,9 @@ public sealed class DatabaseSeeder : IDatabaseSeeder
                 "Desktop Native — Kiến trúc Clean/Hexagonal & ADR",
                 """
                 # Phase 0 — Kiến trúc {{project_name}} (Desktop Native)
-                Chốt kiến trúc Clean/Hexagonal 4 tầng trên {{dotnet_version}} kết hợp {{ui_framework}} và {{storage_engine}}.
-                Dữ liệu cục bộ lưu tại {{local_data_root}} dưới quyền người dùng chuẩn.
+                Chốt kiến trúc Clean/Hexagonal 4 tầng ({{repo_mode}}) trên {{dotnet_version}} kết hợp {{ui_framework}} và {{storage_engine}}.
+                - Dữ liệu cục bộ lưu tại {{local_data_root}} dưới quyền người dùng chuẩn (Vai trò: {{roles}}).
+                - Giao diện & Ngôn ngữ: Phong cách `{{ui_style}}`, Theme `{{theme_name}}` (Backbone `{{theme_backbone}}`, Accent `{{theme_accent}}`), i18n `{{i18n_locale}}`.
                 """
             ),
             (
@@ -336,7 +338,7 @@ public sealed class DatabaseSeeder : IDatabaseSeeder
                 "Desktop Native — WinUI 3 Semantic Tokens, Multi-DPI & Release",
                 """
                 # Phase 4 — Giao diện WinUI 3 & Kiểm định {{project_name}}
-                Áp dụng `SemanticTokens.xaml`, Mica Alt cho TitleBar/Sidebar, 0 Emoji, Multi-DPI 100%-200% và đóng gói Unpackaged Self-Contained bằng {{packaging_tool}}.
+                Áp dụng `SemanticTokens.xaml` theo phong cách `{{ui_style}}`, Theme `{{theme_name}}` (`{{theme_backbone}}` / `{{theme_accent}}`), i18n `{{i18n_locale}}`, 0 Emoji, Multi-DPI 100%-200% và đóng gói Unpackaged Self-Contained bằng {{packaging_tool}}.
                 """
             )
         };
@@ -366,6 +368,23 @@ public sealed class DatabaseSeeder : IDatabaseSeeder
             cmd.Parameters.AddWithValue("@content_hash", ComputeSha256(b.ContentMd));
             cmd.Parameters.AddWithValue("@updated_at", SeedTimestamp);
             await cmd.ExecuteNonQueryAsync(ct).ConfigureAwait(false);
+
+            // Idempotently upgrade legacy v1 seeded UI/Phase-0 blocks that did not reference {{ui_style}}
+            if (b.ContentMd.Contains("{{ui_style}}", StringComparison.Ordinal))
+            {
+                await using var upCmd = conn.CreateCommand();
+                upCmd.Transaction = tx;
+                upCmd.CommandText = """
+                    UPDATE prompt_blocks
+                    SET content_md = @content_md, content_hash = @content_hash
+                    WHERE id = @id AND pack_id = @pack_id AND version = 1 AND content_md NOT LIKE '%{{ui_style}}%';
+                    """;
+                upCmd.Parameters.AddWithValue("@id", b.Id);
+                upCmd.Parameters.AddWithValue("@pack_id", CorePackId);
+                upCmd.Parameters.AddWithValue("@content_md", b.ContentMd);
+                upCmd.Parameters.AddWithValue("@content_hash", ComputeSha256(b.ContentMd));
+                await upCmd.ExecuteNonQueryAsync(ct).ConfigureAwait(false);
+            }
         }
     }
 

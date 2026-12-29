@@ -50,7 +50,7 @@ public sealed class SeededEndToEndCompileTests
         var compiler = new PromptCompilerService(repo, ruleEngine, new TemplateValidator(), new TiktokenCounterService());
         var linter = new CrossPhaseContractLinter();
 
-        // 1. Desktop Native with stale snake_case variable in Variables must still use updated ProjectName
+        // 1. Desktop Native with stale snake_case variable in Variables must still use updated ProjectName & UI/Theme vars
         var desktopConfig = new ProjectConfig
         {
             ProjectName = "Renamed Desktop Studio",
@@ -60,7 +60,11 @@ public sealed class SeededEndToEndCompileTests
             DesktopTopology = "LOCAL_EMBEDDED",
             Variables = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
             {
-                ["project_name"] = "Stale Old Name"
+                ["project_name"] = "Stale Old Name",
+                ["ui_style"] = "LINEAR_SOLID",
+                ["theme_name"] = "Nord Frost",
+                ["i18n_locale"] = "bilingual",
+                ["repoMode"] = "BROWNFIELD_UPGRADE"
             }
         };
 
@@ -71,6 +75,10 @@ public sealed class SeededEndToEndCompileTests
         desktopLint.Value!.Issues.Where(i => i.Code == ErrorCodes.LintUnresolvedVar).Should().BeEmpty();
         desktopCompile.Value!.Phases[0].MarkdownContent.Should().Contain("Renamed Desktop Studio");
         desktopCompile.Value!.Phases[0].MarkdownContent.Should().NotContain("Stale Old Name");
+        desktopCompile.Value!.Phases[0].MarkdownContent.Should().Contain("LINEAR_SOLID");
+        desktopCompile.Value!.Phases[0].MarkdownContent.Should().Contain("Nord Frost");
+        desktopCompile.Value!.Phases[0].MarkdownContent.Should().Contain("bilingual");
+        desktopCompile.Value!.Phases[0].MarkdownContent.Should().Contain("BROWNFIELD_UPGRADE");
 
         // 2. Web Fullstack should compile cleanly with 0 unresolved variables and no Desktop blocks
         var webConfig = new ProjectConfig

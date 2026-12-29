@@ -22,6 +22,7 @@ public sealed partial class PromptStudioPage : Page
     private readonly DialogService _dialogs;
     private readonly ThemeAdvisorDialog _themeAdvisor;
     private readonly ExportDiffConfirmDialog _exportDialog;
+    private readonly ImportOrCreatePromptDialog _promptDialog;
     private readonly AppStateService _appState;
 
     private bool _webViewAttached;
@@ -39,6 +40,7 @@ public sealed partial class PromptStudioPage : Page
         _dialogs = sp.GetRequiredService<DialogService>();
         _themeAdvisor = sp.GetRequiredService<ThemeAdvisorDialog>();
         _exportDialog = sp.GetRequiredService<ExportDiffConfirmDialog>();
+        _promptDialog = sp.GetRequiredService<ImportOrCreatePromptDialog>();
         _appState = sp.GetRequiredService<AppStateService>();
 
         _vm.SetUiDispatcher(action => DispatcherQueue.TryEnqueue(() => action()));
@@ -156,6 +158,7 @@ public sealed partial class PromptStudioPage : Page
         WizardHeaderText.Text = _loc.GetString("Studio_WizardHeader");
         ThemeAdvisorButton.Content = _loc.GetString("Studio_ThemeAdvisorBtn");
         ScanRepoButton.Content = _loc.GetString("Studio_ScanRepoBtn");
+        AddPromptButton.Content = _loc.GetString("Studio_AddPromptBtn");
         CustomVarsExpander.Header = _loc.GetString("Studio_CustomVarsHeader");
         NewVarKeyBox.PlaceholderText = "snake_case_key";
         NewVarValueBox.PlaceholderText = "value";
@@ -322,6 +325,10 @@ public sealed partial class PromptStudioPage : Page
                             if (capturedKey.Equals("platform", StringComparison.OrdinalIgnoreCase))
                             {
                                 RebuildWizardForm();
+                            }
+                            else if (capturedKey.Equals("stack", StringComparison.OrdinalIgnoreCase))
+                            {
+                                RebuildCustomVarsList();
                             }
                         }
                     };
@@ -644,6 +651,21 @@ public sealed partial class PromptStudioPage : Page
         {
             _vm.ApplyThemePalette(chosen);
             RebuildCustomVarsList();
+        }
+    }
+
+    private async void OnAddPromptClicked(object sender, RoutedEventArgs e)
+    {
+        if (XamlRoot is null) return;
+        var activePhaseKey = _vm.ActivePhaseIndex >= 0 && _vm.ActivePhaseIndex < _vm.Phases.Count
+            ? _vm.Phases[_vm.ActivePhaseIndex].PhaseKey
+            : "phase_0";
+        var currentPlatform = _vm.GetWizardValue("platform", "DESKTOP_NATIVE");
+
+        var draft = await _promptDialog.ShowAsync(XamlRoot, activePhaseKey, currentPlatform);
+        if (draft is not null)
+        {
+            await _vm.AddCustomPromptBlockAsync(draft.Title, draft.Slug, draft.PhaseKey, draft.PlatformKey, draft.ContentMd);
         }
     }
 

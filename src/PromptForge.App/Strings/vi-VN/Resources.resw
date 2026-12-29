@@ -344,4 +344,14 @@
   <data name="Log_Error" xml:space="preserve"><value>Lỗi (ERROR)</value></data>
   <data name="Log_Warning" xml:space="preserve"><value>Cảnh báo (WARNING)</value></data>
   <data name="Log_Info" xml:space="preserve"><value>Thông tin (INFO)</value></data>
+  <data name="Studio_AddPromptBtn" xml:space="preserve"><value>Thêm / Nhập Prompt</value></data>
+  <data name="PromptDialog_Title" xml:space="preserve"><value>Thêm hoặc Nhập Prompt Block</value></data>
+  <data name="PromptDialog_ImportFileBtn" xml:space="preserve"><value>Chọn tệp từ máy (.md / .txt)</value></data>
+  <data name="PromptDialog_TitleHeader" xml:space="preserve"><value>Tiêu đề Prompt Block</value></data>
+  <data name="PromptDialog_SlugHeader" xml:space="preserve"><value>Slug (tự tạo nếu để trống)</value></data>
+  <data name="PromptDialog_PhaseHeader" xml:space="preserve"><value>Phase áp dụng</value></data>
+  <data name="PromptDialog_PlatformHeader" xml:space="preserve"><value>Nền tảng</value></data>
+  <data name="PromptDialog_ContentHeader" xml:space="preserve"><value>Nội dung Markdown (dán thủ công hoặc nhập từ tệp)</value></data>
+  <data name="PromptDialog_ContentPlaceholder" xml:space="preserve"><value># Tiêu đề&#x0A;Nhập hoặc dán nội dung prompt tại đây (hỗ trợ {{project_name}}, {{ui_style}}...)</value></data>
+  <data name="PromptDialog_AddedToast" xml:space="preserve"><value>Đã thêm Prompt Block '{0}' vào {1}.</value></data>
 </root>

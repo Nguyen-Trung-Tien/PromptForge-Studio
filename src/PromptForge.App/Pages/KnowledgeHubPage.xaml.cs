@@ -141,27 +141,46 @@ public sealed partial class KnowledgeHubPage : Page
         StagingSelectHintText.Text = _loc.GetString("Hub_StagingSelectHint");
         OfflineModeBadge.Text = _loc.GetString("Hub_OfflineModeBadge");
 
-        var prevStg = (StagingStatusCombo.SelectedItem as ComboBoxItem)?.Tag as string ?? _vm.StagingStatusFilter;
-        StagingStatusCombo.Items.Clear();
-        StagingStatusCombo.Items.Add(new ComboBoxItem { Content = _loc.GetString("Staging_Pending"), Tag = "PENDING" });
-        StagingStatusCombo.Items.Add(new ComboBoxItem { Content = _loc.GetString("Staging_Merged"), Tag = "MERGED" });
-        StagingStatusCombo.Items.Add(new ComboBoxItem { Content = _loc.GetString("Staging_Rejected"), Tag = "REJECTED" });
-        StagingStatusCombo.Items.Add(new ComboBoxItem { Content = _loc.GetString("Common_All"), Tag = "ALL" });
-        StagingStatusCombo.SelectedIndex = prevStg switch
+        var stgItems = new (string Tag, string Label)[]
         {
-            "MERGED" => 1,
-            "REJECTED" => 2,
-            "ALL" => 3,
-            _ => 0
+            ("PENDING", _loc.GetString("Staging_Pending")),
+            ("MERGED", _loc.GetString("Staging_Merged")),
+            ("REJECTED", _loc.GetString("Staging_Rejected")),
+            ("ALL", _loc.GetString("Common_All"))
         };
+        if (StagingStatusCombo.Items.Count == stgItems.Length && StagingStatusCombo.Items.All(x => x is ComboBoxItem))
+        {
+            for (var i = 0; i < stgItems.Length; i++)
+            {
+                var cbi = (ComboBoxItem)StagingStatusCombo.Items[i];
+                cbi.Content = stgItems[i].Label;
+                cbi.Tag = stgItems[i].Tag;
+            }
+        }
+        else
+        {
+            StagingStatusCombo.Items.Clear();
+            foreach (var it in stgItems) StagingStatusCombo.Items.Add(new ComboBoxItem { Content = it.Label, Tag = it.Tag });
+            StagingStatusCombo.SelectedIndex = _vm.StagingStatusFilter switch { "MERGED" => 1, "REJECTED" => 2, "ALL" => 3, _ => 0 };
+        }
 
-        var prevRadarIdx = RadarFilterCombo.SelectedIndex;
-        RadarFilterCombo.Items.Clear();
-        RadarFilterCombo.Items.Add(_loc.GetString("Hub_RadarFilterAll"));
-        RadarFilterCombo.Items.Add(_loc.GetString("Hub_RadarFilterSafe"));
-        RadarFilterCombo.Items.Add(_loc.GetString("Hub_RadarFilterEol"));
-        RadarFilterCombo.Items.Add(_loc.GetString("Hub_RadarFilterCve"));
-        RadarFilterCombo.SelectedIndex = prevRadarIdx >= 0 && prevRadarIdx < RadarFilterCombo.Items.Count ? prevRadarIdx : 0;
+        var radarLabels = new[]
+        {
+            _loc.GetString("Hub_RadarFilterAll"),
+            _loc.GetString("Hub_RadarFilterSafe"),
+            _loc.GetString("Hub_RadarFilterEol"),
+            _loc.GetString("Hub_RadarFilterCve")
+        };
+        if (RadarFilterCombo.Items.Count == radarLabels.Length && RadarFilterCombo.Items.All(x => x is ComboBoxItem))
+        {
+            for (var i = 0; i < radarLabels.Length; i++) ((ComboBoxItem)RadarFilterCombo.Items[i]).Content = radarLabels[i];
+        }
+        else
+        {
+            RadarFilterCombo.Items.Clear();
+            foreach (var lbl in radarLabels) RadarFilterCombo.Items.Add(new ComboBoxItem { Content = lbl });
+            RadarFilterCombo.SelectedIndex = 0;
+        }
     }
 
     private void RenderAll()

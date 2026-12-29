@@ -251,6 +251,56 @@ public sealed partial class PromptStudioViewModel : ObservableObject, INavigatio
         _toastService.Show(_loc.GetString("ThemeAdvisor_Title"), spec.Name, ToastSeverity.Success);
     }
 
+    public async Task<bool> AddCustomPromptBlockAsync(
+        string title,
+        string slug,
+        string phaseKey,
+        string platformKey,
+        string contentMd)
+    {
+        if (_activePack is null) return false;
+
+        var normalized = contentMd.Replace("\r\n", "\n", StringComparison.Ordinal);
+        var hash = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(normalized))).ToLowerInvariant();
+        var block = new PromptBlock(
+            Id: $"blk_custom_{Guid.NewGuid():N}"[..18],
+            PackId: _activePack.Id,
+            Slug: slug.Trim(),
+            PhaseKey: phaseKey,
+            PlatformKey: platformKey,
+            Category: "custom",
+            Title: title.Trim(),
+            ContentMd: normalized,
+            ContentHash: hash,
+            Version: 1,
+            IsActive: true,
+            UpdatedAt: DateTimeOffset.UtcNow.ToString("O"));
+
+        var res = await _repo.UpsertPromptBlockAsync(block);
+        if (!res.IsSuccess)
+        {
+            FatalError = res.Error;
+            return false;
+        }
+
+        // Recompile immediately and jump to the target phase so the user sees the new prompt right away
+        await ExecuteCompileAsync(Interlocked.Increment(ref _compileSequenceId), BuildCurrentProjectConfig(), _pageCts?.Token ?? CancellationToken.None);
+        for (var i = 0; i < Phases.Count; i++)
+        {
+            if (Phases[i].PhaseKey.Equals(phaseKey, StringComparison.OrdinalIgnoreCase))
+            {
+                SelectPhase(i);
+                break;
+            }
+        }
+
+        _toastService.Show(
+            _loc.GetString("Studio_Title"),
+            string.Format(_loc.GetString("PromptDialog_AddedToast"), block.Title, phaseKey),
+            ToastSeverity.Success);
+        return true;
+    }
+
     public void SelectPhase(int index)
     {
         if (index < 0 || index >= Phases.Count)

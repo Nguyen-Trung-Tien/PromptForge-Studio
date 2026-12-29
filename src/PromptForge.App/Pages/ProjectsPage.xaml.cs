@@ -104,24 +104,44 @@ public sealed partial class ProjectsPage : Page
         DodEmptyText.Text = _loc.GetString("Projects_NoDodHint");
         SnapshotsEmptyText.Text = _loc.GetString("Projects_NoSnapshotsHint");
 
-        var prevPlat = (PlatformFilterCombo.SelectedItem as ComboBoxItem)?.Tag as string ?? _vm.PlatformFilter;
-        PlatformFilterCombo.Items.Clear();
-        PlatformFilterCombo.Items.Add(new ComboBoxItem { Content = _loc.GetString("Common_All"), Tag = "ALL" });
-        PlatformFilterCombo.Items.Add(new ComboBoxItem { Content = _loc.GetString("Option_Platform_Desktop"), Tag = "DESKTOP_NATIVE" });
-        PlatformFilterCombo.Items.Add(new ComboBoxItem { Content = _loc.GetString("Option_Platform_Web"), Tag = "WEB_FULLSTACK" });
-        PlatformFilterCombo.SelectedIndex = prevPlat switch
+        var platItems = new (string Tag, string Label)[]
         {
-            "DESKTOP_NATIVE" => 1,
-            "WEB_FULLSTACK" => 2,
-            _ => 0
+            ("ALL", _loc.GetString("Common_All")),
+            ("DESKTOP_NATIVE", _loc.GetString("Option_Platform_Desktop")),
+            ("WEB_FULLSTACK", _loc.GetString("Option_Platform_Web"))
         };
+        if (PlatformFilterCombo.Items.Count == platItems.Length && PlatformFilterCombo.Items.All(x => x is ComboBoxItem))
+        {
+            for (var i = 0; i < platItems.Length; i++)
+            {
+                var cbi = (ComboBoxItem)PlatformFilterCombo.Items[i];
+                cbi.Content = platItems[i].Label;
+                cbi.Tag = platItems[i].Tag;
+            }
+        }
+        else
+        {
+            PlatformFilterCombo.Items.Clear();
+            foreach (var it in platItems) PlatformFilterCombo.Items.Add(new ComboBoxItem { Content = it.Label, Tag = it.Tag });
+            PlatformFilterCombo.SelectedIndex = _vm.PlatformFilter switch { "DESKTOP_NATIVE" => 1, "WEB_FULLSTACK" => 2, _ => 0 };
+        }
 
-        var prevSortIdx = SortCombo.SelectedIndex;
-        SortCombo.Items.Clear();
-        SortCombo.Items.Add(_loc.GetString("Projects_SortNewest"));
-        SortCombo.Items.Add(_loc.GetString("Projects_SortNameAsc"));
-        SortCombo.Items.Add(_loc.GetString("Projects_SortNameDesc"));
-        SortCombo.SelectedIndex = prevSortIdx >= 0 && prevSortIdx < SortCombo.Items.Count ? prevSortIdx : 0;
+        var sortLabels = new[]
+        {
+            _loc.GetString("Projects_SortNewest"),
+            _loc.GetString("Projects_SortNameAsc"),
+            _loc.GetString("Projects_SortNameDesc")
+        };
+        if (SortCombo.Items.Count == sortLabels.Length && SortCombo.Items.All(x => x is ComboBoxItem))
+        {
+            for (var i = 0; i < sortLabels.Length; i++) ((ComboBoxItem)SortCombo.Items[i]).Content = sortLabels[i];
+        }
+        else
+        {
+            SortCombo.Items.Clear();
+            foreach (var lbl in sortLabels) SortCombo.Items.Add(new ComboBoxItem { Content = lbl });
+            SortCombo.SelectedIndex = 0;
+        }
     }
 
     private void RenderAll()

@@ -74,6 +74,45 @@ public sealed partial class SettingsDiagnosticsPage : Page
     private void OnViewModelPropertyChanged(object? sender, PropertyChangedEventArgs e) =>
         DispatcherQueue.TryEnqueue(RenderAll);
 
+    private static void SyncTaggedCombo(ComboBox combo, (string Tag, string Label)[] items, string? selectedTag)
+    {
+        if (combo.Items.Count == items.Length && combo.Items.All(x => x is ComboBoxItem))
+        {
+            for (var i = 0; i < items.Length; i++)
+            {
+                var cbi = (ComboBoxItem)combo.Items[i];
+                cbi.Content = items[i].Label;
+                cbi.Tag = items[i].Tag;
+            }
+        }
+        else
+        {
+            combo.Items.Clear();
+            for (var i = 0; i < items.Length; i++)
+            {
+                combo.Items.Add(new ComboBoxItem { Content = items[i].Label, Tag = items[i].Tag });
+            }
+        }
+
+        var targetIdx = 0;
+        if (!string.IsNullOrEmpty(selectedTag))
+        {
+            for (var i = 0; i < items.Length; i++)
+            {
+                if (items[i].Tag.Equals(selectedTag, StringComparison.OrdinalIgnoreCase))
+                {
+                    targetIdx = i;
+                    break;
+                }
+            }
+        }
+
+        if (combo.SelectedIndex != targetIdx && combo.Items.Count > 0)
+        {
+            combo.SelectedIndex = targetIdx;
+        }
+    }
+
     private void ApplyLocalizedLabels()
     {
         SettingsTitleText.Text = _loc.GetString("Settings_Title");
@@ -91,35 +130,30 @@ public sealed partial class SettingsDiagnosticsPage : Page
         _suppressSelection = true;
         try
         {
-            ThemeComboBox.Items.Clear();
-            ThemeComboBox.Items.Add(new ComboBoxItem { Content = _loc.GetString("Theme_Dark"), Tag = "Dark" });
-            ThemeComboBox.Items.Add(new ComboBoxItem { Content = _loc.GetString("Theme_Light"), Tag = "Light" });
-            ThemeComboBox.Items.Add(new ComboBoxItem { Content = _loc.GetString("Theme_System"), Tag = "System" });
-            ThemeComboBox.SelectedIndex = _vm.SelectedTheme switch { "Light" => 1, "System" => 2, _ => 0 };
+            SyncTaggedCombo(ThemeComboBox, [
+                ("Dark", _loc.GetString("Theme_Dark")),
+                ("Light", _loc.GetString("Theme_Light")),
+                ("System", _loc.GetString("Theme_System"))
+            ], _vm.SelectedTheme);
 
-            LanguageComboBox.Items.Clear();
-            LanguageComboBox.Items.Add(new ComboBoxItem { Content = _loc.GetString("Lang_Vietnamese"), Tag = "vi-VN" });
-            LanguageComboBox.Items.Add(new ComboBoxItem { Content = _loc.GetString("Lang_English"), Tag = "en-US" });
-            LanguageComboBox.SelectedIndex = _vm.SelectedLanguage.Equals("en-US", StringComparison.OrdinalIgnoreCase) ? 1 : 0;
+            SyncTaggedCombo(LanguageComboBox, [
+                ("vi-VN", _loc.GetString("Lang_Vietnamese")),
+                ("en-US", _loc.GetString("Lang_English"))
+            ], _vm.SelectedLanguage);
 
             var prevLogLvl = (LogLevelCombo.SelectedItem as ComboBoxItem)?.Tag as string ?? _vm.LogLevelFilter;
-            LogLevelCombo.Items.Clear();
-            LogLevelCombo.Items.Add(new ComboBoxItem { Content = _loc.GetString("Common_All"), Tag = "ALL" });
-            LogLevelCombo.Items.Add(new ComboBoxItem { Content = _loc.GetString("Log_Error"), Tag = "ERROR" });
-            LogLevelCombo.Items.Add(new ComboBoxItem { Content = _loc.GetString("Log_Warning"), Tag = "WARNING" });
-            LogLevelCombo.Items.Add(new ComboBoxItem { Content = _loc.GetString("Log_Info"), Tag = "INFO" });
-            LogLevelCombo.SelectedIndex = prevLogLvl switch { "ERROR" => 1, "WARNING" => 2, "INFO" => 3, _ => 0 };
+            SyncTaggedCombo(LogLevelCombo, [
+                ("ALL", _loc.GetString("Common_All")),
+                ("ERROR", _loc.GetString("Log_Error")),
+                ("WARNING", _loc.GetString("Log_Warning")),
+                ("INFO", _loc.GetString("Log_Info"))
+            ], prevLogLvl);
 
-            UpdateModeCombo.Items.Clear();
-            UpdateModeCombo.Items.Add(_loc.GetString("Update_ModeAutoDownload"));
-            UpdateModeCombo.Items.Add(_loc.GetString("Update_ModeAutoCheck"));
-            UpdateModeCombo.Items.Add(_loc.GetString("Update_ModeManual"));
-            UpdateModeCombo.SelectedIndex = _vm.UpdateMode switch
-            {
-                "AutoCheckOnly" => 1,
-                "ManualOnly" => 2,
-                _ => 0
-            };
+            SyncTaggedCombo(UpdateModeCombo, [
+                ("AutoDownloadAndNotify", _loc.GetString("Update_ModeAutoDownload")),
+                ("AutoCheckOnly", _loc.GetString("Update_ModeAutoCheck")),
+                ("ManualOnly", _loc.GetString("Update_ModeManual"))
+            ], _vm.UpdateMode);
         }
         finally
         {

@@ -79,6 +79,7 @@ public partial class App : Microsoft.UI.Xaml.Application
         services.AddSingleton<ThreeWayMergeDialog>();
         services.AddSingleton<CreateOrRenameProjectDialog>();
         services.AddSingleton<SnapshotDiffDialog>();
+        services.AddSingleton<ImportOrCreatePromptDialog>();
 
         // ViewModels
         services.AddSingleton<MainViewModel>();

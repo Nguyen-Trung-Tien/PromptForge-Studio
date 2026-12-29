@@ -344,4 +344,14 @@
   <data name="Log_Error" xml:space="preserve"><value>Error</value></data>
   <data name="Log_Warning" xml:space="preserve"><value>Warning</value></data>
   <data name="Log_Info" xml:space="preserve"><value>Info</value></data>
+  <data name="Studio_AddPromptBtn" xml:space="preserve"><value>Add / Import Prompt</value></data>
+  <data name="PromptDialog_Title" xml:space="preserve"><value>Add or Import Prompt Block</value></data>
+  <data name="PromptDialog_ImportFileBtn" xml:space="preserve"><value>Import from File (.md / .txt)</value></data>
+  <data name="PromptDialog_TitleHeader" xml:space="preserve"><value>Prompt Block Title</value></data>
+  <data name="PromptDialog_SlugHeader" xml:space="preserve"><value>Slug (auto-generated if blank)</value></data>
+  <data name="PromptDialog_PhaseHeader" xml:space="preserve"><value>Target Phase</value></data>
+  <data name="PromptDialog_PlatformHeader" xml:space="preserve"><value>Platform</value></data>
+  <data name="PromptDialog_ContentHeader" xml:space="preserve"><value>Markdown Content (paste manually or import from file)</value></data>
+  <data name="PromptDialog_ContentPlaceholder" xml:space="preserve"><value># Heading&#x0A;Type or paste prompt content here (supports {{project_name}}, {{ui_style}}...)</value></data>
+  <data name="PromptDialog_AddedToast" xml:space="preserve"><value>Added Prompt Block '{0}' to {1}.</value></data>
 </root>

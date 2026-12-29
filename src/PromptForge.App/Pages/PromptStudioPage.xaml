@@ -77,10 +77,14 @@
                         FontSize="15"
                         FontWeight="SemiBold"
                         Foreground="{ThemeResource AppTextPrimaryBrush}" />
-                    <StackPanel Orientation="Horizontal" Spacing="8">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
                         <Button x:Name="ThemeAdvisorButton" Click="OnOpenThemeAdvisorClicked" />
                         <Button x:Name="ScanRepoButton" Click="OnScanRepoClicked" />
                     </StackPanel>
+                    <Button
+                        x:Name="AddPromptButton"
+                        HorizontalAlignment="Stretch"
+                        Click="OnAddPromptClicked" />
                     <controls:ErrorStatePanel x:Name="StudioErrorPanel" />
                 </StackPanel>
 

@@ -18,9 +18,20 @@ public static class StackPresetDefaults
 
     public static IReadOnlyDictionary<string, string> GetDefaults(string stack)
     {
+        var commonDefaults = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["repo_mode"] = "GREENFIELD",
+            ["roles"] = "Admin, Member",
+            ["i18n_locale"] = "vi-VN",
+            ["ui_style"] = "FLUENT_MICA_ALT",
+            ["theme_name"] = "GitHub Dark Fluent",
+            ["theme_backbone"] = "#0D1117",
+            ["theme_accent"] = "#2563EB"
+        };
+
         if (stack.Equals("NEXTJS_NESTJS_DRIZZLE", StringComparison.OrdinalIgnoreCase))
         {
-            return new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+            var web = new Dictionary<string, string>(commonDefaults, StringComparer.OrdinalIgnoreCase)
             {
                 ["frontend_stack"] = "Next.js 15 App Router + TypeScript",
                 ["backend_stack"] = "NestJS 11 + OpenAPI",
@@ -34,11 +45,12 @@ public static class StackPresetDefaults
                 ["api_base_url"] = "http://localhost:3001/api/v1",
                 ["deploy_target"] = "Docker Compose / Cloud Run"
             };
+            return web;
         }
 
         if (stack.Equals("TAURI_RUST_REACT", StringComparison.OrdinalIgnoreCase))
         {
-            return new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+            var tauri = new Dictionary<string, string>(commonDefaults, StringComparer.OrdinalIgnoreCase)
             {
                 ["dotnet_version"] = "Rust 1.85 + Tauri 2",
                 ["ui_framework"] = "React 19 + TypeScript + Tauri 2",
@@ -48,10 +60,11 @@ public static class StackPresetDefaults
                 ["error_dictionary_name"] = "ErrorCodes",
                 ["packaging_tool"] = "Tauri Bundler (NSIS / MSI)"
             };
+            return tauri;
         }
 
         // Default: DOTNET_10_WINUI3
-        return new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+        return new Dictionary<string, string>(commonDefaults, StringComparer.OrdinalIgnoreCase)
         {
             ["dotnet_version"] = ".NET 10 LTS",
             ["ui_framework"] = "WinUI 3 (Windows App SDK)",
@@ -95,6 +108,12 @@ public sealed record ProjectConfig
             {
                 map[kv.Key] = kv.Value;
             }
+        }
+
+        // Map camelCase wizard keys to snake_case template variables
+        if (Variables.TryGetValue("repoMode", out var repoModeVal) && !string.IsNullOrWhiteSpace(repoModeVal))
+        {
+            map["repo_mode"] = repoModeVal;
         }
 
         // 3. Canonical top-level properties always win (prevents stale snake_case/camelCase shadowing)

@@ -16,6 +16,7 @@ public sealed partial class CmsPage : Page
     private readonly CmsViewModel _vm;
     private readonly ILocalizationService _loc;
     private readonly AppStateService _appState;
+    private readonly PromptForge.App.Dialogs.ImportOrCreatePromptDialog _promptDialog;
 
     private int _activeTab;
     private bool _suppressEditorChanged;
@@ -33,6 +34,7 @@ public sealed partial class CmsPage : Page
         _vm = sp.GetRequiredService<CmsViewModel>();
         _loc = sp.GetRequiredService<ILocalizationService>();
         _appState = sp.GetRequiredService<AppStateService>();
+        _promptDialog = sp.GetRequiredService<PromptForge.App.Dialogs.ImportOrCreatePromptDialog>();
         _vm.SetUiDispatcher(a => DispatcherQueue.TryEnqueue(() => a()));
 
         foreach (var act in new[] { "REQUIRE", "EXCLUDE", "WARN" }) RuleActionCombo.Items.Add(act);
@@ -56,18 +58,38 @@ public sealed partial class CmsPage : Page
 
     private static void PopulateTaggedCombo(ComboBox combo, (string Tag, string Label)[] items, string? currentTag)
     {
-        combo.Items.Clear();
-        var selIdx = 0;
-        for (var i = 0; i < items.Length; i++)
+        if (combo.Items.Count == items.Length && combo.Items.All(x => x is ComboBoxItem))
         {
-            combo.Items.Add(new ComboBoxItem { Content = items[i].Label, Tag = items[i].Tag });
-            if (!string.IsNullOrEmpty(currentTag) && items[i].Tag.Equals(currentTag, StringComparison.OrdinalIgnoreCase))
+            for (var i = 0; i < items.Length; i++)
             {
-                selIdx = i;
+                var cbi = (ComboBoxItem)combo.Items[i];
+                cbi.Content = items[i].Label;
+                cbi.Tag = items[i].Tag;
+            }
+        }
+        else
+        {
+            combo.Items.Clear();
+            for (var i = 0; i < items.Length; i++)
+            {
+                combo.Items.Add(new ComboBoxItem { Content = items[i].Label, Tag = items[i].Tag });
             }
         }
 
-        if (combo.Items.Count > 0)
+        var selIdx = 0;
+        if (!string.IsNullOrEmpty(currentTag))
+        {
+            for (var i = 0; i < items.Length; i++)
+            {
+                if (items[i].Tag.Equals(currentTag, StringComparison.OrdinalIgnoreCase))
+                {
+                    selIdx = i;
+                    break;
+                }
+            }
+        }
+
+        if (combo.SelectedIndex != selIdx && combo.Items.Count > 0)
         {
             combo.SelectedIndex = selIdx;
         }
@@ -499,41 +521,12 @@ public sealed partial class CmsPage : Page
     private async void OnNewBlockClicked(object sender, RoutedEventArgs e)
     {
         if (XamlRoot is null) return;
-        var titleBox = new TextBox { Header = "Title", PlaceholderText = "Custom Prompt Block" };
-        var slugBox = new TextBox { Header = "Slug", PlaceholderText = "custom-phase0-block" };
-        var phaseCombo = new ComboBox { Header = "Phase", HorizontalAlignment = HorizontalAlignment.Stretch };
-        foreach (var ph in new[] { "phase_0", "phase_1", "phase_2", "phase_3", "phase_4" }) phaseCombo.Items.Add(ph);
-        phaseCombo.SelectedIndex = 0;
-
-        var platCombo = new ComboBox { Header = "Platform", HorizontalAlignment = HorizontalAlignment.Stretch };
-        foreach (var pl in new[] { "DESKTOP_NATIVE", "WEB_FULLSTACK" }) platCombo.Items.Add(pl);
-        platCombo.SelectedIndex = 0;
-
-        var panel = new StackPanel { Spacing = 10, MinWidth = 360 };
-        panel.Children.Add(titleBox);
-        panel.Children.Add(slugBox);
-        panel.Children.Add(phaseCombo);
-        panel.Children.Add(platCombo);
-
-        var dlg = new ContentDialog
+        var defaultPhase = _vm.PhaseFilter != "ALL" ? _vm.PhaseFilter : "phase_0";
+        var defaultPlatform = _vm.PlatformFilter != "ALL" ? _vm.PlatformFilter : "DESKTOP_NATIVE";
+        var draft = await _promptDialog.ShowAsync(XamlRoot, defaultPhase, defaultPlatform);
+        if (draft is not null)
         {
-            XamlRoot = XamlRoot,
-            Title = _loc.GetString("Cms_NewBlockBtn"),
-            Content = panel,
-            PrimaryButtonText = _loc.GetString("Action_Save"),
-            CloseButtonText = _loc.GetString("Action_Cancel"),
-            DefaultButton = ContentDialogButton.Primary
-        };
-
-        if (await dlg.ShowAsync() == ContentDialogResult.Primary)
-        {
-            var title = string.IsNullOrWhiteSpace(titleBox.Text) ? "Custom Block" : titleBox.Text.Trim();
-            var slug = string.IsNullOrWhiteSpace(slugBox.Text)
-                ? $"custom-{Guid.NewGuid():N}"[..16]
-                : slugBox.Text.Trim().ToLowerInvariant().Replace(' ', '-');
-            var phase = phaseCombo.SelectedItem as string ?? "phase_0";
-            var plat = platCombo.SelectedItem as string ?? "DESKTOP_NATIVE";
-            await _vm.CreateCustomBlockAsync(title, slug, phase, plat, $"# {title}\n\nProject: {{{{project_name}}}}");
+            await _vm.CreateCustomBlockAsync(draft.Title, draft.Slug, draft.PhaseKey, draft.PlatformKey, draft.ContentMd);
         }
     }
 
