@@ -19,6 +19,7 @@ public sealed partial class RulesPage : Page, IShortcutCapablePage
     private readonly ILocalizationService _loc;
     private readonly ToastService _toast;
     private readonly AppStateService _appState;
+    private readonly WebView2HostService _webViewHost;
     private bool _suppressUiEvents;
 
     public RulesPage()
@@ -29,6 +30,7 @@ public sealed partial class RulesPage : Page, IShortcutCapablePage
         _loc = sp.GetRequiredService<ILocalizationService>();
         _toast = sp.GetRequiredService<ToastService>();
         _appState = sp.GetRequiredService<AppStateService>();
+        _webViewHost = sp.GetRequiredService<WebView2HostService>();
 
         _vm.PropertyChanged += OnVmPropertyChanged;
         _vm.RulesChanged += (_, _) => DispatcherQueue.TryEnqueue(SyncAllUi);
@@ -49,6 +51,7 @@ public sealed partial class RulesPage : Page, IShortcutCapablePage
     protected override void OnNavigatedFrom(NavigationEventArgs e)
     {
         base.OnNavigatedFrom(e);
+        RulePreviewWebViewHost.Detach();
         _vm.Deactivate();
     }
 
@@ -81,6 +84,7 @@ public sealed partial class RulesPage : Page, IShortcutCapablePage
         DescriptionBox.PlaceholderText = _loc.GetString("Rules_FieldDesc");
         PriorityBox.PlaceholderText = "100";
         SaveButton.Content = _loc.GetString("Action_Save");
+        PreviewToggleBtn.Content = _loc.GetString("Studio_PreviewRendered");
         CopyButton.Content = _loc.GetString("Rules_CopyBtn");
         DeleteButton.Content = _loc.GetString("Action_Delete");
 
@@ -231,6 +235,10 @@ public sealed partial class RulesPage : Page, IShortcutCapablePage
             DescriptionBox.Text = _vm.EditorDescription;
             PriorityBox.Text = _vm.EditorPriority.ToString();
             ContentEditorBox.Text = _vm.EditorContent;
+            if (RulePreviewPanel.Visibility == Visibility.Visible)
+            {
+                _ = _webViewHost.RenderMarkdownAsync(_vm.EditorContent);
+            }
             RuleKindCombo.SelectedIndex = _vm.EditorRuleKind == AgentRuleKinds.AgentsMd ? 1 : 0;
             RuleScopeCombo.SelectedIndex = _vm.EditorScope == AssetScopes.Global ? 1 : 0;
         }
@@ -311,6 +319,23 @@ public sealed partial class RulesPage : Page, IShortcutCapablePage
         var priority = int.TryParse(PriorityBox.Text, out var p) ? p : 100;
         _vm.UpdateEditorFields(TitleBox.Text, FileNameBox.Text, DescriptionBox.Text, kind, scope, priority, ContentEditorBox.Text);
         UpdateStatusBar();
+    }
+
+    private async void OnPreviewToggled(object sender, RoutedEventArgs e)
+    {
+        var showPreview = PreviewToggleBtn.IsChecked == true;
+        ContentEditorBox.Visibility = showPreview ? Visibility.Collapsed : Visibility.Visible;
+        RulePreviewPanel.Visibility = showPreview ? Visibility.Visible : Visibility.Collapsed;
+
+        if (showPreview)
+        {
+            await RulePreviewWebViewHost.AttachAsync(_webViewHost);
+            await _webViewHost.RenderMarkdownAsync(_vm.EditorContent);
+        }
+        else
+        {
+            RulePreviewWebViewHost.Detach();
+        }
     }
 
     private async void OnNewRuleClicked(object sender, RoutedEventArgs e) => await _vm.CreateNewRuleAsync();

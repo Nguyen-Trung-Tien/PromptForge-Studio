@@ -19,6 +19,7 @@ public sealed partial class PromptsPage : Page, IShortcutCapablePage
     private readonly ILocalizationService _loc;
     private readonly ToastService _toast;
     private readonly AppStateService _appState;
+    private readonly WebView2HostService _webViewHost;
     private bool _suppressUiEvents;
 
     public PromptsPage()
@@ -29,6 +30,7 @@ public sealed partial class PromptsPage : Page, IShortcutCapablePage
         _loc = sp.GetRequiredService<ILocalizationService>();
         _toast = sp.GetRequiredService<ToastService>();
         _appState = sp.GetRequiredService<AppStateService>();
+        _webViewHost = sp.GetRequiredService<WebView2HostService>();
 
         _vm.PropertyChanged += OnVmPropertyChanged;
         _vm.PromptListChanged += OnPromptListChanged;
@@ -50,6 +52,7 @@ public sealed partial class PromptsPage : Page, IShortcutCapablePage
     protected override void OnNavigatedFrom(NavigationEventArgs e)
     {
         base.OnNavigatedFrom(e);
+        PreviewWebViewHost.Detach();
         _vm.Deactivate();
     }
 
@@ -121,9 +124,13 @@ public sealed partial class PromptsPage : Page, IShortcutCapablePage
         DispatcherQueue.TryEnqueue(SyncAllUiFromVm);
 
     private void OnPreviewUpdated(object? sender, EventArgs e) =>
-        DispatcherQueue.TryEnqueue(() =>
+        DispatcherQueue.TryEnqueue(async () =>
         {
-            RenderedPreviewText.Text = _vm.RenderedPreview;
+            if (PreviewPanel.Visibility == Visibility.Visible)
+            {
+                await _webViewHost.RenderMarkdownAsync(_vm.RenderedPreview);
+            }
+
             RebuildVariablesInputs();
             UpdateStatusBar();
         });
@@ -268,7 +275,10 @@ public sealed partial class PromptsPage : Page, IShortcutCapablePage
             DescriptionBox.Text = _vm.EditorDescription;
             ContentEditorBox.Text = _vm.EditorContent;
             FavoriteButton.IsChecked = _vm.EditorIsFavorite;
-            RenderedPreviewText.Text = _vm.RenderedPreview;
+            if (PreviewPanel.Visibility == Visibility.Visible)
+            {
+                _ = _webViewHost.RenderMarkdownAsync(_vm.RenderedPreview);
+            }
         }
         finally
         {
@@ -413,7 +423,7 @@ public sealed partial class PromptsPage : Page, IShortcutCapablePage
             FavoriteButton.IsChecked == true);
     }
 
-    private void OnModeSelectionChanged(SelectorBar sender, SelectorBarSelectionChangedEventArgs args)
+    private async void OnModeSelectionChanged(SelectorBar sender, SelectorBarSelectionChangedEventArgs args)
     {
         var isEdit = sender.SelectedItem == TabEditItem;
         var isPreview = sender.SelectedItem == TabPreviewItem;
@@ -422,6 +432,16 @@ public sealed partial class PromptsPage : Page, IShortcutCapablePage
         ContentEditorBox.Visibility = isEdit ? Visibility.Visible : Visibility.Collapsed;
         PreviewPanel.Visibility = isPreview ? Visibility.Visible : Visibility.Collapsed;
         VersionsPanel.Visibility = isVersions ? Visibility.Visible : Visibility.Collapsed;
+
+        if (isPreview)
+        {
+            await PreviewWebViewHost.AttachAsync(_webViewHost);
+            await _webViewHost.RenderMarkdownAsync(_vm.RenderedPreview);
+        }
+        else
+        {
+            PreviewWebViewHost.Detach();
+        }
     }
 
     private async void OnNewPromptClicked(object sender, RoutedEventArgs e) => await _vm.CreateNewPromptAsync();

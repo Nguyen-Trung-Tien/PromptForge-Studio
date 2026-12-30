@@ -17,6 +17,7 @@ public sealed partial class SkillsPage : Page, IShortcutCapablePage
     private readonly SkillsViewModel _vm;
     private readonly ILocalizationService _loc;
     private readonly AppStateService _appState;
+    private readonly WebView2HostService _webViewHost;
     private bool _suppressUiEvents;
 
     public SkillsPage()
@@ -26,6 +27,7 @@ public sealed partial class SkillsPage : Page, IShortcutCapablePage
         _vm = sp.GetRequiredService<SkillsViewModel>();
         _loc = sp.GetRequiredService<ILocalizationService>();
         _appState = sp.GetRequiredService<AppStateService>();
+        _webViewHost = sp.GetRequiredService<WebView2HostService>();
 
         _vm.PropertyChanged += OnVmPropertyChanged;
         _vm.SkillsChanged += (_, _) => DispatcherQueue.TryEnqueue(SyncAllUi);
@@ -47,6 +49,7 @@ public sealed partial class SkillsPage : Page, IShortcutCapablePage
     protected override void OnNavigatedFrom(NavigationEventArgs e)
     {
         base.OnNavigatedFrom(e);
+        SkillPreviewWebViewHost.Detach();
         _vm.Deactivate();
     }
 
@@ -73,6 +76,7 @@ public sealed partial class SkillsPage : Page, IShortcutCapablePage
         SkillSlugBox.PlaceholderText = _loc.GetString("Skills_FieldSlug");
         SkillDescBox.PlaceholderText = _loc.GetString("Skills_FieldDesc");
         SaveSkillButton.Content = _loc.GetString("Action_Save");
+        PreviewToggleBtn.Content = _loc.GetString("Studio_PreviewRendered");
         ExportFolderButton.Content = _loc.GetString("Skills_ExportFolder");
         DeleteSkillButton.Content = _loc.GetString("Action_Delete");
 
@@ -269,6 +273,10 @@ public sealed partial class SkillsPage : Page, IShortcutCapablePage
             DeleteFileButton.IsEnabled = hasFile && !string.Equals(_vm.SelectedFile?.RelativePath, "SKILL.md", StringComparison.OrdinalIgnoreCase);
             ActiveFilePathText.Text = _vm.SelectedFile?.RelativePath ?? string.Empty;
             FileEditorBox.Text = _vm.EditorFileContent;
+            if (SkillPreviewPanel.Visibility == Visibility.Visible)
+            {
+                _ = _webViewHost.RenderMarkdownAsync(_vm.EditorFileContent);
+            }
         }
         finally
         {
@@ -337,6 +345,23 @@ public sealed partial class SkillsPage : Page, IShortcutCapablePage
     {
         var scope = SkillScopeCombo.SelectedItem is ComboBoxItem { Tag: string s } ? s : AssetScopes.Project;
         _vm.UpdateMetaAndContent(SkillSlugBox.Text, SkillNameBox.Text, SkillDescBox.Text, scope, FileEditorBox.Text);
+    }
+
+    private async void OnPreviewToggled(object sender, RoutedEventArgs e)
+    {
+        var showPreview = PreviewToggleBtn.IsChecked == true;
+        FileEditorBox.Visibility = showPreview ? Visibility.Collapsed : Visibility.Visible;
+        SkillPreviewPanel.Visibility = showPreview ? Visibility.Visible : Visibility.Collapsed;
+
+        if (showPreview)
+        {
+            await SkillPreviewWebViewHost.AttachAsync(_webViewHost);
+            await _webViewHost.RenderMarkdownAsync(_vm.EditorFileContent);
+        }
+        else
+        {
+            SkillPreviewWebViewHost.Detach();
+        }
     }
 
     private async void OnNewSkillClicked(object sender, RoutedEventArgs e) => await _vm.CreateNewSkillAsync();

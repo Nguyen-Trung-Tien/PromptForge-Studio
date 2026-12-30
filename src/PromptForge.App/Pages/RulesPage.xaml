@@ -164,6 +164,7 @@
                             <ColumnDefinition Width="Auto" />
                             <ColumnDefinition Width="Auto" />
                             <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
                         <TextBox
                             x:Name="TitleBox"
@@ -172,9 +173,10 @@
                             FontWeight="SemiBold"
                             VerticalAlignment="Center"
                             TextChanged="OnEditorChanged" />
-                        <Button x:Name="CopyButton" Grid.Column="1" Padding="10,6" Click="OnCopyClicked" />
-                        <Button x:Name="SaveButton" Grid.Column="2" Padding="12,6" Style="{StaticResource AccentButtonStyle}" Click="OnSaveClicked" />
-                        <Button x:Name="DeleteButton" Grid.Column="3" Padding="10,6" Click="OnDeleteClicked" />
+                        <ToggleButton x:Name="PreviewToggleBtn" Grid.Column="1" Padding="10,6" Click="OnPreviewToggled" />
+                        <Button x:Name="CopyButton" Grid.Column="2" Padding="10,6" Click="OnCopyClicked" />
+                        <Button x:Name="SaveButton" Grid.Column="3" Padding="12,6" Style="{StaticResource AccentButtonStyle}" Click="OnSaveClicked" />
+                        <Button x:Name="DeleteButton" Grid.Column="4" Padding="10,6" Click="OnDeleteClicked" />
                     </Grid>
                 </Border>
 
@@ -201,7 +203,7 @@
                     </StackPanel>
                 </Border>
 
-                <!-- Row 2: Full-Height Markdown Editor -->
+                <!-- Row 2: Full-Height Markdown Editor + Syntax-Highlighted Preview -->
                 <Grid Grid.Row="2" Padding="16,12">
                     <TextBox
                         x:Name="ContentEditorBox"
@@ -213,6 +215,13 @@
                         Background="{ThemeResource AppSurface1Brush}"
                         ScrollViewer.VerticalScrollBarVisibility="Auto"
                         TextChanged="OnEditorChanged" />
+                    <Border
+                        x:Name="RulePreviewPanel"
+                        Visibility="Collapsed"
+                        Style="{StaticResource CardBorderStyle}"
+                        Padding="0">
+                        <controls:PooledWebViewHost x:Name="RulePreviewWebViewHost" />
+                    </Border>
                 </Grid>
 
                 <!-- Row 3: Sleek Status Bar -->

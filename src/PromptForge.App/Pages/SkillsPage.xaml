@@ -213,6 +213,7 @@
                         </StackPanel>
 
                         <StackPanel x:Name="SkillEditorActions" Grid.Row="0" Grid.Column="1" Orientation="Horizontal" Spacing="6">
+                            <ToggleButton x:Name="PreviewToggleBtn" Padding="10,6" Click="OnPreviewToggled" />
                             <Button x:Name="ExportFolderButton" Padding="10,6" Click="OnExportFolderClicked" />
                             <Button x:Name="SaveSkillButton" Padding="12,6" Style="{StaticResource AccentButtonStyle}" Click="OnSaveSkillClicked" />
                             <Button x:Name="DeleteSkillButton" Padding="10,6" Click="OnDeleteSkillClicked" />
@@ -220,7 +221,7 @@
                     </Grid>
                 </Border>
 
-                <!-- Spacious Code/Markdown Editor -->
+                <!-- Spacious Code/Markdown Editor + Syntax-Highlighted Preview -->
                 <Grid Grid.Row="1" Padding="16,12">
                     <TextBox
                         x:Name="FileEditorBox"
@@ -232,6 +233,13 @@
                         Background="{ThemeResource AppSurface1Brush}"
                         ScrollViewer.VerticalScrollBarVisibility="Auto"
                         TextChanged="OnEditorChanged" />
+                    <Border
+                        x:Name="SkillPreviewPanel"
+                        Visibility="Collapsed"
+                        Style="{StaticResource CardBorderStyle}"
+                        Padding="0">
+                        <controls:PooledWebViewHost x:Name="SkillPreviewWebViewHost" />
+                    </Border>
                 </Grid>
             </Grid>
         </Grid>

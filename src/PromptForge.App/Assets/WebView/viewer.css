@@ -14,6 +14,18 @@ html[data-theme="dark"] {
   --warn-bg: rgba(210, 153, 34, 0.18);
   --warn-fg: #D29922;
   --highlight-line: rgba(59, 130, 246, 0.25);
+  --syn-h1: #79C0FF;
+  --syn-h2: #A5D6FF;
+  --syn-h3: #D2A8FF;
+  --syn-code-fg: #79C0FF;
+  --syn-keyword: #FF7B72;
+  --syn-string: #A5D6FF;
+  --syn-number: #79C0FF;
+  --syn-comment: #8B949E;
+  --syn-yaml-key: #D2A8FF;
+  --syn-yaml-val: #7EE787;
+  --syn-quote-border: #388BFD;
+  --syn-bullet: #58A6FF;
 }
 
 html[data-theme="light"] {
@@ -31,6 +43,18 @@ html[data-theme="light"] {
   --warn-bg: rgba(154, 103, 0, 0.12);
   --warn-fg: #9A6700;
   --highlight-line: rgba(9, 105, 218, 0.18);
+  --syn-h1: #0550AE;
+  --syn-h2: #0969DA;
+  --syn-h3: #8250DF;
+  --syn-code-fg: #0550AE;
+  --syn-keyword: #CF222E;
+  --syn-string: #0A3069;
+  --syn-number: #0550AE;
+  --syn-comment: #6E7781;
+  --syn-yaml-key: #8250DF;
+  --syn-yaml-val: #116329;
+  --syn-quote-border: #0969DA;
+  --syn-bullet: #0969DA;
 }
 
 html[data-theme="high-contrast"] {
@@ -112,9 +136,20 @@ html, body {
   overflow-wrap: anywhere;
 }
 
-.pf-h1 { font-size: 20px; font-weight: 600; margin: 12px 0 6px 0; color: var(--text-primary); }
-.pf-h2 { font-size: 16px; font-weight: 600; margin: 10px 0 4px 0; color: var(--text-primary); }
-.pf-h3 { font-size: 14px; font-weight: 600; margin: 8px 0 2px 0; color: var(--accent); }
+.pf-h1 { font-size: 19px; font-weight: 700; margin: 10px 0 4px 0; color: var(--syn-h1); border-bottom: 1px solid var(--border-color); padding-bottom: 4px; }
+.pf-h2 { font-size: 16px; font-weight: 600; margin: 8px 0 3px 0; color: var(--syn-h2); }
+.pf-h3 { font-size: 14px; font-weight: 600; margin: 6px 0 2px 0; color: var(--syn-h3); }
+.pf-quote { border-left: 3px solid var(--syn-quote-border); padding-left: 10px; color: var(--text-muted); font-style: italic; }
+.pf-bullet { color: var(--syn-bullet); font-weight: 700; margin-right: 4px; }
+.pf-check-done { color: var(--success-fg); font-family: "Cascadia Code", Consolas, monospace; font-weight: 700; margin-right: 6px; }
+.pf-check-todo { color: var(--warn-fg); font-family: "Cascadia Code", Consolas, monospace; font-weight: 700; margin-right: 6px; }
+.pf-yaml-delim { color: var(--text-muted); font-family: "Cascadia Code", Consolas, monospace; }
+.pf-yaml-key { color: var(--syn-yaml-key); font-family: "Cascadia Code", Consolas, monospace; font-weight: 600; }
+.pf-yaml-val { color: var(--syn-yaml-val); font-family: "Cascadia Code", Consolas, monospace; }
+.pf-kw { color: var(--syn-keyword); font-weight: 600; }
+.pf-str { color: var(--syn-string); }
+.pf-num { color: var(--syn-number); }
+.pf-cmt { color: var(--syn-comment); font-style: italic; }
 .pf-code-line {
   font-family: "Cascadia Code", Consolas, monospace;
   font-size: 12.5px;
@@ -124,6 +159,7 @@ html, body {
 .pf-inline-code {
   font-family: "Cascadia Code", Consolas, monospace;
   font-size: 12.5px;
+  color: var(--syn-code-fg);
   background: var(--bg-surface-2);
   border: 1px solid var(--border-color);
   border-radius: 4px;

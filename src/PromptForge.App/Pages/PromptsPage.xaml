@@ -236,16 +236,9 @@
                     <Border
                         x:Name="PreviewPanel"
                         Visibility="Collapsed"
-                        Style="{StaticResource CardBorderStyle}">
-                        <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-                            <TextBlock
-                                x:Name="RenderedPreviewText"
-                                FontFamily="{StaticResource AppMonoFont}"
-                                FontSize="13"
-                                Foreground="{ThemeResource AppTextPrimaryBrush}"
-                                TextWrapping="Wrap"
-                                IsTextSelectionEnabled="True" />
-                        </ScrollViewer>
+                        Style="{StaticResource CardBorderStyle}"
+                        Padding="0">
+                        <controls:PooledWebViewHost x:Name="PreviewWebViewHost" />
                     </Border>
 
                     <Border

@@ -16,34 +16,75 @@
     html = html.replace(/`([^`]+)`/g, '<code class="pf-inline-code">$1</code>');
     html = html.replace(/\{\{([a-zA-Z0-9_]+)\}\}/g, '<span class="pf-var-token">{{$1}}</span>');
     html = html.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+    html = html.replace(/(^|[^*])\*([^*]+)\*/g, '$1<em>$2</em>');
+    return html;
+  }
+
+  function highlightCodeLine(raw) {
+    const trimmed = raw.trim();
+    if (trimmed.startsWith('//') || trimmed.startsWith('#') || trimmed.startsWith('--')) {
+      return '<span class="pf-cmt">' + escapeHtml(raw) + '</span>';
+    }
+
+    let html = escapeHtml(raw);
+    html = html.replace(/(&quot;[^&]*?&quot;|'[^']*?')/g, '<span class="pf-str">$1</span>');
+    html = html.replace(/\b(const|let|var|function|return|if|else|for|while|async|await|public|private|sealed|class|record|interface|using|namespace|import|from|export|SELECT|FROM|WHERE|INSERT|INTO|UPDATE|DELETE|CREATE|TABLE|VALUES|true|false|null)\b/g, '<span class="pf-kw">$1</span>');
+    html = html.replace(/\b(\d+(?:\.\d+)?)\b/g, '<span class="pf-num">$1</span>');
     return html;
   }
 
   function renderMarkdown(markdown) {
     const lines = String(markdown || '').replace(/\r\n/g, '\n').split('\n');
     let inFence = false;
+    let inFrontmatter = lines.length > 0 && lines[0].trim() === '---';
     const parts = [];
 
     for (let i = 0; i < lines.length; i++) {
       const lineNo = i + 1;
       const line = lines[i];
+      const trimmed = line.trim();
       let contentHtml = '';
       let extraClass = '';
 
-      if (line.trim().startsWith('```')) {
+      if (i === 0 && inFrontmatter) {
+        contentHtml = '<span class="pf-yaml-delim">---</span>';
+      } else if (inFrontmatter) {
+        if (trimmed === '---') {
+          inFrontmatter = false;
+          contentHtml = '<span class="pf-yaml-delim">---</span>';
+        } else {
+          const colon = line.indexOf(':');
+          if (colon > 0) {
+            contentHtml = '<span class="pf-yaml-key">' + escapeHtml(line.slice(0, colon + 1)) + '</span><span class="pf-yaml-val">' + escapeHtml(line.slice(colon + 1)) + '</span>';
+          } else {
+            contentHtml = '<span class="pf-yaml-val">' + escapeHtml(line) + '</span>';
+          }
+        }
+      } else if (trimmed.startsWith('```')) {
         inFence = !inFence;
         extraClass = 'pf-code-line';
-        contentHtml = escapeHtml(line);
+        contentHtml = '<span class="pf-cmt">' + escapeHtml(line) + '</span>';
       } else if (inFence) {
         extraClass = 'pf-code-line';
-        contentHtml = escapeHtml(line);
+        contentHtml = highlightCodeLine(line);
       } else if (line.startsWith('### ')) {
         contentHtml = '<div class="pf-h3">' + formatInline(line.slice(4)) + '</div>';
       } else if (line.startsWith('## ')) {
         contentHtml = '<div class="pf-h2">' + formatInline(line.slice(3)) + '</div>';
       } else if (line.startsWith('# ')) {
         contentHtml = '<div class="pf-h1">' + formatInline(line.slice(2)) + '</div>';
-      } else if (line.trim().length === 0) {
+      } else if (trimmed.startsWith('> ')) {
+        contentHtml = '<div class="pf-quote">' + formatInline(trimmed.slice(2)) + '</div>';
+      } else if (/^[-*]\s+\[x\]\s+/i.test(trimmed)) {
+        contentHtml = '<span class="pf-check-done">[x]</span>' + formatInline(trimmed.replace(/^[-*]\s+\[x\]\s+/i, ''));
+      } else if (/^[-*]\s+\[\s\]\s+/.test(trimmed)) {
+        contentHtml = '<span class="pf-check-todo">[ ]</span>' + formatInline(trimmed.replace(/^[-*]\s+\[\s\]\s+/, ''));
+      } else if (/^[-*]\s+/.test(trimmed)) {
+        contentHtml = '<span class="pf-bullet">•</span>' + formatInline(trimmed.replace(/^[-*]\s+/, ''));
+      } else if (/^\d+\.\s+/.test(trimmed)) {
+        const m = trimmed.match(/^(\d+\.)\s+(.*)$/);
+        contentHtml = '<span class="pf-bullet">' + escapeHtml(m[1]) + '</span> ' + formatInline(m[2]);
+      } else if (trimmed.length === 0) {
         contentHtml = '&nbsp;';
       } else {
         contentHtml = formatInline(line);
