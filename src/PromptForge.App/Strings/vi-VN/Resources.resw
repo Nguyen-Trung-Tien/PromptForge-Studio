@@ -210,6 +210,10 @@
 
   <!-- Settings & Diagnostics (Batch 4) -->
   <data name="Settings_Title" xml:space="preserve"><value>Cài đặt hệ thống &amp; Chẩn đoán</value></data>
+  <data name="Settings_TabGeneral" xml:space="preserve"><value>Chung &amp; Cập nhật</value></data>
+  <data name="Settings_TabBackups" xml:space="preserve"><value>Sao lưu SQLite</value></data>
+  <data name="Settings_TabDiagnostics" xml:space="preserve"><value>Nhật ký &amp; Chẩn đoán</value></data>
+  <data name="Settings_TabVault" xml:space="preserve"><value>Kho bí mật (DPAPI)</value></data>
   <data name="Settings_VaultSection" xml:space="preserve"><value>Kho bí mật hệ điều hành (Windows DPAPI Vault)</value></data>
   <data name="Settings_LabelOpenAi" xml:space="preserve"><value>Khóa API OpenAI</value></data>
   <data name="Settings_LabelGemini" xml:space="preserve"><value>Khóa API Gemini</value></data>
@@ -228,10 +232,17 @@
   <data name="Settings_EmptyBackups" xml:space="preserve"><value>Chưa có bản sao lưu SQLite nào.</value></data>
   <data name="Settings_CreateBackup" xml:space="preserve"><value>Tạo bản sao lưu ngay</value></data>
   <data name="Settings_OpenBackupFolder" xml:space="preserve"><value>Mở thư mục sao lưu</value></data>
+  <data name="Settings_DeleteBackupConfirmTitle" xml:space="preserve"><value>Xác nhận xóa bản sao lưu</value></data>
+  <data name="Settings_DeleteBackupConfirmMsg" xml:space="preserve"><value>Xóa vĩnh viễn tệp sao lưu '{0}' khỏi ổ đĩa?</value></data>
+  <data name="Settings_DeleteBackupSuccessToast" xml:space="preserve"><value>Đã xóa bản sao lưu '{0}'.</value></data>
   <data name="Settings_DiagnosticsSection" xml:space="preserve"><value>Nhật ký hệ thống (Serilog) &amp; Gói chẩn đoán</value></data>
   <data name="Settings_EmptyLogs" xml:space="preserve"><value>Chưa có dòng nhật ký nào được ghi nhận.</value></data>
   <data name="Settings_ExportBundle" xml:space="preserve"><value>Xuất gói chẩn đoán (.zip)</value></data>
   <data name="Settings_CopyLogs" xml:space="preserve"><value>Sao chép log</value></data>
+  <data name="Settings_ClearLogs" xml:space="preserve"><value>Xóa log</value></data>
+  <data name="Settings_ClearLogsConfirmTitle" xml:space="preserve"><value>Xác nhận xóa nhật ký hệ thống</value></data>
+  <data name="Settings_ClearLogsConfirmMsg" xml:space="preserve"><value>Toàn bộ tệp nhật ký (.log) hiện có sẽ bị xóa hoặc làm trống. Bạn có chắc chắn muốn tiếp tục?</value></data>
+  <data name="Settings_LogsClearedToast" xml:space="preserve"><value>Đã xóa sạch {0} tệp nhật ký hệ thống.</value></data>
   <data name="Settings_CopyLogLine" xml:space="preserve"><value>Sao chép dòng log</value></data>
   <data name="Settings_LogsCopiedToast" xml:space="preserve"><value>Đã sao chép {0} dòng log vào clipboard.</value></data>
   <data name="Pagination_Summary" xml:space="preserve"><value>Hiển thị {0}–{1} / {2}</value></data>
@@ -359,4 +370,107 @@
   <data name="Studio_AddPhaseKeyHeader" xml:space="preserve"><value>Mã Phase (ví dụ: phase_5 hoặc phase_deploy)</value></data>
   <data name="Studio_AddPhaseAddedToast" xml:space="preserve"><value>Đã thêm Phase '{0}'.</value></data>
   <data name="Studio_AddPhaseExistsError" xml:space="preserve"><value>Phase '{0}' đã tồn tại trong Pack hiện tại.</value></data>
+
+  <!-- Prompts, Skills, Rules & Antigravity Workspaces (v3) -->
+  <data name="Nav_Prompts" xml:space="preserve"><value>Prompts</value></data>
+  <data name="Nav_Skills" xml:space="preserve"><value>Skills</value></data>
+  <data name="Nav_Rules" xml:space="preserve"><value>Rules</value></data>
+  <data name="Nav_Workspaces" xml:space="preserve"><value>Workspaces &amp; Sync</value></data>
+  <data name="Scope_Global" xml:space="preserve"><value>Global (~/.agents)</value></data>
+  <data name="Scope_Project" xml:space="preserve"><value>Dự án (Project)</value></data>
+
+  <data name="Prompts_Title" xml:space="preserve"><value>Thư viện Prompts</value></data>
+  <data name="Prompts_NewButton" xml:space="preserve"><value>Tạo Prompt</value></data>
+  <data name="Prompts_ImportButton" xml:space="preserve"><value>Nhập .md</value></data>
+  <data name="Prompts_SearchPlaceholder" xml:space="preserve"><value>Tìm nhanh prompt, tag, nội dung (FTS5)...</value></data>
+  <data name="Prompts_FavoritesFilter" xml:space="preserve"><value>Yêu thích</value></data>
+  <data name="Prompts_EmptyTitle" xml:space="preserve"><value>Chưa có Prompt nào</value></data>
+  <data name="Prompts_EmptyDesc" xml:space="preserve"><value>Tạo Prompt mẫu mới hoặc nhập tệp Markdown có sẵn để bắt đầu quản lý.</value></data>
+  <data name="Prompts_FilteredEmpty" xml:space="preserve"><value>Không tìm thấy Prompt khớp bộ lọc hiện tại.</value></data>
+  <data name="Prompts_FieldTitle" xml:space="preserve"><value>Tiêu đề Prompt</value></data>
+  <data name="Prompts_FieldCategory" xml:space="preserve"><value>Danh mục</value></data>
+  <data name="Prompts_FieldTags" xml:space="preserve"><value>Thẻ (ngăn cách dấu phẩy)</value></data>
+  <data name="Prompts_FieldDesc" xml:space="preserve"><value>Mô tả ngắn mục đích sử dụng...</value></data>
+  <data name="Prompts_FavoriteBtn" xml:space="preserve"><value>Ghim</value></data>
+  <data name="Prompts_CopyRendered" xml:space="preserve"><value>Sao chép</value></data>
+  <data name="Prompts_TabEdit" xml:space="preserve"><value>Soạn thảo</value></data>
+  <data name="Prompts_TabPreview" xml:space="preserve"><value>Xem trước (Đã điền biến)</value></data>
+  <data name="Prompts_TabVersions" xml:space="preserve"><value>Lịch sử phiên bản</value></data>
+  <data name="Prompts_VariablesHeader" xml:space="preserve"><value>Điền nhanh biến {{var}} trước khi sao chép</value></data>
+  <data name="Prompts_RestoreVersion" xml:space="preserve"><value>Khôi phục</value></data>
+  <data name="Prompts_StatusFormat" xml:space="preserve"><value>Phiên bản v{0} | {1} biến ({2} chưa điền)</value></data>
+  <data name="Prompts_DefaultNewTitle" xml:space="preserve"><value>Prompt mới</value></data>
+  <data name="Prompts_CreatedToast" xml:space="preserve"><value>Đã tạo Prompt mới.</value></data>
+  <data name="Prompts_BatchImportedToast" xml:space="preserve"><value>Đã nhập thành công {0} tệp Prompt (.md).</value></data>
+  <data name="Prompts_SavedToast" xml:space="preserve"><value>Đã lưu Prompt và ghi nhận phiên bản mới.</value></data>
+  <data name="Prompts_DeletedToast" xml:space="preserve"><value>Đã xóa Prompt.</value></data>
+  <data name="Prompts_RestoredToast" xml:space="preserve"><value>Đã khôi phục Prompt về phiên bản v{0}.</value></data>
+  <data name="Prompts_CopiedToast" xml:space="preserve"><value>Đã sao chép Prompt đã điền biến vào Clipboard.</value></data>
+  <data name="Prompts_DeleteConfirmTitle" xml:space="preserve"><value>Xác nhận xóa Prompt</value></data>
+  <data name="Prompts_DeleteConfirmMsg" xml:space="preserve"><value>Xóa vĩnh viễn Prompt '{0}' cùng toàn bộ lịch sử phiên bản?</value></data>
+
+  <data name="Skills_Title" xml:space="preserve"><value>Quản lý Skills (Antigravity)</value></data>
+  <data name="Skills_NewButton" xml:space="preserve"><value>Tạo Skill</value></data>
+  <data name="Skills_ImportFolder" xml:space="preserve"><value>Nhập thư mục</value></data>
+  <data name="Skills_ExportFolder" xml:space="preserve"><value>Xuất thư mục</value></data>
+  <data name="Skills_SearchPlaceholder" xml:space="preserve"><value>Tìm nhanh skill theo tên, slug, mô tả...</value></data>
+  <data name="Skills_EmptyTitle" xml:space="preserve"><value>Chưa có Skill nào</value></data>
+  <data name="Skills_EmptyDesc" xml:space="preserve"><value>Tạo gói Skill mới (SKILL.md + scripts/references) hoặc nhập thư mục Skill có sẵn trên máy.</value></data>
+  <data name="Skills_FilteredEmpty" xml:space="preserve"><value>Không tìm thấy Skill khớp bộ lọc.</value></data>
+  <data name="Skills_FieldName" xml:space="preserve"><value>Tên Skill</value></data>
+  <data name="Skills_FieldSlug" xml:space="preserve"><value>Slug thư mục (kebab-case)</value></data>
+  <data name="Skills_FieldDesc" xml:space="preserve"><value>Mô tả khi nào AI Agent nên kích hoạt Skill này...</value></data>
+  <data name="Skills_FilesHeader" xml:space="preserve"><value>Tệp trong gói Skill</value></data>
+  <data name="Skills_DeleteFile" xml:space="preserve"><value>Xóa tệp đang chọn</value></data>
+  <data name="Skills_CannotDeleteSkillMd" xml:space="preserve"><value>Không thể xóa tệp gốc SKILL.md của gói Skill.</value></data>
+  <data name="Skills_DefaultNewName" xml:space="preserve"><value>Skill mới</value></data>
+  <data name="Skills_DefaultNewDesc" xml:space="preserve"><value>Mô tả ngắn gọn nhiệm vụ của Skill.</value></data>
+  <data name="Skills_CreatedToast" xml:space="preserve"><value>Đã tạo gói Skill mới kèm SKILL.md.</value></data>
+  <data name="Skills_SavedToast" xml:space="preserve"><value>Đã lưu Skill và nội dung tệp.</value></data>
+  <data name="Skills_DeletedToast" xml:space="preserve"><value>Đã xóa gói Skill.</value></data>
+  <data name="Skills_ImportedToast" xml:space="preserve"><value>Đã nhập gói Skill '{0}'.</value></data>
+  <data name="Skills_ExportedToast" xml:space="preserve"><value>Đã xuất {0} tệp của gói Skill ra thư mục đích.</value></data>
+  <data name="Skills_DeleteConfirmTitle" xml:space="preserve"><value>Xác nhận xóa Skill</value></data>
+  <data name="Skills_DeleteConfirmMsg" xml:space="preserve"><value>Xóa vĩnh viễn gói Skill '{0}' và toàn bộ tệp con?</value></data>
+
+  <data name="Rules_Title" xml:space="preserve"><value>Quản lý Rules (Antigravity)</value></data>
+  <data name="Rules_NewButton" xml:space="preserve"><value>Tạo Rule</value></data>
+  <data name="Rules_ImportButton" xml:space="preserve"><value>Nhập .md</value></data>
+  <data name="Rules_SearchPlaceholder" xml:space="preserve"><value>Tìm nhanh rule theo tên tệp, tiêu đề, nội dung...</value></data>
+  <data name="Rules_EmptyTitle" xml:space="preserve"><value>Chưa có Rule nào</value></data>
+  <data name="Rules_EmptyDesc" xml:space="preserve"><value>Tạo quy tắc .agents/rules/*.md hoặc AGENTS.md để đồng bộ vào các dự án và Global.</value></data>
+  <data name="Rules_FilteredEmpty" xml:space="preserve"><value>Không tìm thấy Rule khớp bộ lọc.</value></data>
+  <data name="Rules_KindRuleFile" xml:space="preserve"><value>Rule (.agents/rules/)</value></data>
+  <data name="Rules_FieldTitle" xml:space="preserve"><value>Tiêu đề Rule</value></data>
+  <data name="Rules_FieldDesc" xml:space="preserve"><value>Mô tả ngắn phạm vi áp dụng...</value></data>
+  <data name="Rules_CopyBtn" xml:space="preserve"><value>Sao chép</value></data>
+  <data name="Rules_DefaultNewTitle" xml:space="preserve"><value>Quy tắc mới</value></data>
+  <data name="Rules_CreatedToast" xml:space="preserve"><value>Đã tạo Rule mới.</value></data>
+  <data name="Rules_BatchImportedToast" xml:space="preserve"><value>Đã nhập thành công {0} tệp Rule (.md).</value></data>
+  <data name="Rules_SavedToast" xml:space="preserve"><value>Đã lưu Rule.</value></data>
+  <data name="Rules_DeletedToast" xml:space="preserve"><value>Đã xóa Rule.</value></data>
+  <data name="Rules_CopiedToast" xml:space="preserve"><value>Đã sao chép nội dung Rule vào Clipboard.</value></data>
+  <data name="Rules_DeleteConfirmTitle" xml:space="preserve"><value>Xác nhận xóa Rule</value></data>
+  <data name="Rules_DeleteConfirmMsg" xml:space="preserve"><value>Xóa vĩnh viễn Rule '{0}'?</value></data>
+
+  <data name="Workspaces_Title" xml:space="preserve"><value>Workspaces &amp; Đồng bộ Antigravity</value></data>
+  <data name="Workspaces_AddProjectBtn" xml:space="preserve"><value>Thêm thư mục dự án</value></data>
+  <data name="Workspaces_ScanImportBtn" xml:space="preserve"><value>Quét &amp; Nhập từ đĩa</value></data>
+  <data name="Workspaces_SyncDiskBtn" xml:space="preserve"><value>Đồng bộ ra đĩa (Xem Diff)</value></data>
+  <data name="Workspaces_NeverSynced" xml:space="preserve"><value>Chưa đồng bộ</value></data>
+  <data name="Workspaces_StatsFormat" xml:space="preserve"><value>Rules bật: {0}/{1} | Skills bật: {2}/{3} | Lần sync cuối: {4}</value></data>
+  <data name="Workspaces_AddedToast" xml:space="preserve"><value>Đã thêm Workspace '{0}'.</value></data>
+  <data name="Workspaces_ScanningProgress" xml:space="preserve"><value>Đang quét Rules &amp; Skills từ thư mục...</value></data>
+  <data name="Workspaces_SyncingProgress" xml:space="preserve"><value>Đang đồng bộ tệp an toàn ra đĩa...</value></data>
+  <data name="Workspaces_ScanEmptyToast" xml:space="preserve"><value>Không tìm thấy AGENTS.md, rules hoặc skills nào trong thư mục này.</value></data>
+  <data name="Workspaces_ScanImportedToast" xml:space="preserve"><value>Đã nhập và bật {0} Rules, {1} Skills từ đĩa.</value></data>
+  <data name="Workspaces_AlreadySyncedToast" xml:space="preserve"><value>Thư mục đã khớp 100% với cấu hình hiện tại (0 thay đổi).</value></data>
+  <data name="Workspaces_SyncSuccessToast" xml:space="preserve"><value>Đồng bộ thành công: ghi {0} tệp, gỡ {1} tệp đã tắt.</value></data>
+  <data name="Workspaces_DeleteConfirmTitle" xml:space="preserve"><value>Gỡ Workspace khỏi danh sách</value></data>
+  <data name="Workspaces_DeleteConfirmMsg" xml:space="preserve"><value>Gỡ '{0}' khỏi PromptForge Studio? (Các tệp trên ổ đĩa không bị xóa).</value></data>
+
+  <data name="SyncDiff_Title" xml:space="preserve"><value>Xem trước Diff Đồng bộ Antigravity</value></data>
+  <data name="SyncDiff_SummaryFormat" xml:space="preserve"><value>Workspace: {0}&#x0A;Đích: {1}&#x0A;Thêm mới: {2} | Cập nhật: {3} | Gỡ bỏ: {4} | Không đổi: {5}</value></data>
+  <data name="SyncDiff_NoFiles" xml:space="preserve"><value>Không có tệp nào cần thay đổi.</value></data>
+  <data name="SyncDiff_ConfirmSync" xml:space="preserve"><value>Xác nhận Đồng bộ ra đĩa</value></data>
 </root>

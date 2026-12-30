@@ -30,6 +30,7 @@ public sealed partial class SettingsDiagnosticsViewModel : ObservableObject, IAc
     private CancellationTokenSource? _updateDownloadCts;
     private List<LogLineEntry> _allLogs = [];
     private AppConfig _currentConfig = AppConfig.CreateDefault();
+    private bool _hasLoadedOnce;
 
     [ObservableProperty] public partial bool IsLoading { get; set; } = true;
     [ObservableProperty] public partial AppError? FatalError { get; set; }
@@ -367,9 +368,66 @@ public sealed partial class SettingsDiagnosticsViewModel : ObservableObject, IAc
         IsLogsFilteredEmpty = _allLogs.Count > 0 && FilteredLogs.Count == 0;
     }
 
+    public async Task ClearLogsAsync()
+    {
+        var confirmed = await _dialogs.ShowConfirmAsync(
+            _loc.GetString("Settings_ClearLogsConfirmTitle"),
+            _loc.GetString("Settings_ClearLogsConfirmMsg"),
+            _loc.GetString("Settings_ClearLogs"),
+            isDanger: true);
+        if (!confirmed)
+        {
+            return;
+        }
+
+        FatalError = null;
+        var clearedCount = 0;
+
+        if (Directory.Exists(_paths.LogsDirectory))
+        {
+            var files = Directory.GetFiles(_paths.LogsDirectory, "*.log");
+            foreach (var file in files)
+            {
+                try
+                {
+                    File.Delete(file);
+                    clearedCount++;
+                }
+                catch (IOException)
+                {
+                    try
+                    {
+                        using var fs = new FileStream(file, FileMode.Open, FileAccess.Write, FileShare.ReadWrite);
+                        fs.SetLength(0);
+                        clearedCount++;
+                    }
+                    catch
+                    {
+                        // Best-effort truncate if locked exclusively
+                    }
+                }
+                catch (UnauthorizedAccessException)
+                {
+                    // Skip inaccessible log file
+                }
+            }
+        }
+
+        _allLogs.Clear();
+        ApplyLogFilter(LogLevelFilter);
+        _toast.Show(
+            _loc.GetString("Settings_DiagnosticsSection"),
+            string.Format(_loc.GetString("Settings_LogsClearedToast"), clearedCount),
+            ToastSeverity.Success);
+    }
+
     private async Task LoadAllAsync(CancellationToken ct)
     {
-        IsLoading = true;
+        if (!_hasLoadedOnce)
+        {
+            IsLoading = true;
+        }
+
         FatalError = null;
         try
         {
@@ -390,6 +448,7 @@ public sealed partial class SettingsDiagnosticsViewModel : ObservableObject, IAc
             await RefreshSecretFlagsAsync();
             await LoadBackupsAsync();
             LoadRecentLogs();
+            _hasLoadedOnce = true;
         }
         finally
         {
@@ -427,6 +486,37 @@ public sealed partial class SettingsDiagnosticsViewModel : ObservableObject, IAc
             _loc.GetString("Settings_BackupsSection"),
             _loc.GetString("Settings_RestoreSuccessToast"),
             ToastSeverity.Success);
+    }
+
+    public async Task DeleteBackupAsync(BackupRecord backup)
+    {
+        var confirmed = await _dialogs.ShowConfirmAsync(
+            _loc.GetString("Settings_DeleteBackupConfirmTitle"),
+            string.Format(_loc.GetString("Settings_DeleteBackupConfirmMsg"), backup.FileName),
+            _loc.GetString("Action_Delete"),
+            isDanger: true);
+
+        if (!confirmed) return;
+
+        try
+        {
+            var backupsRoot = Path.GetFullPath(_paths.BackupsDirectory);
+            var targetFull = Path.GetFullPath(backup.FullPath);
+            if (targetFull.StartsWith(backupsRoot, StringComparison.OrdinalIgnoreCase) && File.Exists(targetFull))
+            {
+                File.Delete(targetFull);
+            }
+
+            await LoadBackupsAsync();
+            _toast.Show(
+                _loc.GetString("Settings_BackupsSection"),
+                string.Format(_loc.GetString("Settings_DeleteBackupSuccessToast"), backup.FileName),
+                ToastSeverity.Success);
+        }
+        catch (IOException ex)
+        {
+            FatalError = AppError.Create(ErrorCodes.IoFileLocked, technicalDetail: ex.Message);
+        }
     }
 
     private async Task LoadBackupsAsync()

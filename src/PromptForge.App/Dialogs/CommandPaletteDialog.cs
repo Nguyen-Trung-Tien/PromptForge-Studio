@@ -72,10 +72,10 @@ public sealed class CommandPaletteDialog
 
         var allItems = new List<CommandPaletteItem>
         {
-            new(navCat, _loc.GetString("Nav_PromptStudio"), _loc.GetString("Studio_Title"), () => _appState.RequestNavigate("studio")),
-            new(navCat, _loc.GetString("Nav_KnowledgeHub"), _loc.GetString("Hub_Title"), () => _appState.RequestNavigate("hub")),
-            new(navCat, _loc.GetString("Nav_BlockRuleCms"), _loc.GetString("Cms_Title"), () => _appState.RequestNavigate("cms")),
-            new(navCat, _loc.GetString("Nav_Projects"), _loc.GetString("Projects_Title"), () => _appState.RequestNavigate("projects")),
+            new(navCat, _loc.GetString("Nav_Prompts"), _loc.GetString("Prompts_Title"), () => _appState.RequestNavigate("prompts")),
+            new(navCat, _loc.GetString("Nav_Skills"), _loc.GetString("Skills_Title"), () => _appState.RequestNavigate("skills")),
+            new(navCat, _loc.GetString("Nav_Rules"), _loc.GetString("Rules_Title"), () => _appState.RequestNavigate("rules")),
+            new(navCat, _loc.GetString("Nav_Workspaces"), _loc.GetString("Workspaces_Title"), () => _appState.RequestNavigate("workspaces")),
             new(navCat, _loc.GetString("Nav_Settings"), _loc.GetString("Settings_Title"), () => _appState.RequestNavigate("settings")),
             new(actionCat, _loc.GetString("CmdPalette_Action_ToggleTheme"), _themeService.CurrentThemeMode, () =>
             {

@@ -80,9 +80,14 @@ public partial class App : Microsoft.UI.Xaml.Application
         services.AddSingleton<CreateOrRenameProjectDialog>();
         services.AddSingleton<SnapshotDiffDialog>();
         services.AddSingleton<ImportOrCreatePromptDialog>();
+        services.AddSingleton<WorkspaceSyncDiffDialog>();
 
         // ViewModels
         services.AddSingleton<MainViewModel>();
+        services.AddSingleton<PromptsViewModel>();
+        services.AddSingleton<SkillsViewModel>();
+        services.AddSingleton<RulesViewModel>();
+        services.AddSingleton<WorkspacesViewModel>();
         services.AddSingleton<PromptStudioViewModel>();
         services.AddSingleton<ProjectsViewModel>();
         services.AddSingleton<KnowledgeHubViewModel>();

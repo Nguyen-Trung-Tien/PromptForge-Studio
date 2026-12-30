@@ -27,3 +27,13 @@ public interface IActivatableViewModel
     void Deactivate();
     Task RefreshAsync(CancellationToken ct = default);
 }
+
+public interface IShortcutCapablePage
+{
+    INavigationGuard? NavigationGuard { get; }
+    Task HandleSaveShortcutAsync();
+    Task HandleCopyPrimaryShortcutAsync();
+    Task HandleExportShortcutAsync();
+    Task HandleRefreshShortcutAsync();
+    Task HandleDeleteShortcutAsync() => Task.CompletedTask;
+}

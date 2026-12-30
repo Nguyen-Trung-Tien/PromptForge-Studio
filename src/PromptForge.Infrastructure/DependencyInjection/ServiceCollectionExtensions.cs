@@ -47,6 +47,8 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<IDatabaseSeeder, DatabaseSeeder>();
         services.AddSingleton<IDatabaseStatusReader, DatabaseStatusReader>();
         services.AddSingleton<IKnowledgeRepository, SqliteKnowledgeRepository>();
+        services.AddSingleton<ILibraryRepository, SqliteLibraryRepository>();
+        services.AddSingleton<IAntigravityWorkspaceSyncService, AntigravityWorkspaceSyncService>();
 
         // Pure Domain & Application Core Services
         services.AddSingleton<IGraphValidator, GraphValidator>();

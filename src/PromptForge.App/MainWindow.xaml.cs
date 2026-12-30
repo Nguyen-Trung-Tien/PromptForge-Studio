@@ -35,7 +35,7 @@ public sealed partial class MainWindow : Window
     private readonly IUpdateCleanupService _updateCleanupService;
     private readonly System.Diagnostics.Stopwatch _coldStartStopwatch = System.Diagnostics.Stopwatch.StartNew();
 
-    private string _currentTag = "studio";
+    private string _currentTag = "prompts";
     private bool _suppressSelectionChanged;
     private bool _allowCloseWithoutGuard;
     private bool _isCheckingForUpdates;
@@ -127,7 +127,7 @@ public sealed partial class MainWindow : Window
         }
 
         await RefreshPendingStagingBadgeAsync();
-        await NavigateToTagAsync("studio", bypassGuard: true);
+        await NavigateToTagAsync("prompts", bypassGuard: true);
 
         var args = Environment.GetCommandLineArgs();
         var isSoak = args.Any(a => a.Equals("--qa-soak", StringComparison.OrdinalIgnoreCase));
@@ -400,25 +400,24 @@ public sealed partial class MainWindow : Window
 
         _currentTag = tag;
         SelectNavItemByTag(tag);
-        ContentFrame.Navigate(targetType);
+        ContentFrame.Navigate(targetType, null, new Microsoft.UI.Xaml.Media.Animation.SuppressNavigationTransitionInfo());
         ContentFrame.BackStack.Clear();
         return true;
     }
 
     private Type? ResolvePageType(string tag) => tag switch
     {
-        "studio" => typeof(PromptStudioPage),
-        "hub" => typeof(KnowledgeHubPage),
-        "cms" => typeof(CmsPage),
-        "projects" => typeof(ProjectsPage),
+        "prompts" => typeof(PromptsPage),
+        "skills" => typeof(SkillsPage),
+        "rules" => typeof(RulesPage),
+        "workspaces" => typeof(WorkspacesPage),
         "settings" => typeof(SettingsDiagnosticsPage),
-        _ => typeof(PromptStudioPage)
+        _ => typeof(PromptsPage)
     };
 
     private static INavigationGuard? GetPageGuard(Page page) => page switch
     {
-        PromptStudioPage studio => studio.ViewModel,
-        CmsPage cms => cms.ViewModel,
+        IShortcutCapablePage shortcutPage => shortcutPage.NavigationGuard,
         _ => null
     };
 
@@ -427,7 +426,7 @@ public sealed partial class MainWindow : Window
         _coldStartStopwatch.Stop();
         var coldStartMs = Math.Round(_coldStartStopwatch.Elapsed.TotalMilliseconds, 1);
 
-        var tags = new[] { "studio", "hub", "cms", "projects", "settings" };
+        var tags = new[] { "prompts", "skills", "rules", "workspaces", "settings" };
         var samplesMb = new List<double>();
         var handleSamples = new List<int>();
         const int totalCycles = 50;
@@ -499,12 +498,12 @@ public sealed partial class MainWindow : Window
         {
             NavigationViewItem? target = tag switch
             {
-                "studio" => NavStudioItem,
-                "hub" => NavHubItem,
-                "cms" => NavCmsItem,
-                "projects" => NavProjectsItem,
+                "prompts" => NavPromptsItem,
+                "skills" => NavSkillsItem,
+                "rules" => NavRulesItem,
+                "workspaces" => NavWorkspacesItem,
                 "settings" => NavSettingsItem,
-                _ => NavStudioItem
+                _ => NavPromptsItem
             };
             RootNavView.SelectedItem = target;
         }
@@ -546,54 +545,7 @@ public sealed partial class MainWindow : Window
 
     private async void OnProjectSwitcherClicked(object sender, RoutedEventArgs e)
     {
-        var projectsRes = await _repo.GetProjectsAsync();
-        var flyout = new MenuFlyout();
-
-        if (projectsRes.IsSuccess && projectsRes.Value is not null && projectsRes.Value.Count > 0)
-        {
-            foreach (var proj in projectsRes.Value.Take(12))
-            {
-                var captured = proj;
-                var isCurrent = string.Equals(captured.Id, _appState.ActiveProjectId, StringComparison.Ordinal);
-                var item = new ToggleMenuFlyoutItem
-                {
-                    Text = captured.Name,
-                    IsChecked = isCurrent
-                };
-                item.Click += async (_, _) =>
-                {
-                    if (isCurrent) return;
-                    if (ContentFrame.Content is Page currentPage && GetPageGuard(currentPage) is { HasUnsavedChanges: true } guard)
-                    {
-                        var canLeave = await guard.CanLeaveAsync();
-                        if (!canLeave) return;
-                    }
-
-                    _appState.SetActiveProject(captured.Id, captured.Name);
-                    if (ContentFrame.Content is PromptStudioPage studio)
-                    {
-                        await studio.ViewModel.RefreshAsync();
-                    }
-                    else
-                    {
-                        await NavigateToTagAsync("studio");
-                    }
-                };
-                flyout.Items.Add(item);
-            }
-
-            flyout.Items.Add(new MenuFlyoutSeparator());
-        }
-
-        var manageItem = new MenuFlyoutItem
-        {
-            Text = _loc.GetString("Nav_Projects"),
-            Icon = new FontIcon { Glyph = "\uE8B7" }
-        };
-        manageItem.Click += async (_, _) => await NavigateToTagAsync("projects");
-        flyout.Items.Add(manageItem);
-
-        flyout.ShowAt(ProjectSwitcherButton);
+        await NavigateToTagAsync("workspaces");
     }
 
     private void UpdateTitleBarPassthroughRegions()
@@ -662,7 +614,7 @@ public sealed partial class MainWindow : Window
 
     private async void OnSyncStatusClicked(object sender, RoutedEventArgs e)
     {
-        await NavigateToTagAsync("hub");
+        await NavigateToTagAsync("workspaces");
     }
 
     private async void OnAppWindowClosing(AppWindow sender, AppWindowClosingEventArgs args)
@@ -743,17 +695,15 @@ public sealed partial class MainWindow : Window
     {
         Title = _loc.GetString("App_Title");
         TitleBarAppName.Text = _loc.GetString("App_Title");
-        NavStudioItem.Content = _loc.GetString("Nav_PromptStudio");
-        NavHubItem.Content = _loc.GetString("Nav_KnowledgeHub");
-        NavCmsItem.Content = _loc.GetString("Nav_BlockRuleCms");
-        NavProjectsItem.Content = _loc.GetString("Nav_Projects");
+        NavPromptsItem.Content = _loc.GetString("Nav_Prompts");
+        NavSkillsItem.Content = _loc.GetString("Nav_Skills");
+        NavRulesItem.Content = _loc.GetString("Nav_Rules");
+        NavWorkspacesItem.Content = _loc.GetString("Nav_Workspaces");
         NavSettingsItem.Content = _loc.GetString("Nav_Settings");
         CommandPaletteTrigger.Content = _loc.GetString("TitleBar_CommandPalettePlaceholder");
         ToolTipService.SetToolTip(CheckForUpdatesButton, _loc.GetString("TitleBar_CheckUpdates"));
         Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(CheckForUpdatesButton, _loc.GetString("TitleBar_CheckUpdates"));
-        ActiveProjectBadge.Text = string.IsNullOrWhiteSpace(_appState.ActiveProjectName)
-            ? _loc.GetString("TitleBar_NoActiveProject")
-            : _appState.ActiveProjectName;
+        ActiveProjectBadge.Text = _loc.GetString("Nav_Workspaces");
         UpdateSyncStatusBadge(_taskRunner.ActiveTasks);
         if (_appState.ReadyUpdate is not null)
         {
@@ -772,12 +722,10 @@ public sealed partial class MainWindow : Window
                 : _appState.ActiveProjectName;
         });
 
-    private void OnPendingStagingCountChanged(object? sender, int count) =>
-        DispatcherQueue.TryEnqueue(() =>
-        {
-            PendingStagingBadge.Value = count;
-            PendingStagingBadge.Visibility = count > 0 ? Visibility.Visible : Visibility.Collapsed;
-        });
+    private void OnPendingStagingCountChanged(object? sender, int count)
+    {
+        // Legacy staging badge removed in Prompts/Skills/Rules overhaul
+    }
 
     private void OnNavigationRequested(object? sender, string tag) =>
         DispatcherQueue.TryEnqueue(async () => await NavigateToTagAsync(tag));
@@ -840,13 +788,9 @@ public sealed partial class MainWindow : Window
     {
         if (_dialogService.IsDialogOpen) return;
         args.Handled = true;
-        if (ContentFrame.Content is PromptStudioPage studio)
+        if (ContentFrame.Content is IShortcutCapablePage capable)
         {
-            await studio.SaveSnapshotAsync();
-        }
-        else if (ContentFrame.Content is CmsPage cms)
-        {
-            await cms.SaveActiveTabAsync();
+            await capable.HandleSaveShortcutAsync();
         }
         else if (ContentFrame.Content is SettingsDiagnosticsPage settings)
         {
@@ -859,7 +803,7 @@ public sealed partial class MainWindow : Window
         if (_dialogService.IsDialogOpen || _commandPalette.IsOpen) return;
         if (FocusManager.GetFocusedElement(RootShellGrid.XamlRoot) is TextBox tb && !string.IsNullOrEmpty(tb.Text))
         {
-            if (ContentFrame.Content is ProjectsPage or CmsPage)
+            if (ContentFrame.Content is PromptsPage or SkillsPage or RulesPage)
             {
                 tb.Text = string.Empty;
                 args.Handled = true;
@@ -871,9 +815,9 @@ public sealed partial class MainWindow : Window
     {
         if (_dialogService.IsDialogOpen) return;
         args.Handled = true;
-        if (ContentFrame.Content is PromptStudioPage studio)
+        if (ContentFrame.Content is IShortcutCapablePage capable)
         {
-            await studio.CopyActivePhaseAsync();
+            await capable.HandleCopyPrimaryShortcutAsync();
         }
     }
 
@@ -881,24 +825,16 @@ public sealed partial class MainWindow : Window
     {
         if (_dialogService.IsDialogOpen) return;
         args.Handled = true;
-        if (ContentFrame.Content is PromptStudioPage studio)
+        if (ContentFrame.Content is IShortcutCapablePage capable)
         {
-            await studio.OpenExportBridgeAsync();
+            await capable.HandleExportShortcutAsync();
         }
     }
 
-    private async void OnShortcutNewProject(KeyboardAccelerator sender, KeyboardAcceleratorInvokedEventArgs args)
+    private void OnShortcutNewProject(KeyboardAccelerator sender, KeyboardAcceleratorInvokedEventArgs args)
     {
         if (_dialogService.IsDialogOpen) return;
         args.Handled = true;
-        if (ContentFrame.Content is PromptStudioPage studio)
-        {
-            await studio.ViewModel.CreateDefaultProjectAsync();
-        }
-        else if (ContentFrame.Content is ProjectsPage projects)
-        {
-            await projects.ViewModel.CreateProjectAsync();
-        }
     }
 
     private async void OnShortcutDelete(KeyboardAccelerator sender, KeyboardAcceleratorInvokedEventArgs args)
@@ -911,15 +847,10 @@ public sealed partial class MainWindow : Window
             return;
         }
 
-        if (ContentFrame.Content is ProjectsPage projects && projects.ViewModel.SelectedProject is not null)
+        if (ContentFrame.Content is IShortcutCapablePage capable)
         {
             args.Handled = true;
-            await projects.ViewModel.DeleteProjectAsync(projects.ViewModel.SelectedProject);
-        }
-        else if (ContentFrame.Content is CmsPage cms && cms.ViewModel.SelectedRule is not null)
-        {
-            args.Handled = true;
-            await cms.ViewModel.DeleteRuleAsync(cms.ViewModel.SelectedRule);
+            await capable.HandleDeleteShortcutAsync();
         }
     }
 
@@ -942,10 +873,7 @@ public sealed partial class MainWindow : Window
     {
         if (_dialogService.IsDialogOpen) return;
         args.Handled = true;
-        if (ContentFrame.Content is PromptStudioPage studio) await studio.ViewModel.RefreshAsync();
-        else if (ContentFrame.Content is ProjectsPage projects) await projects.ViewModel.RefreshAsync();
-        else if (ContentFrame.Content is KnowledgeHubPage hub) await hub.ViewModel.RefreshAsync();
-        else if (ContentFrame.Content is CmsPage cms) await cms.ViewModel.RefreshAsync();
+        if (ContentFrame.Content is IShortcutCapablePage capable) await capable.HandleRefreshShortcutAsync();
         else if (ContentFrame.Content is SettingsDiagnosticsPage settings) await settings.ViewModel.RefreshAsync();
     }
 

@@ -210,6 +210,10 @@
 
   <!-- Settings & Diagnostics (Batch 4) -->
   <data name="Settings_Title" xml:space="preserve"><value>Settings &amp; Diagnostics</value></data>
+  <data name="Settings_TabGeneral" xml:space="preserve"><value>General &amp; Updates</value></data>
+  <data name="Settings_TabBackups" xml:space="preserve"><value>SQLite Backups</value></data>
+  <data name="Settings_TabDiagnostics" xml:space="preserve"><value>Logs &amp; Diagnostics</value></data>
+  <data name="Settings_TabVault" xml:space="preserve"><value>Secret Vault (DPAPI)</value></data>
   <data name="Settings_VaultSection" xml:space="preserve"><value>OS Secret Vault (Windows DPAPI)</value></data>
   <data name="Settings_LabelOpenAi" xml:space="preserve"><value>OpenAI API Key</value></data>
   <data name="Settings_LabelGemini" xml:space="preserve"><value>Gemini API Key</value></data>
@@ -228,10 +232,17 @@
   <data name="Settings_EmptyBackups" xml:space="preserve"><value>No SQLite backups created yet.</value></data>
   <data name="Settings_CreateBackup" xml:space="preserve"><value>Create Manual Backup</value></data>
   <data name="Settings_OpenBackupFolder" xml:space="preserve"><value>Open Backup Folder</value></data>
+  <data name="Settings_DeleteBackupConfirmTitle" xml:space="preserve"><value>Delete Backup</value></data>
+  <data name="Settings_DeleteBackupConfirmMsg" xml:space="preserve"><value>Permanently delete backup file '{0}' from disk?</value></data>
+  <data name="Settings_DeleteBackupSuccessToast" xml:space="preserve"><value>Deleted backup '{0}'.</value></data>
   <data name="Settings_DiagnosticsSection" xml:space="preserve"><value>System Logs (Serilog) &amp; Diagnostic Bundle</value></data>
   <data name="Settings_EmptyLogs" xml:space="preserve"><value>No diagnostic log entries recorded yet.</value></data>
   <data name="Settings_ExportBundle" xml:space="preserve"><value>Export Diagnostic Bundle (.zip)</value></data>
   <data name="Settings_CopyLogs" xml:space="preserve"><value>Copy Logs</value></data>
+  <data name="Settings_ClearLogs" xml:space="preserve"><value>Clear Logs</value></data>
+  <data name="Settings_ClearLogsConfirmTitle" xml:space="preserve"><value>Confirm Clear System Logs</value></data>
+  <data name="Settings_ClearLogsConfirmMsg" xml:space="preserve"><value>All existing log files (.log) will be deleted or cleared. Are you sure you want to continue?</value></data>
+  <data name="Settings_LogsClearedToast" xml:space="preserve"><value>Cleared {0} system log file(s).</value></data>
   <data name="Settings_CopyLogLine" xml:space="preserve"><value>Copy log line</value></data>
   <data name="Settings_LogsCopiedToast" xml:space="preserve"><value>Copied {0} log line(s) to clipboard.</value></data>
   <data name="Pagination_Summary" xml:space="preserve"><value>Showing {0}–{1} of {2}</value></data>
@@ -359,4 +370,107 @@
   <data name="Studio_AddPhaseKeyHeader" xml:space="preserve"><value>Phase Key (e.g. phase_5 or phase_deploy)</value></data>
   <data name="Studio_AddPhaseAddedToast" xml:space="preserve"><value>Added phase '{0}'.</value></data>
   <data name="Studio_AddPhaseExistsError" xml:space="preserve"><value>Phase '{0}' already exists in the current pack.</value></data>
+
+  <!-- Prompts, Skills, Rules & Antigravity Workspaces (v3) -->
+  <data name="Nav_Prompts" xml:space="preserve"><value>Prompts</value></data>
+  <data name="Nav_Skills" xml:space="preserve"><value>Skills</value></data>
+  <data name="Nav_Rules" xml:space="preserve"><value>Rules</value></data>
+  <data name="Nav_Workspaces" xml:space="preserve"><value>Workspaces &amp; Sync</value></data>
+  <data name="Scope_Global" xml:space="preserve"><value>Global (~/.agents)</value></data>
+  <data name="Scope_Project" xml:space="preserve"><value>Project</value></data>
+
+  <data name="Prompts_Title" xml:space="preserve"><value>Prompts Library</value></data>
+  <data name="Prompts_NewButton" xml:space="preserve"><value>New Prompt</value></data>
+  <data name="Prompts_ImportButton" xml:space="preserve"><value>Import .md</value></data>
+  <data name="Prompts_SearchPlaceholder" xml:space="preserve"><value>Search prompts, tags, content (FTS5)...</value></data>
+  <data name="Prompts_FavoritesFilter" xml:space="preserve"><value>Favorites</value></data>
+  <data name="Prompts_EmptyTitle" xml:space="preserve"><value>No Prompts Yet</value></data>
+  <data name="Prompts_EmptyDesc" xml:space="preserve"><value>Create a reusable prompt template or import an existing Markdown file.</value></data>
+  <data name="Prompts_FilteredEmpty" xml:space="preserve"><value>No prompts match the current filters.</value></data>
+  <data name="Prompts_FieldTitle" xml:space="preserve"><value>Prompt Title</value></data>
+  <data name="Prompts_FieldCategory" xml:space="preserve"><value>Category</value></data>
+  <data name="Prompts_FieldTags" xml:space="preserve"><value>Tags (comma-separated)</value></data>
+  <data name="Prompts_FieldDesc" xml:space="preserve"><value>Short description of when to use this prompt...</value></data>
+  <data name="Prompts_FavoriteBtn" xml:space="preserve"><value>Pin</value></data>
+  <data name="Prompts_CopyRendered" xml:space="preserve"><value>Copy</value></data>
+  <data name="Prompts_TabEdit" xml:space="preserve"><value>Edit</value></data>
+  <data name="Prompts_TabPreview" xml:space="preserve"><value>Preview (Rendered)</value></data>
+  <data name="Prompts_TabVersions" xml:space="preserve"><value>Version History</value></data>
+  <data name="Prompts_VariablesHeader" xml:space="preserve"><value>Quick-fill {{variables}} before copying</value></data>
+  <data name="Prompts_RestoreVersion" xml:space="preserve"><value>Restore</value></data>
+  <data name="Prompts_StatusFormat" xml:space="preserve"><value>Version v{0} | {1} variables ({2} unfilled)</value></data>
+  <data name="Prompts_DefaultNewTitle" xml:space="preserve"><value>New Prompt</value></data>
+  <data name="Prompts_CreatedToast" xml:space="preserve"><value>Created new prompt.</value></data>
+  <data name="Prompts_BatchImportedToast" xml:space="preserve"><value>Successfully imported {0} prompt file(s).</value></data>
+  <data name="Prompts_SavedToast" xml:space="preserve"><value>Saved prompt and recorded a new version.</value></data>
+  <data name="Prompts_DeletedToast" xml:space="preserve"><value>Deleted prompt.</value></data>
+  <data name="Prompts_RestoredToast" xml:space="preserve"><value>Restored prompt to version v{0}.</value></data>
+  <data name="Prompts_CopiedToast" xml:space="preserve"><value>Copied rendered prompt to clipboard.</value></data>
+  <data name="Prompts_DeleteConfirmTitle" xml:space="preserve"><value>Delete Prompt</value></data>
+  <data name="Prompts_DeleteConfirmMsg" xml:space="preserve"><value>Permanently delete prompt '{0}' and all its version history?</value></data>
+
+  <data name="Skills_Title" xml:space="preserve"><value>Skills Manager (Antigravity)</value></data>
+  <data name="Skills_NewButton" xml:space="preserve"><value>New Skill</value></data>
+  <data name="Skills_ImportFolder" xml:space="preserve"><value>Import Folder</value></data>
+  <data name="Skills_ExportFolder" xml:space="preserve"><value>Export Folder</value></data>
+  <data name="Skills_SearchPlaceholder" xml:space="preserve"><value>Search skills by name, slug, description...</value></data>
+  <data name="Skills_EmptyTitle" xml:space="preserve"><value>No Skills Yet</value></data>
+  <data name="Skills_EmptyDesc" xml:space="preserve"><value>Create a full skill package (SKILL.md + scripts/references) or import an existing folder.</value></data>
+  <data name="Skills_FilteredEmpty" xml:space="preserve"><value>No skills match the current filters.</value></data>
+  <data name="Skills_FieldName" xml:space="preserve"><value>Skill Name</value></data>
+  <data name="Skills_FieldSlug" xml:space="preserve"><value>Folder Slug (kebab-case)</value></data>
+  <data name="Skills_FieldDesc" xml:space="preserve"><value>Describe when the AI agent should activate this skill...</value></data>
+  <data name="Skills_FilesHeader" xml:space="preserve"><value>Skill Package Files</value></data>
+  <data name="Skills_DeleteFile" xml:space="preserve"><value>Delete Selected File</value></data>
+  <data name="Skills_CannotDeleteSkillMd" xml:space="preserve"><value>Cannot delete the primary SKILL.md file.</value></data>
+  <data name="Skills_DefaultNewName" xml:space="preserve"><value>New Skill</value></data>
+  <data name="Skills_DefaultNewDesc" xml:space="preserve"><value>Short description of this skill's purpose.</value></data>
+  <data name="Skills_CreatedToast" xml:space="preserve"><value>Created new skill package with SKILL.md.</value></data>
+  <data name="Skills_SavedToast" xml:space="preserve"><value>Saved skill and file content.</value></data>
+  <data name="Skills_DeletedToast" xml:space="preserve"><value>Deleted skill package.</value></data>
+  <data name="Skills_ImportedToast" xml:space="preserve"><value>Imported skill package '{0}'.</value></data>
+  <data name="Skills_ExportedToast" xml:space="preserve"><value>Exported {0} files of the skill package.</value></data>
+  <data name="Skills_DeleteConfirmTitle" xml:space="preserve"><value>Delete Skill</value></data>
+  <data name="Skills_DeleteConfirmMsg" xml:space="preserve"><value>Permanently delete skill package '{0}' and all its files?</value></data>
+
+  <data name="Rules_Title" xml:space="preserve"><value>Rules Manager (Antigravity)</value></data>
+  <data name="Rules_NewButton" xml:space="preserve"><value>New Rule</value></data>
+  <data name="Rules_ImportButton" xml:space="preserve"><value>Import .md</value></data>
+  <data name="Rules_SearchPlaceholder" xml:space="preserve"><value>Search rules by filename, title, content...</value></data>
+  <data name="Rules_EmptyTitle" xml:space="preserve"><value>No Rules Yet</value></data>
+  <data name="Rules_EmptyDesc" xml:space="preserve"><value>Create .agents/rules/*.md or AGENTS.md files to sync across projects and Global.</value></data>
+  <data name="Rules_FilteredEmpty" xml:space="preserve"><value>No rules match the current filters.</value></data>
+  <data name="Rules_KindRuleFile" xml:space="preserve"><value>Rule (.agents/rules/)</value></data>
+  <data name="Rules_FieldTitle" xml:space="preserve"><value>Rule Title</value></data>
+  <data name="Rules_FieldDesc" xml:space="preserve"><value>Short description of scope and intent...</value></data>
+  <data name="Rules_CopyBtn" xml:space="preserve"><value>Copy</value></data>
+  <data name="Rules_DefaultNewTitle" xml:space="preserve"><value>New Rule</value></data>
+  <data name="Rules_CreatedToast" xml:space="preserve"><value>Created new rule.</value></data>
+  <data name="Rules_BatchImportedToast" xml:space="preserve"><value>Successfully imported {0} rule file(s).</value></data>
+  <data name="Rules_SavedToast" xml:space="preserve"><value>Saved rule.</value></data>
+  <data name="Rules_DeletedToast" xml:space="preserve"><value>Deleted rule.</value></data>
+  <data name="Rules_CopiedToast" xml:space="preserve"><value>Copied rule content to clipboard.</value></data>
+  <data name="Rules_DeleteConfirmTitle" xml:space="preserve"><value>Delete Rule</value></data>
+  <data name="Rules_DeleteConfirmMsg" xml:space="preserve"><value>Permanently delete rule '{0}'?</value></data>
+
+  <data name="Workspaces_Title" xml:space="preserve"><value>Workspaces &amp; Antigravity Sync</value></data>
+  <data name="Workspaces_AddProjectBtn" xml:space="preserve"><value>Add Project Folder</value></data>
+  <data name="Workspaces_ScanImportBtn" xml:space="preserve"><value>Scan &amp; Import from Disk</value></data>
+  <data name="Workspaces_SyncDiskBtn" xml:space="preserve"><value>Sync to Disk (Preview Diff)</value></data>
+  <data name="Workspaces_NeverSynced" xml:space="preserve"><value>Never synced</value></data>
+  <data name="Workspaces_StatsFormat" xml:space="preserve"><value>Active Rules: {0}/{1} | Active Skills: {2}/{3} | Last sync: {4}</value></data>
+  <data name="Workspaces_AddedToast" xml:space="preserve"><value>Added workspace '{0}'.</value></data>
+  <data name="Workspaces_ScanningProgress" xml:space="preserve"><value>Scanning Rules &amp; Skills from disk...</value></data>
+  <data name="Workspaces_SyncingProgress" xml:space="preserve"><value>Syncing files safely to disk...</value></data>
+  <data name="Workspaces_ScanEmptyToast" xml:space="preserve"><value>No AGENTS.md, rules, or skills found in this folder.</value></data>
+  <data name="Workspaces_ScanImportedToast" xml:space="preserve"><value>Imported and enabled {0} rules and {1} skills from disk.</value></data>
+  <data name="Workspaces_AlreadySyncedToast" xml:space="preserve"><value>Workspace is already 100% up to date (0 changes).</value></data>
+  <data name="Workspaces_SyncSuccessToast" xml:space="preserve"><value>Sync completed: {0} files written, {1} disabled files removed.</value></data>
+  <data name="Workspaces_DeleteConfirmTitle" xml:space="preserve"><value>Remove Workspace</value></data>
+  <data name="Workspaces_DeleteConfirmMsg" xml:space="preserve"><value>Remove '{0}' from PromptForge Studio? (Files on disk will NOT be deleted).</value></data>
+
+  <data name="SyncDiff_Title" xml:space="preserve"><value>Antigravity Sync Diff Preview</value></data>
+  <data name="SyncDiff_SummaryFormat" xml:space="preserve"><value>Workspace: {0}&#x0A;Target: {1}&#x0A;Add: {2} | Modify: {3} | Delete: {4} | Unchanged: {5}</value></data>
+  <data name="SyncDiff_NoFiles" xml:space="preserve"><value>No files need changes.</value></data>
+  <data name="SyncDiff_ConfirmSync" xml:space="preserve"><value>Confirm Sync to Disk</value></data>
 </root>

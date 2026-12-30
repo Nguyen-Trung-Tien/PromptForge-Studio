@@ -1,0 +1,155 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Page
+    x:Class="PromptForge.App.Pages.WorkspacesPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="using:PromptForge.App.Controls"
+    NavigationCacheMode="Required"
+    Background="{ThemeResource AppCanvasBrush}">
+
+    <Grid>
+        <VisualStateManager.VisualStateGroups>
+            <VisualStateGroup x:Name="WorkspacesResponsiveStates">
+                <VisualState x:Name="WideState">
+                    <VisualState.StateTriggers>
+                        <AdaptiveTrigger MinWindowWidth="1160" />
+                    </VisualState.StateTriggers>
+                    <VisualState.Setters>
+                        <Setter Target="WorkspaceHeroActions.(Grid.Row)" Value="0" />
+                        <Setter Target="WorkspaceHeroActions.(Grid.Column)" Value="1" />
+                        <Setter Target="WorkspaceHeroActions.HorizontalAlignment" Value="Right" />
+                    </VisualState.Setters>
+                </VisualState>
+                <VisualState x:Name="CompactState">
+                    <VisualState.StateTriggers>
+                        <AdaptiveTrigger MinWindowWidth="0" />
+                    </VisualState.StateTriggers>
+                    <VisualState.Setters>
+                        <Setter Target="WorkspaceHeroActions.(Grid.Row)" Value="1" />
+                        <Setter Target="WorkspaceHeroActions.(Grid.Column)" Value="0" />
+                        <Setter Target="WorkspaceHeroActions.HorizontalAlignment" Value="Left" />
+                    </VisualState.Setters>
+                </VisualState>
+            </VisualStateGroup>
+        </VisualStateManager.VisualStateGroups>
+
+        <!-- State 1: Loading -->
+        <Grid x:Name="LoadingSkeletonPanel" Padding="20" ColumnSpacing="16" Visibility="Collapsed">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="300" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+            <StackPanel Grid.Column="0" Spacing="10">
+                <controls:SkeletonBlock Height="36" />
+                <controls:SkeletonBlock Height="68" />
+                <controls:SkeletonBlock Height="68" />
+            </StackPanel>
+            <StackPanel Grid.Column="1" Spacing="12">
+                <controls:SkeletonBlock Height="84" />
+                <controls:SkeletonBlock Height="340" />
+            </StackPanel>
+        </Grid>
+
+        <!-- State 4 & 5: Responsive 2-Pane Control Center (Proportional 28% / 72%) -->
+        <Grid x:Name="PopulatedGrid">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="28*" MinWidth="230" MaxWidth="360" />
+                <ColumnDefinition Width="1" />
+                <ColumnDefinition Width="72*" MinWidth="360" />
+            </Grid.ColumnDefinitions>
+
+            <!-- LEFT SIDEBAR: Global (~/.agents) + Project Workspaces -->
+            <Grid Grid.Column="0" Background="{ThemeResource AppSurface1Brush}">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                </Grid.RowDefinitions>
+
+                <Border Grid.Row="0" Style="{StaticResource SubtleToolbarStyle}" Padding="14,12">
+                    <Grid ColumnSpacing="8">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock x:Name="PageTitleText" Grid.Column="0" Style="{StaticResource PageTitleStyle}" VerticalAlignment="Center" />
+                        <Button x:Name="AddWorkspaceButton" Grid.Column="1" Padding="10,5" Style="{StaticResource AccentButtonStyle}" Click="OnAddWorkspaceClicked" />
+                    </Grid>
+                </Border>
+
+                <StackPanel Grid.Row="1" Margin="12,8,12,4" Spacing="6">
+                    <controls:ProgressBanner x:Name="WorkspaceProgressBanner" />
+                    <controls:ErrorStatePanel x:Name="WorkspaceErrorPanel" />
+                </StackPanel>
+
+                <ListView
+                    x:Name="WorkspacesListView"
+                    Grid.Row="2"
+                    Padding="6,4,6,10"
+                    SelectionMode="Single"
+                    SelectionChanged="OnWorkspaceSelectionChanged" />
+            </Grid>
+
+            <Border Grid.Column="1" Background="{ThemeResource AppBorderBrush}" />
+
+            <!-- RIGHT WORKSPACE: Hero Toolbar + Rules/Skills Enable Matrix -->
+            <Grid Grid.Column="2" Background="{ThemeResource AppCanvasBrush}">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                </Grid.RowDefinitions>
+
+                <!-- Row 0: Workspace Hero Action Bar (Adaptive: 1-row on wide, 2-row on compact) -->
+                <Border Grid.Row="0" Style="{StaticResource SubtleToolbarStyle}" Padding="18,14">
+                    <Grid ColumnSpacing="14" RowSpacing="10">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+
+                        <StackPanel Grid.Row="0" Grid.Column="0" Spacing="3" VerticalAlignment="Center">
+                            <TextBlock x:Name="SelectedWorkspaceNameText" FontSize="16" FontWeight="SemiBold" Foreground="{ThemeResource AppTextPrimaryBrush}" TextTrimming="CharacterEllipsis" />
+                            <TextBlock x:Name="SelectedWorkspacePathText" Style="{StaticResource MonoCaptionStyle}" />
+                            <TextBlock
+                                x:Name="SelectedWorkspaceStatsText"
+                                FontFamily="{StaticResource AppMonoFont}"
+                                Typography.NumeralAlignment="Tabular"
+                                FontSize="11.5"
+                                Foreground="{ThemeResource AppInfoBrush}"
+                                TextTrimming="CharacterEllipsis" />
+                        </StackPanel>
+
+                        <StackPanel x:Name="WorkspaceHeroActions" Grid.Row="0" Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                            <Button x:Name="ScanImportButton" Padding="10,6" Click="OnScanImportClicked" />
+                            <Button x:Name="SyncDiskButton" Padding="12,6" Style="{StaticResource AccentButtonStyle}" Click="OnSyncDiskClicked" />
+                            <Button x:Name="DeleteWorkspaceButton" Padding="10,6" Click="OnDeleteWorkspaceClicked" />
+                        </StackPanel>
+                    </Grid>
+                </Border>
+
+                <!-- Row 1: Sub-toolbar SelectorBar (Rules | Skills) -->
+                <Border Grid.Row="1" Background="{ThemeResource AppSurface2Brush}" BorderBrush="{ThemeResource AppBorderBrush}" BorderThickness="0,0,0,1" Padding="16,4">
+                    <SelectorBar x:Name="AssetTabBar" SelectionChanged="OnAssetTabChanged">
+                        <SelectorBarItem x:Name="TabRulesItem" IsSelected="True" />
+                        <SelectorBarItem x:Name="TabSkillsItem" />
+                    </SelectorBar>
+                </Border>
+
+                <!-- Row 2: Full-Height Toggle Matrix -->
+                <Grid Grid.Row="2" Padding="16,12">
+                    <Border Style="{StaticResource CardBorderStyle}" Padding="8">
+                        <Grid>
+                            <ListView x:Name="RuleTogglesListView" SelectionMode="None" />
+                            <ListView x:Name="SkillTogglesListView" SelectionMode="None" Visibility="Collapsed" />
+                        </Grid>
+                    </Border>
+                </Grid>
+            </Grid>
+        </Grid>
+    </Grid>
+</Page>

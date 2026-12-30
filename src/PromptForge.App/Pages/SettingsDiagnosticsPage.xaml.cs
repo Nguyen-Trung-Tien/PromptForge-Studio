@@ -116,6 +116,10 @@ public sealed partial class SettingsDiagnosticsPage : Page
     private void ApplyLocalizedLabels()
     {
         SettingsTitleText.Text = _loc.GetString("Settings_Title");
+        TabGeneralItem.Text = _loc.GetString("Settings_TabGeneral");
+        TabBackupsItem.Text = _loc.GetString("Settings_TabBackups");
+        TabDiagnosticsItem.Text = _loc.GetString("Settings_TabDiagnostics");
+        TabVaultItem.Text = _loc.GetString("Settings_TabVault");
         AboutAppNameText.Text = _loc.GetString("App_Title");
         AboutVersionText.Text = $"v{KnowledgeHubViewModel.CurrentAppVersion} • .NET 10 LTS • WinUI 3 Unpackaged (x64)";
         UpdateVersionBadge.Text = $"v{KnowledgeHubViewModel.CurrentAppVersion}";
@@ -195,6 +199,7 @@ public sealed partial class SettingsDiagnosticsPage : Page
         OpenBackupFolderBtn.Content = _loc.GetString("Settings_OpenBackupFolder");
         DiagnosticsSectionTitle.Text = _loc.GetString("Settings_DiagnosticsSection");
         CopyLogsBtn.Content = _loc.GetString("Settings_CopyLogs");
+        ClearLogsBtn.Content = _loc.GetString("Settings_ClearLogs");
         ExportBundleBtn.Content = _loc.GetString("Settings_ExportBundle");
         LogsEmptyText.Text = _loc.GetString("Settings_EmptyLogs");
         LogsFilteredEmptyText.Text = _loc.GetString("Settings_LogsFilteredEmpty");
@@ -311,6 +316,7 @@ public sealed partial class SettingsDiagnosticsPage : Page
             if (monoFont is not null) tb.FontFamily = monoFont;
             Grid.SetColumn(tb, 0);
 
+            var backupActions = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6 };
             var restoreBtn = new Button
             {
                 Content = _loc.GetString("Settings_RestoreBackup"),
@@ -318,10 +324,25 @@ public sealed partial class SettingsDiagnosticsPage : Page
                 Padding = new Thickness(8, 3, 8, 3)
             };
             restoreBtn.Click += async (_, _) => await _vm.RestoreBackupAsync(capturedBackup);
-            Grid.SetColumn(restoreBtn, 1);
+
+            var deleteBackupBtn = new Button
+            {
+                Content = _loc.GetString("Action_Delete"),
+                FontSize = 11.5,
+                Padding = new Thickness(8, 3, 8, 3)
+            };
+            deleteBackupBtn.Click += async (_, _) =>
+            {
+                await _vm.DeleteBackupAsync(capturedBackup);
+                RenderAll();
+            };
+
+            backupActions.Children.Add(restoreBtn);
+            backupActions.Children.Add(deleteBackupBtn);
+            Grid.SetColumn(backupActions, 1);
 
             row.Children.Add(tb);
-            row.Children.Add(restoreBtn);
+            row.Children.Add(backupActions);
             BackupsListHost.Children.Add(row);
         }
 
@@ -518,6 +539,21 @@ public sealed partial class SettingsDiagnosticsPage : Page
             _loc.GetString("Settings_DiagnosticsSection"),
             string.Format(_loc.GetString("Settings_LogsCopiedToast"), _vm.FilteredLogs.Count),
             ToastSeverity.Success);
+    }
+
+    private void OnSettingsTabChanged(SelectorBar sender, SelectorBarSelectionChangedEventArgs args)
+    {
+        PanelGeneral.Visibility = sender.SelectedItem == TabGeneralItem ? Visibility.Visible : Visibility.Collapsed;
+        PanelBackups.Visibility = sender.SelectedItem == TabBackupsItem ? Visibility.Visible : Visibility.Collapsed;
+        PanelDiagnostics.Visibility = sender.SelectedItem == TabDiagnosticsItem ? Visibility.Visible : Visibility.Collapsed;
+        PanelVault.Visibility = sender.SelectedItem == TabVaultItem ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    private async void OnClearLogsClicked(object sender, RoutedEventArgs e)
+    {
+        await _vm.ClearLogsAsync();
+        LogsPaginationBar.Reset();
+        RenderAll();
     }
 
     private async void OnExportBundleClicked(object sender, RoutedEventArgs e)

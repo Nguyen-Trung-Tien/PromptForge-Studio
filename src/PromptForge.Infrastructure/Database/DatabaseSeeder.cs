@@ -35,6 +35,7 @@ public sealed class DatabaseSeeder : IDatabaseSeeder
                     await SeedLogicRulesAsync(conn, tx, token).ConfigureAwait(false);
                     await SeedTechRadarItemsAsync(conn, tx, token).ConfigureAwait(false);
                     await SeedSampleProjectAsync(conn, tx, token).ConfigureAwait(false);
+                    await SeedLibraryAssetsAsync(conn, tx, token).ConfigureAwait(false);
 
                     await tx.CommitAsync(token).ConfigureAwait(false);
                 }
@@ -521,6 +522,319 @@ public sealed class DatabaseSeeder : IDatabaseSeeder
         cmd.Parameters.AddWithValue("@created_at", SeedTimestamp);
         cmd.Parameters.AddWithValue("@updated_at", SeedTimestamp);
         await cmd.ExecuteNonQueryAsync(ct).ConfigureAwait(false);
+    }
+
+    private static async Task SeedLibraryAssetsAsync(SqliteConnection conn, SqliteTransaction tx, CancellationToken ct)
+    {
+        // 1. Built-in Global Antigravity Workspace (~/.agents)
+        var globalAgentsRoot = Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),
+            ".agents");
+
+        await using (var wsCmd = conn.CreateCommand())
+        {
+            wsCmd.Transaction = tx;
+            wsCmd.CommandText = """
+                INSERT OR IGNORE INTO workspaces (id, name, root_path, is_global, last_synced_at, created_at, updated_at)
+                VALUES (@id, @name, @root_path, 1, NULL, @ts, @ts);
+                """;
+            wsCmd.Parameters.AddWithValue("@id", "ws_global_antigravity");
+            wsCmd.Parameters.AddWithValue("@name", "Global Antigravity (~/.agents)");
+            wsCmd.Parameters.AddWithValue("@root_path", globalAgentsRoot);
+            wsCmd.Parameters.AddWithValue("@ts", SeedTimestamp);
+            await wsCmd.ExecuteNonQueryAsync(ct).ConfigureAwait(false);
+        }
+
+        // 2. Starter Prompts (with {{variables}} + initial version snapshot)
+        var prompts = new (string Id, string Slug, string Title, string Category, string TagsJson, string Desc, string Content, int Fav)[]
+        {
+            (
+                "prm_code_review",
+                "pr-code-review",
+                "Review Code & Kiến trúc (PR Review)",
+                "Engineering",
+                "[\"review\",\"quality\",\"architecture\"]",
+                "Prompt chuẩn để rà soát lỗi logic, hiệu năng, bảo mật và clean code trước khi merge.",
+                """
+                Hãy đóng vai Senior Principal Engineer và review đoạn mã / PR của dự án **{{project_name}}** (ngôn ngữ: `{{language}}`).
+
+                ## Phạm vi kiểm tra
+                - Mục tiêu thay đổi: {{change_goal}}
+                - Kiểm tra lỗi logic, race condition, memory/resource leak và xử lý ngoại lệ.
+                - Kiểm tra bảo mật (injection, path traversal, lộ secret) và ranh giới kiến trúc.
+
+                ## Yêu cầu đầu ra
+                1. Liệt kê theo mức độ: `Critical`, `Major`, `Minor`.
+                2. Với mỗi vấn đề, chỉ rõ file/dòng và đề xuất đoạn sửa cụ thể.
+                3. Không nhận xét chung chung, đi thẳng vào giải pháp.
+                """,
+                1
+            ),
+            (
+                "prm_root_cause_debug",
+                "root-cause-debugging",
+                "Phân tích Nguyên nhân gốc (Root-Cause Debug)",
+                "Debugging",
+                "[\"debug\",\"incident\",\"root-cause\"]",
+                "Truy tìm nguyên nhân gốc của bug hoặc crash thay vì vá tạm bề mặt.",
+                """
+                Phân tích nguyên nhân gốc (Root Cause) cho sự cố trong **{{module_name}}**:
+
+                - Triệu chứng thực tế: {{symptom}}
+                - Hành vi kỳ vọng: {{expected_behavior}}
+                - Thông báo lỗi / Stack trace:
+                ```
+                {{error_log}}
+                ```
+
+                Hãy:
+                1. Đưa ra tối đa 3 giả thuyết khả dĩ nhất và cách kiểm chứng từng giả thuyết.
+                2. Chỉ ra điểm sai gốc trong luồng thực thi.
+                3. Đề xuất bản sửa tối thiểu + test case để chống tái diễn.
+                """,
+                1
+            ),
+            (
+                "prm_refactor_plan",
+                "safe-refactor-plan",
+                "Lập kế hoạch Refactor an toàn",
+                "Architecture",
+                "[\"refactor\",\"plan\",\"clean-code\"]",
+                "Lập lộ trình refactor từng bước nhỏ, giữ nguyên hành vi và dễ kiểm thử.",
+                """
+                Lập kế hoạch refactor cho thành phần **{{target_component}}** trong hệ thống **{{project_name}}**.
+
+                - Vấn đề hiện tại: {{current_pain_points}}
+                - Ràng buộc không được phá vỡ: {{constraints}}
+
+                Yêu cầu chia thành các bước nhỏ độc lập (mỗi bước đều build & pass test), kèm tiêu chí nghiệm thu cho từng bước.
+                """,
+                0
+            )
+        };
+
+        foreach (var p in prompts)
+        {
+            await using var cmd = conn.CreateCommand();
+            cmd.Transaction = tx;
+            cmd.CommandText = """
+                INSERT OR IGNORE INTO prompts (
+                    id, slug, title, category, tags_json, description,
+                    content_md, is_favorite, version, created_at, updated_at
+                )
+                VALUES (
+                    @id, @slug, @title, @cat, @tags, @desc,
+                    @content, @fav, 1, @ts, @ts
+                );
+                """;
+            cmd.Parameters.AddWithValue("@id", p.Id);
+            cmd.Parameters.AddWithValue("@slug", p.Slug);
+            cmd.Parameters.AddWithValue("@title", p.Title);
+            cmd.Parameters.AddWithValue("@cat", p.Category);
+            cmd.Parameters.AddWithValue("@tags", p.TagsJson);
+            cmd.Parameters.AddWithValue("@desc", p.Desc);
+            cmd.Parameters.AddWithValue("@content", p.Content.Replace("\r\n", "\n", StringComparison.Ordinal));
+            cmd.Parameters.AddWithValue("@fav", p.Fav);
+            cmd.Parameters.AddWithValue("@ts", SeedTimestamp);
+            var inserted = await cmd.ExecuteNonQueryAsync(ct).ConfigureAwait(false);
+
+            if (inserted > 0)
+            {
+                await using var verCmd = conn.CreateCommand();
+                verCmd.Transaction = tx;
+                verCmd.CommandText = """
+                    INSERT OR IGNORE INTO prompt_versions (id, prompt_id, version, title, content_md, change_note, created_at)
+                    VALUES (@vid, @pid, 1, @title, @content, @note, @ts);
+                    """;
+                verCmd.Parameters.AddWithValue("@vid", $"pver_init_{p.Id}");
+                verCmd.Parameters.AddWithValue("@pid", p.Id);
+                verCmd.Parameters.AddWithValue("@title", p.Title);
+                verCmd.Parameters.AddWithValue("@content", p.Content.Replace("\r\n", "\n", StringComparison.Ordinal));
+                verCmd.Parameters.AddWithValue("@note", "Initial version");
+                verCmd.Parameters.AddWithValue("@ts", SeedTimestamp);
+                await verCmd.ExecuteNonQueryAsync(ct).ConfigureAwait(false);
+            }
+        }
+
+        // 3. Starter Skills (Folder packages: SKILL.md + references/)
+        var skills = new (string Id, string Slug, string Name, string Desc, string Scope, string TagsJson, (string Path, string Content)[] Files)[]
+        {
+            (
+                "skl_code_review",
+                "code-review-workflow",
+                "Code Review Workflow",
+                "Quy trình review mã nguồn có cấu trúc: bảo mật, hiệu năng, kiến trúc và kiểm thử.",
+                "GLOBAL",
+                "[\"review\",\"quality\"]",
+                [
+                    (
+                        "SKILL.md",
+                        """
+                        ---
+                        name: code-review-workflow
+                        description: Quy trình review mã nguồn có cấu trúc tập trung vào logic, bảo mật, hiệu năng và khả năng bảo trì.
+                        ---
+
+                        # Code Review Workflow
+
+                        ## Khi nào áp dụng
+                        Sử dụng skill này khi người dùng yêu cầu review PR, commit hoặc module mới.
+
+                        ## Quy trình 4 bước
+                        1. Đọc diff đầy đủ và xác định phạm vi ảnh hưởng.
+                        2. Đối chiếu checklist tại `references/checklist.md`.
+                        3. Phân loại phát hiện theo `Critical`, `Major`, `Minor`.
+                        4. Đưa ra gợi ý sửa cụ thể kèm test case cần bổ sung.
+                        """
+                    ),
+                    (
+                        "references/checklist.md",
+                        """
+                        # Review Checklist
+
+                        - [ ] Không có lỗi null reference hoặc race condition.
+                        - [ ] Không hardcode secret, token hay đường dẫn cục bộ.
+                        - [ ] Các tác vụ I/O đều bất đồng bộ và hỗ trợ hủy (CancellationToken).
+                        - [ ] Đủ unit test cho nhánh thành công và nhánh lỗi.
+                        """
+                    )
+                ]
+            ),
+            (
+                "skl_systematic_debug",
+                "systematic-debugging",
+                "Systematic Debugging",
+                "Kỹ năng chẩn đoán bug theo phương pháp khoa học: tái hiện, cô lập, kiểm chứng nguyên nhân gốc.",
+                "PROJECT",
+                "[\"debug\",\"testing\"]",
+                [
+                    (
+                        "SKILL.md",
+                        """
+                        ---
+                        name: systematic-debugging
+                        description: Chẩn đoán và sửa lỗi theo quy trình tái hiện, cô lập nguyên nhân gốc và viết regression test.
+                        ---
+
+                        # Systematic Debugging
+
+                        1. **Tái hiện ổn định:** Xác nhận bước tái hiện và log lỗi thực tế.
+                        2. **Cô lập nguyên nhân:** Thu hẹp phạm vi bằng binary search hoặc logging có mục tiêu.
+                        3. **Sửa đúng gốc:** Tránh vá triệu chứng bên ngoài.
+                        4. **Khóa bằng test:** Viết test tự động để lỗi không bao giờ quay lại.
+                        """
+                    )
+                ]
+            )
+        };
+
+        foreach (var s in skills)
+        {
+            await using var cmd = conn.CreateCommand();
+            cmd.Transaction = tx;
+            cmd.CommandText = """
+                INSERT OR IGNORE INTO skills (id, slug, name, description, scope, tags_json, version, created_at, updated_at)
+                VALUES (@id, @slug, @name, @desc, @scope, @tags, 1, @ts, @ts);
+                """;
+            cmd.Parameters.AddWithValue("@id", s.Id);
+            cmd.Parameters.AddWithValue("@slug", s.Slug);
+            cmd.Parameters.AddWithValue("@name", s.Name);
+            cmd.Parameters.AddWithValue("@desc", s.Desc);
+            cmd.Parameters.AddWithValue("@scope", s.Scope);
+            cmd.Parameters.AddWithValue("@tags", s.TagsJson);
+            cmd.Parameters.AddWithValue("@ts", SeedTimestamp);
+            await cmd.ExecuteNonQueryAsync(ct).ConfigureAwait(false);
+
+            foreach (var f in s.Files)
+            {
+                var norm = f.Content.Replace("\r\n", "\n", StringComparison.Ordinal);
+                await using var fCmd = conn.CreateCommand();
+                fCmd.Transaction = tx;
+                fCmd.CommandText = """
+                    INSERT OR IGNORE INTO skill_files (id, skill_id, relative_path, content_text, content_hash, updated_at)
+                    VALUES (@fid, @sid, @rel, @txt, @hash, @ts);
+                    """;
+                fCmd.Parameters.AddWithValue("@fid", $"skf_{s.Id}_{f.Path.Replace('/', '_')}");
+                fCmd.Parameters.AddWithValue("@sid", s.Id);
+                fCmd.Parameters.AddWithValue("@rel", f.Path);
+                fCmd.Parameters.AddWithValue("@txt", norm);
+                fCmd.Parameters.AddWithValue("@hash", ComputeSha256(norm));
+                fCmd.Parameters.AddWithValue("@ts", SeedTimestamp);
+                await fCmd.ExecuteNonQueryAsync(ct).ConfigureAwait(false);
+            }
+        }
+
+        // 4. Starter Agent Rules (.agents/rules/*.md & AGENTS.md)
+        var agentRules = new (string Id, string Slug, string FileName, string Title, string Desc, string Kind, string Scope, int Priority, string Content)[]
+        {
+            (
+                "rul_agents_entrypoint",
+                "agents-md-entrypoint",
+                "AGENTS.md",
+                "AGENTS.md — Điểm vào quản trị AI",
+                "Tệp AGENTS.md chuẩn ở thư mục gốc dự án trỏ tới bộ quy tắc trong .agents/rules/.",
+                "AGENTS_MD",
+                "PROJECT",
+                10,
+                """
+                # AGENTS.md — AI Governance Entrypoint
+
+                > Đọc bắt buộc trước mọi thao tác trên kho mã nguồn.
+
+                ## Quy tắc bắt buộc
+                - Tuân thủ toàn bộ quy tắc trong `.agents/rules/`.
+                - Không hardcode bí mật (API keys, token, mật khẩu) vào mã nguồn.
+                - Chạy build và kiểm thử đầy đủ trước khi báo hoàn tất.
+                """
+            ),
+            (
+                "rul_clean_code",
+                "00-clean-code-standards",
+                "00-clean-code-standards.md",
+                "Chuẩn mã nguồn & Bảo mật cơ bản",
+                "Quy tắc chung về cấu trúc code, xử lý lỗi rõ ràng và bảo mật dữ liệu.",
+                "RULE_FILE",
+                "GLOBAL",
+                20,
+                """
+                # Rule 00 — Chuẩn mã nguồn & Bảo mật
+
+                1. Giữ hàm gọn, tách rõ tầng nghiệp vụ và tầng giao tiếp ngoài.
+                2. Luôn xử lý lỗi tường minh, không nuốt exception âm thầm.
+                3. Mọi thao tác I/O phải kiểm tra ranh giới đường dẫn và hỗ trợ hủy tác vụ.
+                4. Không sinh mã giả (placeholder/TODO) khi được yêu cầu triển khai hoàn chỉnh.
+                """
+            )
+        };
+
+        foreach (var r in agentRules)
+        {
+            var norm = r.Content.Replace("\r\n", "\n", StringComparison.Ordinal);
+            await using var cmd = conn.CreateCommand();
+            cmd.Transaction = tx;
+            cmd.CommandText = """
+                INSERT OR IGNORE INTO agent_rules (
+                    id, slug, file_name, title, description, rule_kind,
+                    scope, priority, content_md, content_hash, version, created_at, updated_at
+                )
+                VALUES (
+                    @id, @slug, @file, @title, @desc, @kind,
+                    @scope, @prio, @content, @hash, 1, @ts, @ts
+                );
+                """;
+            cmd.Parameters.AddWithValue("@id", r.Id);
+            cmd.Parameters.AddWithValue("@slug", r.Slug);
+            cmd.Parameters.AddWithValue("@file", r.FileName);
+            cmd.Parameters.AddWithValue("@title", r.Title);
+            cmd.Parameters.AddWithValue("@desc", r.Desc);
+            cmd.Parameters.AddWithValue("@kind", r.Kind);
+            cmd.Parameters.AddWithValue("@scope", r.Scope);
+            cmd.Parameters.AddWithValue("@prio", r.Priority);
+            cmd.Parameters.AddWithValue("@content", norm);
+            cmd.Parameters.AddWithValue("@hash", ComputeSha256(norm));
+            cmd.Parameters.AddWithValue("@ts", SeedTimestamp);
+            await cmd.ExecuteNonQueryAsync(ct).ConfigureAwait(false);
+        }
     }
 
     private static async Task<int> CountAsync(
