@@ -282,7 +282,7 @@ public sealed partial class TaskWorkflowViewModel : ObservableObject, IActivatab
             Slug: PromptVariableParser.Slugify(title, "agent-task-workflow"),
             Title: title,
             Category: "Agent Workflow",
-            Tags: ["agent-task", TaskType.ToLowerInvariant(), "workflow"],
+            Tags: new[] { "agent-task", TaskType.ToLowerInvariant(), "workflow" },
             Description: TargetScope,
             ContentMd: CompiledMarkdown,
             IsFavorite: false,

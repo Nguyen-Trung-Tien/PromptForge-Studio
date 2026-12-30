@@ -302,7 +302,7 @@ public sealed partial class KnowledgeHubViewModel : ObservableObject, IActivatab
             CreatedAt: now,
             ResolvedAt: null);
 
-        var res = await _repo.EnqueueStagingItemsAsync([staged]);
+        var res = await _repo.EnqueueStagingItemsAsync(new[] { staged });
         if (!res.IsSuccess)
         {
             FatalError = res.Error;
