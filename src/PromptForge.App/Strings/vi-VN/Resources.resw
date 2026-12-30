@@ -473,4 +473,30 @@
   <data name="SyncDiff_SummaryFormat" xml:space="preserve"><value>Workspace: {0}&#x0A;Đích: {1}&#x0A;Thêm mới: {2} | Cập nhật: {3} | Gỡ bỏ: {4} | Không đổi: {5}</value></data>
   <data name="SyncDiff_NoFiles" xml:space="preserve"><value>Không có tệp nào cần thay đổi.</value></data>
   <data name="SyncDiff_ConfirmSync" xml:space="preserve"><value>Xác nhận Đồng bộ ra đĩa</value></data>
+
+  <!-- Agent Coding Task Workflow Builder -->
+  <data name="Nav_TaskWorkflow" xml:space="preserve"><value>Giao Task Agent</value></data>
+  <data name="Workflow_Title" xml:space="preserve"><value>Quy trình Prompt giao Task Code cho Agent</value></data>
+  <data name="Workflow_DefaultTitle" xml:space="preserve"><value>Quy trình giao Task Agent</value></data>
+  <data name="Workflow_BriefSection" xml:space="preserve"><value>1. Thông tin Task &amp; Tiêu chí nghiệm thu</value></data>
+  <data name="Workflow_TaskTitlePlaceholder" xml:space="preserve"><value>Tên task (vd: Thêm xác thực JWT, Sửa lỗi leak bộ nhớ...)</value></data>
+  <data name="Workflow_TargetScopePlaceholder" xml:space="preserve"><value>Phạm vi tệp / module mục tiêu (vd: src/Auth/, Pages/LoginPage.xaml)...</value></data>
+  <data name="Workflow_ConstraintsPlaceholder" xml:space="preserve"><value>Ràng buộc kỹ thuật &amp; giới hạn không được phá vỡ...</value></data>
+  <data name="Workflow_AcceptancePlaceholder" xml:space="preserve"><value>Tiêu chí hoàn thành (Definition of Done)...</value></data>
+  <data name="Workflow_AttachSection" xml:space="preserve"><value>2. Đính kèm Rules &amp; Skills bắt buộc từ thư viện</value></data>
+  <data name="Workflow_StepsSection" xml:space="preserve"><value>3. Các bước thực thi tuần tự cho Agent</value></data>
+  <data name="Workflow_AddStepBtn" xml:space="preserve"><value>Thêm bước</value></data>
+  <data name="Workflow_StepInstructionPlaceholder" xml:space="preserve"><value>Chỉ thị cụ thể cho Agent thực hiện ở bước này...</value></data>
+  <data name="Workflow_StepOutputPlaceholder" xml:space="preserve"><value>Đầu ra mong đợi / bằng chứng kiểm chứng...</value></data>
+  <data name="Workflow_PreviewHeader" xml:space="preserve"><value>Prompt quy trình giao Agent (Có màu cú pháp)</value></data>
+  <data name="Workflow_SaveToPromptsBtn" xml:space="preserve"><value>Lưu vào Prompts</value></data>
+  <data name="Workflow_CopyFullBtn" xml:space="preserve"><value>Sao chép toàn bộ</value></data>
+  <data name="Workflow_PresetFeature" xml:space="preserve"><value>Mẫu: Tính năng mới</value></data>
+  <data name="Workflow_PresetBugfix" xml:space="preserve"><value>Mẫu: Sửa lỗi gốc</value></data>
+  <data name="Workflow_PresetRefactor" xml:space="preserve"><value>Mẫu: Refactor an toàn</value></data>
+  <data name="Workflow_PresetAudit" xml:space="preserve"><value>Mẫu: Review &amp; Audit</value></data>
+  <data name="Workflow_StatsFormat" xml:space="preserve"><value>{0} bước bật | {1} Rules | {2} Skills</value></data>
+  <data name="Workflow_CopiedFullToast" xml:space="preserve"><value>Đã sao chép toàn bộ Prompt giao task cho Agent vào Clipboard.</value></data>
+  <data name="Workflow_CopiedStepToast" xml:space="preserve"><value>Đã sao chép Prompt riêng cho Bước {0} vào Clipboard.</value></data>
+  <data name="Workflow_SavedToPromptsToast" xml:space="preserve"><value>Đã lưu quy trình giao task vào Thư viện Prompts.</value></data>
 </root>

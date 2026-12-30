@@ -87,6 +87,7 @@ public partial class App : Microsoft.UI.Xaml.Application
         services.AddSingleton<PromptsViewModel>();
         services.AddSingleton<SkillsViewModel>();
         services.AddSingleton<RulesViewModel>();
+        services.AddSingleton<TaskWorkflowViewModel>();
         services.AddSingleton<WorkspacesViewModel>();
         services.AddSingleton<PromptStudioViewModel>();
         services.AddSingleton<ProjectsViewModel>();

@@ -410,6 +410,7 @@ public sealed partial class MainWindow : Window
         "prompts" => typeof(PromptsPage),
         "skills" => typeof(SkillsPage),
         "rules" => typeof(RulesPage),
+        "workflow" => typeof(TaskWorkflowPage),
         "workspaces" => typeof(WorkspacesPage),
         "settings" => typeof(SettingsDiagnosticsPage),
         _ => typeof(PromptsPage)
@@ -426,7 +427,7 @@ public sealed partial class MainWindow : Window
         _coldStartStopwatch.Stop();
         var coldStartMs = Math.Round(_coldStartStopwatch.Elapsed.TotalMilliseconds, 1);
 
-        var tags = new[] { "prompts", "skills", "rules", "workspaces", "settings" };
+        var tags = new[] { "prompts", "skills", "rules", "workflow", "workspaces", "settings" };
         var samplesMb = new List<double>();
         var handleSamples = new List<int>();
         const int totalCycles = 50;
@@ -501,6 +502,7 @@ public sealed partial class MainWindow : Window
                 "prompts" => NavPromptsItem,
                 "skills" => NavSkillsItem,
                 "rules" => NavRulesItem,
+                "workflow" => NavWorkflowItem,
                 "workspaces" => NavWorkspacesItem,
                 "settings" => NavSettingsItem,
                 _ => NavPromptsItem
@@ -698,6 +700,7 @@ public sealed partial class MainWindow : Window
         NavPromptsItem.Content = _loc.GetString("Nav_Prompts");
         NavSkillsItem.Content = _loc.GetString("Nav_Skills");
         NavRulesItem.Content = _loc.GetString("Nav_Rules");
+        NavWorkflowItem.Content = _loc.GetString("Nav_TaskWorkflow");
         NavWorkspacesItem.Content = _loc.GetString("Nav_Workspaces");
         NavSettingsItem.Content = _loc.GetString("Nav_Settings");
         CommandPaletteTrigger.Content = _loc.GetString("TitleBar_CommandPalettePlaceholder");

@@ -473,4 +473,30 @@
   <data name="SyncDiff_SummaryFormat" xml:space="preserve"><value>Workspace: {0}&#x0A;Target: {1}&#x0A;Add: {2} | Modify: {3} | Delete: {4} | Unchanged: {5}</value></data>
   <data name="SyncDiff_NoFiles" xml:space="preserve"><value>No files need changes.</value></data>
   <data name="SyncDiff_ConfirmSync" xml:space="preserve"><value>Confirm Sync to Disk</value></data>
+
+  <!-- Agent Coding Task Workflow Builder -->
+  <data name="Nav_TaskWorkflow" xml:space="preserve"><value>Agent Tasks</value></data>
+  <data name="Workflow_Title" xml:space="preserve"><value>Agent Coding Task Workflow Builder</value></data>
+  <data name="Workflow_DefaultTitle" xml:space="preserve"><value>Agent Task Workflow</value></data>
+  <data name="Workflow_BriefSection" xml:space="preserve"><value>1. Task Brief &amp; Acceptance Criteria</value></data>
+  <data name="Workflow_TaskTitlePlaceholder" xml:space="preserve"><value>Task title (e.g. Add JWT Auth, Fix memory leak...)</value></data>
+  <data name="Workflow_TargetScopePlaceholder" xml:space="preserve"><value>Target scope / files (e.g. src/Auth/, Pages/LoginPage.xaml)...</value></data>
+  <data name="Workflow_ConstraintsPlaceholder" xml:space="preserve"><value>Technical constraints and guardrails...</value></data>
+  <data name="Workflow_AcceptancePlaceholder" xml:space="preserve"><value>Definition of Done / Acceptance Criteria...</value></data>
+  <data name="Workflow_AttachSection" xml:space="preserve"><value>2. Attach Mandatory Rules &amp; Skills from Library</value></data>
+  <data name="Workflow_StepsSection" xml:space="preserve"><value>3. Ordered Execution Steps for Agent</value></data>
+  <data name="Workflow_AddStepBtn" xml:space="preserve"><value>Add Step</value></data>
+  <data name="Workflow_StepInstructionPlaceholder" xml:space="preserve"><value>Exact instructions for the AI Agent in this step...</value></data>
+  <data name="Workflow_StepOutputPlaceholder" xml:space="preserve"><value>Expected deliverable / verification evidence...</value></data>
+  <data name="Workflow_PreviewHeader" xml:space="preserve"><value>Compiled Agent Task Prompt</value></data>
+  <data name="Workflow_SaveToPromptsBtn" xml:space="preserve"><value>Save to Prompts</value></data>
+  <data name="Workflow_CopyFullBtn" xml:space="preserve"><value>Copy Full Prompt</value></data>
+  <data name="Workflow_PresetFeature" xml:space="preserve"><value>Preset: New Feature</value></data>
+  <data name="Workflow_PresetBugfix" xml:space="preserve"><value>Preset: Root-Cause Bugfix</value></data>
+  <data name="Workflow_PresetRefactor" xml:space="preserve"><value>Preset: Safe Refactor</value></data>
+  <data name="Workflow_PresetAudit" xml:space="preserve"><value>Preset: Code Review &amp; Audit</value></data>
+  <data name="Workflow_StatsFormat" xml:space="preserve"><value>{0} active steps | {1} rules | {2} skills</value></data>
+  <data name="Workflow_CopiedFullToast" xml:space="preserve"><value>Copied full Agent Task Prompt to clipboard.</value></data>
+  <data name="Workflow_CopiedStepToast" xml:space="preserve"><value>Copied prompt for Step {0} to clipboard.</value></data>
+  <data name="Workflow_SavedToPromptsToast" xml:space="preserve"><value>Saved Agent Task Workflow into Prompts Library.</value></data>
 </root>

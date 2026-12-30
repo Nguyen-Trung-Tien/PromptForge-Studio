@@ -75,6 +75,7 @@ public sealed class CommandPaletteDialog
             new(navCat, _loc.GetString("Nav_Prompts"), _loc.GetString("Prompts_Title"), () => _appState.RequestNavigate("prompts")),
             new(navCat, _loc.GetString("Nav_Skills"), _loc.GetString("Skills_Title"), () => _appState.RequestNavigate("skills")),
             new(navCat, _loc.GetString("Nav_Rules"), _loc.GetString("Rules_Title"), () => _appState.RequestNavigate("rules")),
+            new(navCat, _loc.GetString("Nav_TaskWorkflow"), _loc.GetString("Workflow_Title"), () => _appState.RequestNavigate("workflow")),
             new(navCat, _loc.GetString("Nav_Workspaces"), _loc.GetString("Workspaces_Title"), () => _appState.RequestNavigate("workspaces")),
             new(navCat, _loc.GetString("Nav_Settings"), _loc.GetString("Settings_Title"), () => _appState.RequestNavigate("settings")),
             new(actionCat, _loc.GetString("CmdPalette_Action_ToggleTheme"), _themeService.CurrentThemeMode, () =>
