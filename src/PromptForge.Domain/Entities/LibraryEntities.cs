@@ -1,5 +1,23 @@
 namespace PromptForge.Domain.Entities;
 
+public static class PromptProjectTypes
+{
+    public const string All = "ALL";
+    public const string Web = "WEB";
+    public const string Mobile = "MOBILE";
+    public const string Desktop = "DESKTOP";
+    public const string AppNative = "APP_NATIVE";
+
+    public static string Normalize(string? value) => (value ?? string.Empty).Trim().ToUpperInvariant() switch
+    {
+        Web => Web,
+        Mobile => Mobile,
+        Desktop => Desktop,
+        AppNative or "APPNATIVE" or "NATIVE" => AppNative,
+        _ => All
+    };
+}
+
 public sealed record PromptItem(
     string Id,
     string Slug,
@@ -11,7 +29,9 @@ public sealed record PromptItem(
     bool IsFavorite,
     int Version,
     string CreatedAt,
-    string UpdatedAt);
+    string UpdatedAt,
+    string ProjectType = PromptProjectTypes.All,
+    bool IsShared = true);
 
 public sealed record PromptVersionRecord(
     string Id,

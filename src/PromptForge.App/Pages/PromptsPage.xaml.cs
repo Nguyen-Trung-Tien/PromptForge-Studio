@@ -80,7 +80,12 @@ public sealed partial class PromptsPage : Page, IShortcutCapablePage
         ImportPromptButton.Content = _loc.GetString("Prompts_ImportButton");
         EmptyImportButton.Content = _loc.GetString("Prompts_ImportButton");
         SearchBox.PlaceholderText = _loc.GetString("Prompts_SearchPlaceholder");
+        SharedOnlyToggle.Content = _loc.GetString("Prompts_SharedOnlyFilter");
         FavoritesToggle.Content = _loc.GetString("Prompts_FavoritesFilter");
+        EditorSharedToggle.Content = _loc.GetString("Prompts_SharedBadge");
+        ExportSharedPackMenuItem.Text = _loc.GetString("Prompts_ExportSharedPack");
+        ImportSharedPackMenuItem.Text = _loc.GetString("Prompts_ImportSharedPack");
+        RebuildProjectTypeCombos();
         EmptyTitleText.Text = _loc.GetString("Prompts_EmptyTitle");
         EmptyDescText.Text = _loc.GetString("Prompts_EmptyDesc");
         FilteredEmptyText.Text = _loc.GetString("Prompts_FilteredEmpty");
@@ -103,6 +108,55 @@ public sealed partial class PromptsPage : Page, IShortcutCapablePage
         VariablesBarHeader.Text = _loc.GetString("Prompts_VariablesHeader");
         UpdateStatusBar();
     }
+
+    private void RebuildProjectTypeCombos()
+    {
+        _suppressUiEvents = true;
+        try
+        {
+            var items = new (string Key, string Label)[]
+            {
+                (PromptProjectTypes.All, _loc.GetString("ProjectType_All")),
+                (PromptProjectTypes.Web, _loc.GetString("ProjectType_Web")),
+                (PromptProjectTypes.Mobile, _loc.GetString("ProjectType_Mobile")),
+                (PromptProjectTypes.Desktop, _loc.GetString("ProjectType_Desktop")),
+                (PromptProjectTypes.AppNative, _loc.GetString("ProjectType_AppNative"))
+            };
+
+            ProjectTypeFilterCombo.Items.Clear();
+            EditorProjectTypeCombo.Items.Clear();
+            foreach (var (key, label) in items)
+            {
+                ProjectTypeFilterCombo.Items.Add(new ComboBoxItem { Tag = key, Content = label });
+                EditorProjectTypeCombo.Items.Add(new ComboBoxItem { Tag = key, Content = label });
+            }
+
+            ProjectTypeFilterCombo.SelectedIndex = IndexOfProjectType(_vm.SelectedProjectTypeFilter);
+            EditorProjectTypeCombo.SelectedIndex = IndexOfProjectType(_vm.EditorProjectType);
+        }
+        finally
+        {
+            _suppressUiEvents = false;
+        }
+    }
+
+    private static int IndexOfProjectType(string value) => PromptProjectTypes.Normalize(value) switch
+    {
+        PromptProjectTypes.Web => 1,
+        PromptProjectTypes.Mobile => 2,
+        PromptProjectTypes.Desktop => 3,
+        PromptProjectTypes.AppNative => 4,
+        _ => 0
+    };
+
+    private string FormatProjectTypeLabel(string projectType) => PromptProjectTypes.Normalize(projectType) switch
+    {
+        PromptProjectTypes.Web => _loc.GetString("ProjectType_Web"),
+        PromptProjectTypes.Mobile => _loc.GetString("ProjectType_Mobile"),
+        PromptProjectTypes.Desktop => _loc.GetString("ProjectType_Desktop"),
+        PromptProjectTypes.AppNative => _loc.GetString("ProjectType_AppNative"),
+        _ => _loc.GetString("ProjectType_All")
+    };
 
     private void OnVmPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
@@ -223,9 +277,10 @@ public sealed partial class PromptsPage : Page, IShortcutCapablePage
                     FontSize = 13,
                     TextTrimming = TextTrimming.CharacterEllipsis
                 });
+                var sharedTag = p.IsShared ? $" | {_loc.GetString("Prompts_SharedBadge")}" : string.Empty;
                 stack.Children.Add(new TextBlock
                 {
-                    Text = $"{p.Category} | v{p.Version}" + (p.Tags.Count > 0 ? $" | {string.Join(", ", p.Tags)}" : string.Empty),
+                    Text = $"[{FormatProjectTypeLabel(p.ProjectType)}] {p.Category}{sharedTag} | v{p.Version}",
                     FontSize = 11.5,
                     Foreground = (Microsoft.UI.Xaml.Media.Brush)Microsoft.UI.Xaml.Application.Current.Resources["AppTextMutedBrush"],
                     TextTrimming = TextTrimming.CharacterEllipsis
@@ -259,18 +314,22 @@ public sealed partial class PromptsPage : Page, IShortcutCapablePage
             var hasItem = _vm.SelectedPrompt is not null;
             TitleBox.IsEnabled = hasItem;
             CategoryBox.IsEnabled = hasItem;
+            EditorProjectTypeCombo.IsEnabled = hasItem;
+            EditorSharedToggle.IsEnabled = hasItem;
             TagsBox.IsEnabled = hasItem;
             DescriptionBox.IsEnabled = hasItem;
             ContentEditorBox.IsEnabled = hasItem;
             SaveButton.IsEnabled = hasItem;
             CopyRenderedButton.IsEnabled = hasItem;
             DeleteDirectButton.IsEnabled = hasItem;
-            MoreActionsButton.IsEnabled = hasItem;
+            MoreActionsButton.IsEnabled = true;
             DuplicateButton.IsEnabled = hasItem;
             DeleteButton.IsEnabled = hasItem;
 
             TitleBox.Text = _vm.EditorTitle;
             CategoryBox.Text = _vm.EditorCategory;
+            EditorProjectTypeCombo.SelectedIndex = IndexOfProjectType(_vm.EditorProjectType);
+            EditorSharedToggle.IsChecked = _vm.EditorIsShared;
             TagsBox.Text = _vm.EditorTagsCsv;
             DescriptionBox.Text = _vm.EditorDescription;
             ContentEditorBox.Text = _vm.EditorContent;
@@ -376,6 +435,23 @@ public sealed partial class PromptsPage : Page, IShortcutCapablePage
         _vm.ScheduleSearch();
     }
 
+    private void OnProjectTypeFilterChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (_suppressUiEvents) return;
+        if (ProjectTypeFilterCombo.SelectedItem is ComboBoxItem { Tag: string ptype })
+        {
+            _vm.SelectedProjectTypeFilter = ptype;
+            _ = _vm.LoadPromptsAsync();
+        }
+    }
+
+    private void OnSharedFilterToggled(object sender, RoutedEventArgs e)
+    {
+        if (_suppressUiEvents) return;
+        _vm.SharedOnly = SharedOnlyToggle.IsChecked == true;
+        _ = _vm.LoadPromptsAsync();
+    }
+
     private void OnCategoryFilterChanged(object sender, SelectionChangedEventArgs e)
     {
         if (_suppressUiEvents) return;
@@ -397,7 +473,9 @@ public sealed partial class PromptsPage : Page, IShortcutCapablePage
     {
         _suppressUiEvents = true;
         SearchBox.Text = string.Empty;
+        SharedOnlyToggle.IsChecked = false;
         FavoritesToggle.IsChecked = false;
+        ProjectTypeFilterCombo.SelectedIndex = 0;
         _suppressUiEvents = false;
         _vm.ResetFilters();
     }
@@ -411,12 +489,26 @@ public sealed partial class PromptsPage : Page, IShortcutCapablePage
         }
     }
 
+    private void OnEditorProjectTypeChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (_suppressUiEvents) return;
+        PushEditorFieldsToVm();
+    }
+
     private void OnEditorFieldChanged(object sender, RoutedEventArgs e)
     {
         if (_suppressUiEvents) return;
+        PushEditorFieldsToVm();
+    }
+
+    private void PushEditorFieldsToVm()
+    {
+        var ptype = EditorProjectTypeCombo.SelectedItem is ComboBoxItem { Tag: string pt } ? pt : PromptProjectTypes.All;
         _vm.UpdateEditorFields(
             TitleBox.Text,
             CategoryBox.Text,
+            ptype,
+            EditorSharedToggle.IsChecked == true,
             TagsBox.Text,
             DescriptionBox.Text,
             ContentEditorBox.Text,
@@ -480,4 +572,34 @@ public sealed partial class PromptsPage : Page, IShortcutCapablePage
     private async void OnDuplicateClicked(object sender, RoutedEventArgs e) => await _vm.DuplicateSelectedPromptAsync();
 
     private async void OnDeleteClicked(object sender, RoutedEventArgs e) => await _vm.DeleteSelectedPromptAsync();
+
+    private async void OnExportSharedPackClicked(object sender, RoutedEventArgs e)
+    {
+        var json = await _vm.BuildSharedPackJsonAsync();
+        if (string.IsNullOrWhiteSpace(json)) return;
+
+        var picker = new FileSavePicker
+        {
+            SuggestedFileName = $"promptforge-shared-prompts-{_vm.SelectedProjectTypeFilter.ToLowerInvariant()}"
+        };
+        picker.FileTypeChoices.Add("JSON Pack", new[] { ".json" });
+        InitializeWithWindow.Initialize(picker, _appState.MainWindowHandle);
+        var file = await picker.PickSaveFileAsync();
+        if (file is null) return;
+
+        await File.WriteAllTextAsync(file.Path, json);
+        _toast.Show(_loc.GetString("Nav_Prompts"), _loc.GetString("Prompts_SharedPackExportedToast"), ToastSeverity.Success);
+    }
+
+    private async void OnImportSharedPackClicked(object sender, RoutedEventArgs e)
+    {
+        var picker = new FileOpenPicker();
+        picker.FileTypeFilter.Add(".json");
+        InitializeWithWindow.Initialize(picker, _appState.MainWindowHandle);
+        var file = await picker.PickSingleFileAsync();
+        if (file is null) return;
+
+        var json = await File.ReadAllTextAsync(file.Path);
+        await _vm.ImportSharedPackJsonAsync(json);
+    }
 }

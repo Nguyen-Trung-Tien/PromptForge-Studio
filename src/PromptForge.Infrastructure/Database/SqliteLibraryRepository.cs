@@ -28,6 +28,8 @@ public sealed class SqliteLibraryRepository : ILibraryRepository
         string? query = null,
         string? category = null,
         bool favoritesOnly = false,
+        string? projectType = null,
+        bool sharedOnly = false,
         CancellationToken ct = default)
     {
         try
@@ -56,13 +58,25 @@ public sealed class SqliteLibraryRepository : ILibraryRepository
                 where.Add("p.is_favorite = 1");
             }
 
+            if (!string.IsNullOrWhiteSpace(projectType) && !projectType.Equals("ALL", StringComparison.OrdinalIgnoreCase))
+            {
+                where.Add("p.project_type = @ptype");
+                cmd.Parameters.AddWithValue("@ptype", PromptProjectTypes.Normalize(projectType));
+            }
+
+            if (sharedOnly)
+            {
+                where.Add("p.is_shared = 1");
+            }
+
             var join = hasFts ? "INNER JOIN prompts_fts ON prompts_fts.prompt_id = p.id" : string.Empty;
             var whereSql = where.Count > 0 ? "WHERE " + string.Join(" AND ", where) : string.Empty;
             var orderSql = hasFts ? "ORDER BY bm25(prompts_fts), p.updated_at DESC" : "ORDER BY p.is_favorite DESC, p.updated_at DESC";
 
             cmd.CommandText = $"""
                 SELECT p.id, p.slug, p.title, p.category, p.tags_json, p.description,
-                       p.content_md, p.is_favorite, p.version, p.created_at, p.updated_at
+                       p.content_md, p.is_favorite, p.version, p.created_at, p.updated_at,
+                       p.project_type, p.is_shared
                 FROM prompts p
                 {join}
                 {whereSql}
@@ -97,7 +111,8 @@ public sealed class SqliteLibraryRepository : ILibraryRepository
             await using var cmd = conn.CreateCommand();
             cmd.CommandText = """
                 SELECT id, slug, title, category, tags_json, description,
-                       content_md, is_favorite, version, created_at, updated_at
+                       content_md, is_favorite, version, created_at, updated_at,
+                       project_type, is_shared
                 FROM prompts WHERE id = @id LIMIT 1;
                 """;
             cmd.Parameters.AddWithValue("@id", id);
@@ -159,17 +174,21 @@ public sealed class SqliteLibraryRepository : ILibraryRepository
                     // Ensure slug uniqueness when another prompt uses the same slug
                     slug = await EnsureUniqueSlugAsync(conn, tx, "prompts", slug, prompt.Id, token).ConfigureAwait(false);
 
+                    var projectType = PromptProjectTypes.Normalize(prompt.ProjectType);
+
                     await using (var cmd = conn.CreateCommand())
                     {
                         cmd.Transaction = tx;
                         cmd.CommandText = """
                             INSERT INTO prompts (
                                 id, slug, title, category, tags_json, description,
-                                content_md, is_favorite, version, created_at, updated_at
+                                content_md, is_favorite, version, created_at, updated_at,
+                                project_type, is_shared
                             )
                             VALUES (
                                 @id, @slug, @title, @category, @tags_json, @description,
-                                @content_md, @is_favorite, @version, @created_at, @updated_at
+                                @content_md, @is_favorite, @version, @created_at, @updated_at,
+                                @project_type, @is_shared
                             )
                             ON CONFLICT(id) DO UPDATE SET
                                 slug = excluded.slug,
@@ -180,7 +199,9 @@ public sealed class SqliteLibraryRepository : ILibraryRepository
                                 content_md = excluded.content_md,
                                 is_favorite = excluded.is_favorite,
                                 version = excluded.version,
-                                updated_at = excluded.updated_at;
+                                updated_at = excluded.updated_at,
+                                project_type = excluded.project_type,
+                                is_shared = excluded.is_shared;
                             """;
                         cmd.Parameters.AddWithValue("@id", prompt.Id);
                         cmd.Parameters.AddWithValue("@slug", slug);
@@ -193,6 +214,8 @@ public sealed class SqliteLibraryRepository : ILibraryRepository
                         cmd.Parameters.AddWithValue("@version", nextVersion);
                         cmd.Parameters.AddWithValue("@created_at", createdAt);
                         cmd.Parameters.AddWithValue("@updated_at", now);
+                        cmd.Parameters.AddWithValue("@project_type", projectType);
+                        cmd.Parameters.AddWithValue("@is_shared", prompt.IsShared ? 1 : 0);
                         await cmd.ExecuteNonQueryAsync(token).ConfigureAwait(false);
                     }
 
@@ -224,7 +247,8 @@ public sealed class SqliteLibraryRepository : ILibraryRepository
                         ContentMd = normalizedContent,
                         Version = nextVersion,
                         CreatedAt = createdAt,
-                        UpdatedAt = now
+                        UpdatedAt = now,
+                        ProjectType = projectType
                     };
                 }
                 catch
@@ -1154,7 +1178,9 @@ public sealed class SqliteLibraryRepository : ILibraryRepository
             r.GetInt32(7) != 0,
             r.GetInt32(8),
             r.GetString(9),
-            r.GetString(10));
+            r.GetString(10),
+            r.GetString(11),
+            r.GetInt32(12) != 0);
 
     private static SkillItem ReadSkill(SqliteDataReader r) =>
         new(

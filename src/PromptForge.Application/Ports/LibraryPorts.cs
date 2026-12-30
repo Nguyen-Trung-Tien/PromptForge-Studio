@@ -11,6 +11,8 @@ public interface ILibraryRepository
         string? query = null,
         string? category = null,
         bool favoritesOnly = false,
+        string? projectType = null,
+        bool sharedOnly = false,
         CancellationToken ct = default);
 
     Task<Result<PromptItem?, AppError>> GetPromptByIdAsync(string id, CancellationToken ct = default);

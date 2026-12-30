@@ -46,6 +46,24 @@ public sealed class LibraryAndWorkspaceSyncTests
             Assert.True(restored.IsSuccess);
             Assert.Equal(3, restored.Value!.Version);
             Assert.Equal("Analyze {{sql_query}}", restored.Value.ContentMd);
+
+            // Verify Shared Repository & ProjectType filtering (WEB / MOBILE / DESKTOP / APP_NATIVE)
+            var webPrompts = await library.SearchPromptsAsync(projectType: PromptProjectTypes.Web, sharedOnly: true);
+            Assert.True(webPrompts.IsSuccess);
+            Assert.NotEmpty(webPrompts.Value!);
+            Assert.All(webPrompts.Value!, p => { Assert.Equal(PromptProjectTypes.Web, p.ProjectType); Assert.True(p.IsShared); });
+
+            var mobilePrompts = await library.SearchPromptsAsync(projectType: PromptProjectTypes.Mobile, sharedOnly: true);
+            Assert.True(mobilePrompts.IsSuccess);
+            Assert.NotEmpty(mobilePrompts.Value!);
+
+            var desktopPrompts = await library.SearchPromptsAsync(projectType: PromptProjectTypes.Desktop, sharedOnly: true);
+            Assert.True(desktopPrompts.IsSuccess);
+            Assert.NotEmpty(desktopPrompts.Value!);
+
+            var nativePrompts = await library.SearchPromptsAsync(projectType: PromptProjectTypes.AppNative, sharedOnly: true);
+            Assert.True(nativePrompts.IsSuccess);
+            Assert.NotEmpty(nativePrompts.Value!);
         }
     }
 

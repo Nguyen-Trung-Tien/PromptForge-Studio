@@ -499,4 +499,18 @@
   <data name="Workflow_CopiedFullToast" xml:space="preserve"><value>Đã sao chép toàn bộ Prompt giao task cho Agent vào Clipboard.</value></data>
   <data name="Workflow_CopiedStepToast" xml:space="preserve"><value>Đã sao chép Prompt riêng cho Bước {0} vào Clipboard.</value></data>
   <data name="Workflow_SavedToPromptsToast" xml:space="preserve"><value>Đã lưu quy trình giao task vào Thư viện Prompts.</value></data>
+
+  <!-- Shared Prompt Repository & Project Type Classification -->
+  <data name="ProjectType_All" xml:space="preserve"><value>Tất cả nền tảng</value></data>
+  <data name="ProjectType_Web" xml:space="preserve"><value>Web</value></data>
+  <data name="ProjectType_Mobile" xml:space="preserve"><value>Mobile</value></data>
+  <data name="ProjectType_Desktop" xml:space="preserve"><value>Desktop</value></data>
+  <data name="ProjectType_AppNative" xml:space="preserve"><value>App Native</value></data>
+  <data name="Prompts_SharedOnlyFilter" xml:space="preserve"><value>Kho dùng chung</value></data>
+  <data name="Prompts_SharedBadge" xml:space="preserve"><value>Dùng chung</value></data>
+  <data name="Prompts_ExportSharedPack" xml:space="preserve"><value>Xuất Kho dùng chung (.json)</value></data>
+  <data name="Prompts_ImportSharedPack" xml:space="preserve"><value>Nhập Kho dùng chung (.json)</value></data>
+  <data name="Prompts_SharedPackExportedToast" xml:space="preserve"><value>Đã xuất gói Kho Prompt dùng chung (.json) thành công.</value></data>
+  <data name="Prompts_SharedPackImportedToast" xml:space="preserve"><value>Đã nhập {0} Prompt vào Kho dùng chung.</value></data>
+  <data name="Prompts_SharedPackEmptyToast" xml:space="preserve"><value>Tệp gói Prompt dùng chung không có mục nào hợp lệ.</value></data>
 </root>

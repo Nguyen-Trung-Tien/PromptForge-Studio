@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using System.Text.Json;
 using CommunityToolkit.Mvvm.ComponentModel;
 using PromptForge.App.Services;
 using PromptForge.Application.Ports;
@@ -30,11 +31,15 @@ public sealed partial class PromptsViewModel : ObservableObject, INavigationGuar
     [ObservableProperty] public partial bool HasUnsavedChanges { get; set; }
     [ObservableProperty] public partial string SearchQuery { get; set; } = string.Empty;
     [ObservableProperty] public partial string SelectedCategory { get; set; } = "ALL";
+    [ObservableProperty] public partial string SelectedProjectTypeFilter { get; set; } = PromptProjectTypes.All;
+    [ObservableProperty] public partial bool SharedOnly { get; set; }
     [ObservableProperty] public partial bool FavoritesOnly { get; set; }
 
     [ObservableProperty] public partial PromptItem? SelectedPrompt { get; set; }
     [ObservableProperty] public partial string EditorTitle { get; set; } = string.Empty;
     [ObservableProperty] public partial string EditorCategory { get; set; } = "General";
+    [ObservableProperty] public partial string EditorProjectType { get; set; } = PromptProjectTypes.All;
+    [ObservableProperty] public partial bool EditorIsShared { get; set; } = true;
     [ObservableProperty] public partial string EditorTagsCsv { get; set; } = string.Empty;
     [ObservableProperty] public partial string EditorDescription { get; set; } = string.Empty;
     [ObservableProperty] public partial string EditorContent { get; set; } = string.Empty;
@@ -169,12 +174,20 @@ public sealed partial class PromptsViewModel : ObservableObject, INavigationGuar
 
             var hasFilter = !string.IsNullOrWhiteSpace(SearchQuery) ||
                             !SelectedCategory.Equals("ALL", StringComparison.OrdinalIgnoreCase) ||
+                            !SelectedProjectTypeFilter.Equals(PromptProjectTypes.All, StringComparison.OrdinalIgnoreCase) ||
+                            SharedOnly ||
                             FavoritesOnly;
 
             IReadOnlyList<PromptItem> filtered = allRes.Value;
             if (hasFilter)
             {
-                var searchRes = await _repo.SearchPromptsAsync(SearchQuery, SelectedCategory, FavoritesOnly, ct);
+                var searchRes = await _repo.SearchPromptsAsync(
+                    SearchQuery,
+                    SelectedCategory,
+                    FavoritesOnly,
+                    SelectedProjectTypeFilter,
+                    SharedOnly,
+                    ct);
                 if (searchRes.IsFailure || searchRes.Value is null)
                 {
                     Error = searchRes.Error;
@@ -216,6 +229,8 @@ public sealed partial class PromptsViewModel : ObservableObject, INavigationGuar
         {
             EditorTitle = string.Empty;
             EditorCategory = "General";
+            EditorProjectType = PromptProjectTypes.All;
+            EditorIsShared = true;
             EditorTagsCsv = string.Empty;
             EditorDescription = string.Empty;
             EditorContent = string.Empty;
@@ -229,6 +244,8 @@ public sealed partial class PromptsViewModel : ObservableObject, INavigationGuar
 
         EditorTitle = item.Title;
         EditorCategory = item.Category;
+        EditorProjectType = PromptProjectTypes.Normalize(item.ProjectType);
+        EditorIsShared = item.IsShared;
         EditorTagsCsv = string.Join(", ", item.Tags);
         EditorDescription = item.Description;
         EditorContent = item.ContentMd;
@@ -249,10 +266,20 @@ public sealed partial class PromptsViewModel : ObservableObject, INavigationGuar
         RecomputeRenderAndTokens();
     }
 
-    public void UpdateEditorFields(string title, string category, string tagsCsv, string description, string content, bool isFavorite)
+    public void UpdateEditorFields(
+        string title,
+        string category,
+        string projectType,
+        bool isShared,
+        string tagsCsv,
+        string description,
+        string content,
+        bool isFavorite)
     {
         EditorTitle = title;
         EditorCategory = category;
+        EditorProjectType = PromptProjectTypes.Normalize(projectType);
+        EditorIsShared = isShared;
         EditorTagsCsv = tagsCsv;
         EditorDescription = description;
         EditorContent = content;
@@ -261,6 +288,8 @@ public sealed partial class PromptsViewModel : ObservableObject, INavigationGuar
         HasUnsavedChanges = _savedBaseline is null ||
                             !string.Equals(_savedBaseline.Title, title, StringComparison.Ordinal) ||
                             !string.Equals(_savedBaseline.Category, category, StringComparison.Ordinal) ||
+                            !string.Equals(_savedBaseline.ProjectType, EditorProjectType, StringComparison.OrdinalIgnoreCase) ||
+                            _savedBaseline.IsShared != isShared ||
                             !string.Equals(string.Join(", ", _savedBaseline.Tags), tagsCsv, StringComparison.Ordinal) ||
                             !string.Equals(_savedBaseline.Description, description, StringComparison.Ordinal) ||
                             !string.Equals(_savedBaseline.ContentMd, MarkdownNormalizer.NormalizeToLf(content), StringComparison.Ordinal) ||
@@ -313,7 +342,9 @@ public sealed partial class PromptsViewModel : ObservableObject, INavigationGuar
             IsFavorite: false,
             Version: 1,
             CreatedAt: now,
-            UpdatedAt: now);
+            UpdatedAt: now,
+            ProjectType: SelectedProjectTypeFilter,
+            IsShared: true);
 
         var res = await _repo.UpsertPromptAsync(item, "Created", ct);
         if (res.IsFailure || res.Value is null)
@@ -405,6 +436,8 @@ public sealed partial class PromptsViewModel : ObservableObject, INavigationGuar
         {
             Title = EditorTitle.Trim(),
             Category = string.IsNullOrWhiteSpace(EditorCategory) ? "General" : EditorCategory.Trim(),
+            ProjectType = PromptProjectTypes.Normalize(EditorProjectType),
+            IsShared = EditorIsShared,
             Tags = tags,
             Description = EditorDescription.Trim(),
             ContentMd = EditorContent,
@@ -482,10 +515,114 @@ public sealed partial class PromptsViewModel : ObservableObject, INavigationGuar
         _toastService.Show(_loc.GetString("Nav_Prompts"), string.Format(_loc.GetString("Prompts_RestoredToast"), version.Version), ToastSeverity.Success);
     }
 
+    public async Task<string?> BuildSharedPackJsonAsync(CancellationToken ct = default)
+    {
+        var res = await _repo.SearchPromptsAsync(
+            projectType: SelectedProjectTypeFilter,
+            sharedOnly: true,
+            ct: ct);
+        if (res.IsFailure || res.Value is null)
+        {
+            Error = res.Error;
+            return null;
+        }
+
+        var entries = res.Value
+            .Select(p => new SharedPromptPackEntry(
+                p.Slug,
+                p.Title,
+                p.Category,
+                PromptProjectTypes.Normalize(p.ProjectType),
+                p.Tags.ToArray(),
+                p.Description,
+                p.ContentMd))
+            .ToArray();
+
+        var pack = new SharedPromptPack(
+            SchemaVersion: 1,
+            PackName: $"PromptForge Shared Prompts ({SelectedProjectTypeFilter})",
+            ExportedAt: DateTimeOffset.UtcNow.ToString("O"),
+            Prompts: entries);
+
+        return JsonSerializer.Serialize(pack, new JsonSerializerOptions { WriteIndented = true });
+    }
+
+    public async Task ImportSharedPackJsonAsync(string jsonContent, CancellationToken ct = default)
+    {
+        SharedPromptPack? pack;
+        try
+        {
+            pack = JsonSerializer.Deserialize<SharedPromptPack>(
+                jsonContent,
+                new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
+        }
+        catch (JsonException ex)
+        {
+            Error = AppError.Create(ErrorCodes.ValidationSchemaFailed, technicalDetail: ex.Message);
+            return;
+        }
+
+        if (pack?.Prompts is null || pack.Prompts.Count == 0)
+        {
+            _toastService.Show(_loc.GetString("Nav_Prompts"), _loc.GetString("Prompts_SharedPackEmptyToast"), ToastSeverity.Warning);
+            return;
+        }
+
+        var now = DateTimeOffset.UtcNow.ToString("O");
+        string? lastId = null;
+        var imported = 0;
+
+        foreach (var entry in pack.Prompts)
+        {
+            ct.ThrowIfCancellationRequested();
+            var title = string.IsNullOrWhiteSpace(entry.Title) ? _loc.GetString("Prompts_DefaultNewTitle") : entry.Title.Trim();
+            var item = new PromptItem(
+                Id: $"prm_{Guid.NewGuid():N}",
+                Slug: string.IsNullOrWhiteSpace(entry.Slug) ? PromptVariableParser.Slugify(title, "prompt") : entry.Slug.Trim(),
+                Title: title,
+                Category: string.IsNullOrWhiteSpace(entry.Category) ? "Shared" : entry.Category.Trim(),
+                Tags: entry.Tags?.ToArray() ?? Array.Empty<string>(),
+                Description: entry.Description ?? string.Empty,
+                ContentMd: entry.ContentMd ?? string.Empty,
+                IsFavorite: false,
+                Version: 1,
+                CreatedAt: now,
+                UpdatedAt: now,
+                ProjectType: PromptProjectTypes.Normalize(entry.ProjectType),
+                IsShared: true);
+
+            var res = await _repo.UpsertPromptAsync(item, "Imported from Shared Prompt Pack", ct);
+            if (res.IsFailure || res.Value is null)
+            {
+                Error = res.Error;
+                break;
+            }
+
+            lastId = res.Value.Id;
+            imported++;
+        }
+
+        if (imported > 0)
+        {
+            SearchQuery = string.Empty;
+            SelectedCategory = "ALL";
+            SelectedProjectTypeFilter = PromptProjectTypes.All;
+            SharedOnly = true;
+            FavoritesOnly = false;
+            await LoadPromptsAsync(lastId, ct);
+            _toastService.Show(
+                _loc.GetString("Nav_Prompts"),
+                string.Format(_loc.GetString("Prompts_SharedPackImportedToast"), imported),
+                ToastSeverity.Success);
+        }
+    }
+
     public void ResetFilters()
     {
         SearchQuery = string.Empty;
         SelectedCategory = "ALL";
+        SelectedProjectTypeFilter = PromptProjectTypes.All;
+        SharedOnly = false;
         FavoritesOnly = false;
         _ = LoadPromptsAsync();
     }

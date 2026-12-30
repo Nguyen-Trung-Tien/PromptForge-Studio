@@ -499,4 +499,18 @@
   <data name="Workflow_CopiedFullToast" xml:space="preserve"><value>Copied full Agent Task Prompt to clipboard.</value></data>
   <data name="Workflow_CopiedStepToast" xml:space="preserve"><value>Copied prompt for Step {0} to clipboard.</value></data>
   <data name="Workflow_SavedToPromptsToast" xml:space="preserve"><value>Saved Agent Task Workflow into Prompts Library.</value></data>
+
+  <!-- Shared Prompt Repository & Project Type Classification -->
+  <data name="ProjectType_All" xml:space="preserve"><value>All Platforms</value></data>
+  <data name="ProjectType_Web" xml:space="preserve"><value>Web</value></data>
+  <data name="ProjectType_Mobile" xml:space="preserve"><value>Mobile</value></data>
+  <data name="ProjectType_Desktop" xml:space="preserve"><value>Desktop</value></data>
+  <data name="ProjectType_AppNative" xml:space="preserve"><value>App Native</value></data>
+  <data name="Prompts_SharedOnlyFilter" xml:space="preserve"><value>Shared Repo</value></data>
+  <data name="Prompts_SharedBadge" xml:space="preserve"><value>Shared</value></data>
+  <data name="Prompts_ExportSharedPack" xml:space="preserve"><value>Export Shared Pack (.json)</value></data>
+  <data name="Prompts_ImportSharedPack" xml:space="preserve"><value>Import Shared Pack (.json)</value></data>
+  <data name="Prompts_SharedPackExportedToast" xml:space="preserve"><value>Exported Shared Prompt Pack (.json) successfully.</value></data>
+  <data name="Prompts_SharedPackImportedToast" xml:space="preserve"><value>Imported {0} prompt(s) into Shared Repository.</value></data>
+  <data name="Prompts_SharedPackEmptyToast" xml:space="preserve"><value>Shared Prompt Pack contains no valid prompt entries.</value></data>
 </root>

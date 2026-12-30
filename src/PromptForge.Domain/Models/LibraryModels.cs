@@ -66,3 +66,18 @@ public sealed record WorkspaceImportSummary(
     int RulesImported,
     int SkillsImported,
     int SkillFilesImported);
+
+public sealed record SharedPromptPackEntry(
+    string Slug,
+    string Title,
+    string Category,
+    string ProjectType,
+    IReadOnlyList<string> Tags,
+    string Description,
+    string ContentMd);
+
+public sealed record SharedPromptPack(
+    int SchemaVersion,
+    string PackName,
+    string ExportedAt,
+    IReadOnlyList<SharedPromptPackEntry> Prompts);

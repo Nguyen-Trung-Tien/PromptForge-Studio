@@ -105,15 +105,23 @@
                     </Grid>
                 </Border>
 
-                <!-- Search & Filters -->
+                <!-- Search & Filters (Project Type: Web / Mobile / Desktop / App Native + Shared Repo) -->
                 <StackPanel Grid.Row="1" Padding="12,10,12,8" Spacing="8">
                     <TextBox x:Name="SearchBox" HorizontalAlignment="Stretch" TextChanged="OnSearchChanged" />
                     <Grid ColumnSpacing="6">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <ComboBox x:Name="ProjectTypeFilterCombo" Grid.Column="0" HorizontalAlignment="Stretch" SelectionChanged="OnProjectTypeFilterChanged" />
+                        <ComboBox x:Name="CategoryFilterCombo" Grid.Column="1" HorizontalAlignment="Stretch" SelectionChanged="OnCategoryFilterChanged" />
+                    </Grid>
+                    <Grid ColumnSpacing="6">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
                             <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
-                        <ComboBox x:Name="CategoryFilterCombo" Grid.Column="0" HorizontalAlignment="Stretch" SelectionChanged="OnCategoryFilterChanged" />
+                        <ToggleButton x:Name="SharedOnlyToggle" Grid.Column="0" HorizontalAlignment="Stretch" Padding="8,5" Click="OnSharedFilterToggled" />
                         <ToggleButton x:Name="FavoritesToggle" Grid.Column="1" Padding="10,5" Click="OnFavoritesFilterToggled" />
                     </Grid>
                 </StackPanel>
@@ -185,6 +193,13 @@
                                         <MenuFlyoutItem.Icon><FontIcon Glyph="&#xE8C8;" /></MenuFlyoutItem.Icon>
                                     </MenuFlyoutItem>
                                     <MenuFlyoutSeparator />
+                                    <MenuFlyoutItem x:Name="ExportSharedPackMenuItem" Click="OnExportSharedPackClicked">
+                                        <MenuFlyoutItem.Icon><FontIcon Glyph="&#xEDE1;" /></MenuFlyoutItem.Icon>
+                                    </MenuFlyoutItem>
+                                    <MenuFlyoutItem x:Name="ImportSharedPackMenuItem" Click="OnImportSharedPackClicked">
+                                        <MenuFlyoutItem.Icon><FontIcon Glyph="&#xE8B5;" /></MenuFlyoutItem.Icon>
+                                    </MenuFlyoutItem>
+                                    <MenuFlyoutSeparator />
                                     <MenuFlyoutItem x:Name="DeleteButton" Click="OnDeleteClicked">
                                         <MenuFlyoutItem.Icon><FontIcon Glyph="&#xE74D;" /></MenuFlyoutItem.Icon>
                                     </MenuFlyoutItem>
@@ -213,8 +228,22 @@
                                 <RowDefinition Height="Auto" />
                                 <RowDefinition Height="Auto" />
                             </Grid.RowDefinitions>
-                            <TextBox x:Name="CategoryBox" Grid.Row="0" Grid.Column="0" FontSize="12" TextChanged="OnEditorFieldChanged" />
-                            <TextBox x:Name="TagsBox" Grid.Row="0" Grid.Column="1" FontSize="12" TextChanged="OnEditorFieldChanged" />
+                            <Grid Grid.Row="0" Grid.Column="0" ColumnSpacing="6">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <ComboBox x:Name="EditorProjectTypeCombo" Grid.Column="0" HorizontalAlignment="Stretch" SelectionChanged="OnEditorProjectTypeChanged" />
+                                <ToggleButton x:Name="EditorSharedToggle" Grid.Column="1" Padding="8,5" Click="OnEditorFieldChanged" />
+                            </Grid>
+                            <Grid Grid.Row="0" Grid.Column="1" ColumnSpacing="6">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <TextBox x:Name="CategoryBox" Grid.Column="0" FontSize="12" TextChanged="OnEditorFieldChanged" />
+                                <TextBox x:Name="TagsBox" Grid.Column="1" FontSize="12" TextChanged="OnEditorFieldChanged" />
+                            </Grid>
                             <TextBox x:Name="DescriptionBox" Grid.Row="0" Grid.Column="2" FontSize="12" TextChanged="OnEditorFieldChanged" />
                         </Grid>
                     </StackPanel>

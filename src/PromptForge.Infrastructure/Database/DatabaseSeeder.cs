@@ -545,14 +545,16 @@ public sealed class DatabaseSeeder : IDatabaseSeeder
             await wsCmd.ExecuteNonQueryAsync(ct).ConfigureAwait(false);
         }
 
-        // 2. Starter Prompts (with {{variables}} + initial version snapshot)
-        var prompts = new (string Id, string Slug, string Title, string Category, string TagsJson, string Desc, string Content, int Fav)[]
+        // 2. Starter Shared Prompts categorized by Project Type (ALL / WEB / MOBILE / DESKTOP / APP_NATIVE)
+        var prompts = new (string Id, string Slug, string Title, string Category, string ProjectType, int IsShared, string TagsJson, string Desc, string Content, int Fav)[]
         {
             (
                 "prm_code_review",
                 "pr-code-review",
                 "Review Code & Kiến trúc (PR Review)",
                 "Engineering",
+                "ALL",
+                1,
                 "[\"review\",\"quality\",\"architecture\"]",
                 "Prompt chuẩn để rà soát lỗi logic, hiệu năng, bảo mật và clean code trước khi merge.",
                 """
@@ -571,10 +573,88 @@ public sealed class DatabaseSeeder : IDatabaseSeeder
                 1
             ),
             (
+                "prm_web_fullstack_feature",
+                "web-fullstack-feature-delivery",
+                "Web: Triển khai tính năng Fullstack & API",
+                "Web Engineering",
+                "WEB",
+                1,
+                "[\"web\",\"api\",\"frontend\",\"shared\"]",
+                "Prompt dùng chung cho dự án Web (Next.js/React/Vue + REST/GraphQL API) chuẩn responsive & SEO.",
+                """
+                Triển khai tính năng **{{feature_name}}** cho ứng dụng Web **{{project_name}}** (`{{web_stack}}`).
+
+                ## Yêu cầu kỹ thuật
+                - Frontend: Tách rõ Server/Client components, responsive đa màn hình, đủ trạng thái Loading/Empty/Error.
+                - Backend API: Validate input chặt chẽ (DTO/Schema), trả mã lỗi chuẩn hóa, phân trang và chống N+1 query.
+                - Kiểm thử: Bổ sung test cho endpoint chính và luồng UI cốt lõi.
+                """,
+                0
+            ),
+            (
+                "prm_mobile_cross_platform",
+                "mobile-app-feature-delivery",
+                "Mobile: Tối ưu màn hình & Offline Sync",
+                "Mobile Engineering",
+                "MOBILE",
+                1,
+                "[\"mobile\",\"flutter\",\"react-native\",\"shared\"]",
+                "Prompt dùng chung cho ứng dụng Mobile (Flutter / React Native / Expo) tối ưu 60fps & trạng thái mạng.",
+                """
+                Xây dựng màn hình **{{screen_name}}** cho ứng dụng Mobile **{{project_name}}** (`{{mobile_framework}}`).
+
+                ## Yêu cầu bắt buộc
+                - Hỗ trợ SafeArea, Dark/Light mode, cử chỉ chạm mượt 60fps và không giật khi cuộn danh sách dài.
+                - Xử lý rõ trạng thái mất mạng (Offline), retry khi timeout và bảo vệ dữ liệu nhạy cảm bằng Secure Storage.
+                - Viết widget/component test xác minh các trạng thái chính.
+                """,
+                0
+            ),
+            (
+                "prm_desktop_native_feature",
+                "desktop-app-feature-delivery",
+                "Desktop: Thiết kế màn hình & Hiệu năng RAM",
+                "Desktop Engineering",
+                "DESKTOP",
+                1,
+                "[\"desktop\",\"winui3\",\"tauri\",\"shared\"]",
+                "Prompt dùng chung cho ứng dụng Desktop (WinUI 3 / Tauri / Electron) chuẩn Multi-DPI & phím tắt.",
+                """
+                Xây dựng chức năng **{{feature_name}}** cho ứng dụng Desktop **{{project_name}}** (`{{desktop_stack}}`).
+
+                ## Tiêu chuẩn Desktop
+                - Không chặn UI Thread (100% I/O bất đồng bộ kèm `CancellationToken`).
+                - Bố cục responsive từ `1024x680` tới 4K (`100%–200%` DPI), không double-scroll, hỗ trợ phím tắt bàn phím chuẩn.
+                - Giải phóng tài nguyên sạch sẽ (không leak handle/memory).
+                """,
+                0
+            ),
+            (
+                "prm_app_native_module",
+                "app-native-ios-android-module",
+                "App Native: Module iOS Swift / Android Kotlin",
+                "Native Mobile",
+                "APP_NATIVE",
+                1,
+                "[\"ios\",\"android\",\"swift\",\"kotlin\",\"shared\"]",
+                "Prompt dùng chung cho ứng dụng Native thuần (SwiftUI / Jetpack Compose / C++).",
+                """
+                Triển khai module Native **{{module_name}}** cho nền tảng **{{native_platform}}** trong dự án **{{project_name}}**.
+
+                ## Yêu cầu kỹ thuật Native
+                - Tuân thủ kiến trúc chuẩn nền tảng (MVVM/MVI + Structured Concurrency `async/await` hoặc Kotlin Coroutines).
+                - Quản lý vòng đời chặt chẽ (tránh retain cycle / memory leak), tôn trọng quyền hệ thống (Permissions) và Accessibility.
+                - Bổ sung Unit Test cho tầng ViewModel/UseCase.
+                """,
+                0
+            ),
+            (
                 "prm_root_cause_debug",
                 "root-cause-debugging",
                 "Phân tích Nguyên nhân gốc (Root-Cause Debug)",
                 "Debugging",
+                "ALL",
+                1,
                 "[\"debug\",\"incident\",\"root-cause\"]",
                 "Truy tìm nguyên nhân gốc của bug hoặc crash thay vì vá tạm bề mặt.",
                 """
@@ -593,23 +673,6 @@ public sealed class DatabaseSeeder : IDatabaseSeeder
                 3. Đề xuất bản sửa tối thiểu + test case để chống tái diễn.
                 """,
                 1
-            ),
-            (
-                "prm_refactor_plan",
-                "safe-refactor-plan",
-                "Lập kế hoạch Refactor an toàn",
-                "Architecture",
-                "[\"refactor\",\"plan\",\"clean-code\"]",
-                "Lập lộ trình refactor từng bước nhỏ, giữ nguyên hành vi và dễ kiểm thử.",
-                """
-                Lập kế hoạch refactor cho thành phần **{{target_component}}** trong hệ thống **{{project_name}}**.
-
-                - Vấn đề hiện tại: {{current_pain_points}}
-                - Ràng buộc không được phá vỡ: {{constraints}}
-
-                Yêu cầu chia thành các bước nhỏ độc lập (mỗi bước đều build & pass test), kèm tiêu chí nghiệm thu cho từng bước.
-                """,
-                0
             )
         };
 
@@ -620,11 +683,13 @@ public sealed class DatabaseSeeder : IDatabaseSeeder
             cmd.CommandText = """
                 INSERT OR IGNORE INTO prompts (
                     id, slug, title, category, tags_json, description,
-                    content_md, is_favorite, version, created_at, updated_at
+                    content_md, is_favorite, version, created_at, updated_at,
+                    project_type, is_shared
                 )
                 VALUES (
                     @id, @slug, @title, @cat, @tags, @desc,
-                    @content, @fav, 1, @ts, @ts
+                    @content, @fav, 1, @ts, @ts,
+                    @ptype, @shared
                 );
                 """;
             cmd.Parameters.AddWithValue("@id", p.Id);
@@ -636,6 +701,8 @@ public sealed class DatabaseSeeder : IDatabaseSeeder
             cmd.Parameters.AddWithValue("@content", p.Content.Replace("\r\n", "\n", StringComparison.Ordinal));
             cmd.Parameters.AddWithValue("@fav", p.Fav);
             cmd.Parameters.AddWithValue("@ts", SeedTimestamp);
+            cmd.Parameters.AddWithValue("@ptype", p.ProjectType);
+            cmd.Parameters.AddWithValue("@shared", p.IsShared);
             var inserted = await cmd.ExecuteNonQueryAsync(ct).ConfigureAwait(false);
 
             if (inserted > 0)
